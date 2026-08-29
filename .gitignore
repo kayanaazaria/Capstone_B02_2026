@@ -1,0 +1,78 @@
+### ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+### ── OS / editor ─────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+.clangd/
+
+### ── ESP-IDF / firmware (P1) ────────────────────────────
+firmware/**/build/
+firmware/**/managed_components/
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+firmware/**/.mypy_cache/
+
+### ── PlatformIO (if used instead of/alongside ESP-IDF) ──
+.pio/
+.pioenvs/
+.piolibdeps/
+
+### ── KiCad / PCB (P4) ────────────────────────────────────
+hardware/**/*-backups/
+hardware/**/*.bak
+hardware/**/_autosave-*
+hardware/**/fp-info-cache
+hardware/**/*.kicad_pcb-bak
+hardware/**/*.000
+hardware/**/*.ratsnest
+
+### ── ML model artifacts (P3) ─────────────────────────────
+ml_model/**/checkpoints/
+ml_model/**/runs/
+ml_model/**/*.h5
+ml_model/**/*.ckpt
+ml_model/**/*.pt
+ml_model/**/*.pth
+ml_model/**/*.onnx
+ml_model/**/logs/
+ml_model/**/wandb/
+# Keep final exported/quantized deployment models -- do NOT ignore these:
+!ml_model/**/exported/*.tflite
+
+### ── Datasets -- scoped by directory, not blanket extension ─
+# Raw and intermediate data are NOT committed (see datasets/README.md
+# for where they actually live). Small representative samples used for
+# local testing ARE committed and must live under datasets/samples/.
+datasets/raw/
+datasets/public/
+datasets/processed/
+datasets/interim/
+*.csv.gz
+*.parquet
+!datasets/samples/**
+!preprocessing/**/comparison_results/*.csv
+!**/sample_*.csv
+
+### ── OPi deployment ──────────────────────────────────────
+opi_deployment/**/*.log
+opi_deployment/**/benchmarks/*.raw
+
+### ── Misc ────────────────────────────────────────────────
+*.zip
+*.tar.gz
+.env
+secrets.yaml
