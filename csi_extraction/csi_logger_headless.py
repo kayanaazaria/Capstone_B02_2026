@@ -35,7 +35,7 @@ rec_activity = None
 rec_start    = 0.0
 rec_frames   = []
 counts       = {}
-out_dir      = './dataset'
+out_dir      = './datasets'
 
 # Guards all reads/writes of recording / rec_activity / rec_start / rec_frames --
 # these are touched by parser_thread, recording_watchdog, and keyboard_listener.
@@ -438,7 +438,7 @@ def main():
     p.add_argument('--replay-rate', default=100.0, type=float,
                     help='Lines/sec to replay at (default 100, matches target rate)')
     p.add_argument('--baud', default=BAUD_RATE, type=int)
-    p.add_argument('--out', default='./dataset')
+    p.add_argument('--out', default='./datasets')
     p.add_argument('--summary-sec', default=3.0, type=float,
                     help='Interval for health-check summary lines (default 3s)')
     p.add_argument('--no-label', action='store_true',

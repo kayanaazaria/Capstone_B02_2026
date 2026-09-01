@@ -12,7 +12,7 @@ signature. Reuses the exact same functions preprocess_pipeline_v1.py runs,
 so what you see here is what actually happens in the real pipeline.
 
 Usage:
-    python inspect_trial.py --file dataset/fall_forward/csi_fall_forward_001.csv
+    python inspect_trial.py --file datasets/fall_forward/csi_fall_forward_001.csv
     python inspect_trial.py --file ... --subcarrier 20 --out inspect.png
 """
 import argparse

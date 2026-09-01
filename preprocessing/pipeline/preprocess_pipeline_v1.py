@@ -17,7 +17,7 @@ Usage: (from root)
     python preprocessing/pipeline/preprocess_pipeline_v1.py --data ./datasets --out ./preprocessing/processed/v1
 
 Expected input layout (what csi_logger_headless.py produces):
-    dataset/
+    datasets/
       walk/csi_walk_001_143201.csv
       fall/csi_fall_001_143512.csv
       ...
@@ -234,7 +234,7 @@ def extract_stats_features(window: np.ndarray) -> np.ndarray:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True, help="dataset/ root (one folder per activity)")
+    ap.add_argument("--data", required=True, help="datasets/ root (one folder per activity)")
     ap.add_argument("--out", required=True, help="output folder for processed windows")
     ap.add_argument("--k", type=int, default=PCA_K)
     ap.add_argument("--verbose", action="store_true",

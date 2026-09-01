@@ -16,12 +16,12 @@ Gunakan mode ini saat NanoESP32-C6 terhubung melalui USB. Data mentah harian aka
 
 ```bash
 # Windows
-python csi_logger_headless.py --port COM12 --out ./dataset
-python csi_logger_headless.py --port COM12 --out ./dataset --summary-sec 5
+python csi_logger_headless.py --port COM12 --out ./datasets
+python csi_logger_headless.py --port COM12 --out ./datasets --summary-sec 5
   
 # Linux / Orange Pi
-python csi_logger_headless.py --port /dev/ttyUSB0 --out ./dataset
-python csi_logger_headless.py --port /dev/ttyUSB0 --out ./dataset --no-label
+python csi_logger_headless.py --port /dev/ttyUSB0 --out ./datasets
+python csi_logger_headless.py --port /dev/ttyUSB0 --out ./datasets --no-label
 ```
 ### Kontrol Keyboard (Labeling)
 
