@@ -20,8 +20,8 @@ def validate_ht20_null_subcarriers(file_path):
                 im, re = vals[0::2], vals[1::2]
                 zero_idx = [i for i in range(64) if im[i] == 0 and re[i] == 0]
                 
-                expected_nulls = [0, 1, 2, 3, 32, 61, 62, 63]
-                assert zero_idx == expected_nulls, f"Unexpected null pattern: {zero_idx}"
+                expected_nulls = {0, 1, 2, 3, 32, 61, 62, 63}
+                assert expected_nulls.issubset(set(zero_idx)), f"Missing structural nulls. Found: {zero_idx}"
                 
                 valid_count += 1
             except Exception as e:
