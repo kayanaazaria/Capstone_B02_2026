@@ -17,7 +17,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-.clangd/
+.clangd
 
 ### ── ESP-IDF / firmware (P1) ────────────────────────────
 firmware/**/build/
