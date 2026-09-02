@@ -11,7 +11,7 @@ import serial
 # CONFIG
 # ─────────────────────────────────────────────────────────────
 BAUD_RATE   = 921600
-WINDOW_SEC  = 9.5
+WINDOW_SEC  = 4
 SAMPLE_RATE = 100
 WINDOW_N    = int(WINDOW_SEC * SAMPLE_RATE)
 N_SC        = 64
@@ -21,7 +21,8 @@ N_VALID     = len(VALID_IDX)
 
 ACTIVITIES = {
     'w': 'walk', 'b': 'bend', 'a': 'squat',
-    'd': 'sit',  'f': 'fall', 't': 'static',
+    'd': 'sit',  'f': 'fall_forward', 'r': 'fall_backward', 
+    'y':'fall_sideways', 'g':'fall_sitting', 't': 'static',
 }
 
 # ─────────────────────────────────────────────────────────────
