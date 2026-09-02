@@ -33,7 +33,10 @@ Saat skrip berjalan dalam mode interaktif (tanpa argumen `--no-label`), Anda dap
 | **B** | `bend` | Merekam aktivitas membungkuk |
 | **A** | `squat` | Merekam aktivitas jongkok |
 | **D** | `sit` | Merekam aktivitas duduk |
-| **F** | `fall` | Merekam aktivitas jatuh (Target utama deteksi) |
+| **F** | `fall_forward` | Merekam aktivitas jatuh (Target utama deteksi) ke arah depan |
+| **R** | `fall_backward` | Merekam aktivitas jatuh ke arah belakang |
+| **Y** | `fall_sideways` | Merekam aktivitas jatuh ke arah samping |
+| **G** | `fall_sitting` | Merekam aktivitas jatuh dari duduk |
 | **T** | `static` | Merekam kondisi latar belakang / diam tanpa gerakan |
 | **Q** | `quit` | Menghentikan program secara aman, menguras buffer, dan menyimpan sesi |
 
@@ -42,6 +45,11 @@ Gunakan mode ini untuk menguji algoritma pra-pemrosesan (preprocessing) tanpa ha
 
 ```bash
 python csi_logger_headless.py --replay-file tests/sample_raw_esp_log.txt --out ./dataset_test
+```
+### 3. Simpan Hasil Log Terminal
+Gunakan mode ini jika ingin otomatis menyimpan health check summary log dan tetap bisa memantau real time di terminal. Namun, dengan pengaturan saat ini, file hasil log tersebut akan ter-overwrite jika dijalankan ulang.
+```bash
+python -u csi_logger_headless.py --port COM9 --out ./dataset_test | Tee-Object hasil_log.txt
 ```
 
 ## Troubleshooting & Validasi
