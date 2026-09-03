@@ -12,7 +12,7 @@ signature. Reuses the exact same functions preprocess_pipeline_v1.py runs,
 so what you see here is what actually happens in the real pipeline.
 
 Usage:
-    python inspect_trial.py --file datasets/fall_forward/csi_fall_forward_001.csv
+    python inspect_trial.py --file dataset/fall_forward/csi_fall_forward_001.csv
     python inspect_trial.py --file ... --subcarrier 20 --out inspect.png
     PAKE INI DARI ROOT:
     python -m preprocessing.pipeline.inspect_trial --file datasets/fall_forward/csi_fall_forward_001_003237.csv
@@ -25,7 +25,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from preprocessing.pipeline.preprocess_pipeline_v1 import (
+from preprocess_pipeline_v1 import (
     load_trial, interpolate_trial, remove_dc, butterworth_lpf, SC_COLS
 )
 
@@ -52,7 +52,7 @@ def main():
         return
     t_uniform = np.arange(len(signal)) / fs
 
-    dc_removed = remove_dc(signal)
+    dc_removed = remove_dc(signal, fs)
     filtered = butterworth_lpf(dc_removed, fs)
 
     fig, axes = plt.subplots(4, 1, figsize=(11, 10), sharex=True)

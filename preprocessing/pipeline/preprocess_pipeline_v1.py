@@ -13,11 +13,11 @@ pipeline order:
     -> windowing (1.5s / 0.5s stride, resampled to 150 samples)
     -> PCA (fit once, all classes combined) -> StandardScaler
 
-Usage: (from root)
-    python preprocessing/pipeline/preprocess_pipeline_v1.py --data ./datasets --out ./preprocessing/processed/v1
+Usage:
+    python preprocess_pipeline_v1.py --data ./dataset --out ./processed/v1
 
 Expected input layout (what csi_logger_headless.py produces):
-    datasets/
+    dataset/
       walk/csi_walk_001_143201.csv
       fall/csi_fall_001_143512.csv
       ...
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.signal import butter, filtfilt
+from scipy.signal import butter, sosfilt, lfilter, lfiltic
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
@@ -42,7 +42,13 @@ STRIDE_SEC     = 0.25
 TARGET_SAMPLES = 150
 BUTTER_ORDER   = 4
 BUTTER_CUTOFF  = 20.0   # Hz -- adjust to 15 if v1.3 cutoff-sweep favors it
+DC_EMA_TAU_SEC = 3.0    # must stay well above worst-case fall duration (1.6s)
+                        # or the baseline will start tracking and cancelling
+                        # the transient itself -- see remove_dc() docstring
 PCA_K          = 12     # placeholder until v1.5 k-sweep picks a final value
+DC_EMA_TAU_SEC = 3.0     # EMA baseline time constant for causal DC removal --
+                          # must stay well above worst-case fall duration (1.6s)
+                          # or the baseline tracks and cancels the transient itself
 
 SC_COLS = [f"sc_{i:03d}" for i in range(56)]  # matches csi_logger_headless.py N_VALID
 
@@ -116,31 +122,79 @@ def _validate_interpolation(t_real, raw, t_uniform, signal, verbose):
               f"{diag['gap_count']} gaps ({diag['gap_pct']}%), "
               f"identity_err={diag['identity_max_err']}"
               + ("  [NAN/INF!]" if has_nan else ""))
-    if max_err > 5.0:  # amplitude units -- tune if your signal range differs
+
+    # Threshold scales with this trial's OWN real sample-to-sample noise level
+    # (measured, not assumed) -- a fixed constant calibrated on clean synthetic
+    # data false-positives on genuinely noisy-but-correctly-interpolated real
+    # CSI. 3x the typical real jump is generous enough to absorb real noise,
+    # tight enough that a genuine axis/unit misalignment (which produces
+    # errors many times larger than the data's own noise) still gets caught.
+    local_noise = np.median(np.abs(np.diff(raw, axis=0)))
+    threshold = max(5.0, 3 * local_noise)
+    if max_err > threshold:
         print(f"      [WARN] interpolation identity check failed "
-              f"(max_err={max_err:.2f}) -- real sample points aren't being "
-              f"preserved. Check timestamp units/axis alignment.")
+              f"(max_err={max_err:.2f}, threshold={threshold:.2f}) -- real sample "
+              f"points aren't being preserved. Check timestamp units/axis alignment.")
     if has_nan:
         print(f"      [WARN] NaN/Inf in interpolated signal")
     return diag
 
 
 # ── Step 4: DC removal ──────────────────────────────────────
-def remove_dc(signal: np.ndarray) -> np.ndarray:
-    return signal - signal.mean(axis=0, keepdims=True)
+def remove_dc(signal: np.ndarray, fs: float, tau_sec: float = DC_EMA_TAU_SEC) -> np.ndarray:
+    """CAUSAL exponential-moving-average baseline removal -- replaces the
+    old whole-trial-mean subtraction, which needed the ENTIRE trial before
+    it could compute anything (same non-causal problem filtfilt had).
+
+    This is mathematically a first-order causal HIGH-PASS filter: the
+    baseline tracks slow drift (AGC gain shifts, room-level changes) while
+    subtracting it lets fast motion-driven fluctuations -- including the
+    fall transient -- through mostly untouched, PROVIDED tau_sec stays well
+    above the duration of the event you care about (worst-case fall ~1.6s;
+    default tau=3.0s gives ~2x margin).
+
+    Warm-started from the first ~0.5s of each trial (your protocol's
+    pre-cue baseline period) rather than a cold zero start. Without this,
+    each independently-processed trial would show a ~tau-second ramp-up
+    artifact at its start that would NEVER occur in the live OPi system,
+    where the filter runs continuously and has long since converged before
+    any real inference happens -- offline reprocessing needs to simulate
+    that already-converged steady state, not a fresh cold start every trial.
+    """
+    alpha = 1.0 / (fs * tau_sec)
+    b, a = [alpha], [1, -(1 - alpha)]
+    warm_n = max(1, int(0.5 * fs))  # ~0.5s warm-start window
+
+    baseline = np.zeros_like(signal)
+    for c in range(signal.shape[1]):
+        x0 = np.mean(signal[:warm_n, c])
+        zi = lfiltic(b, a, [x0])
+        baseline[:, c], _ = lfilter(b, a, signal[:, c], zi=zi)
+    return signal - baseline
 
 
 # ── Step 5: Butterworth LPF ─────────────────────────────────
 def butterworth_lpf(signal: np.ndarray, fs: float,
                      cutoff=BUTTER_CUTOFF, order=BUTTER_ORDER) -> np.ndarray:
+    """CAUSAL application (sosfilt), not filtfilt. This is deliberate: the
+    OPi's live inference loop can only ever filter using past samples --
+    filtfilt requires the whole signal in both directions, which is
+    impossible in a real-time stream. Using the same causal filter here in
+    training as the OPi will use live keeps train/inference consistent --
+    switching only one side would silently mismatch what the model was
+    trained on vs what it sees in deployment.
+
+    Same Butterworth design as before (same order/cutoff) -- only HOW it's
+    applied changed, not the filter itself.
+    """
     nyq = fs / 2.0
     if cutoff >= nyq:
         # fs too low for the target cutoff -- clip and warn rather than crash
         cutoff = nyq * 0.9
-    b, a = butter(order, cutoff / nyq, btype="low")
-    filtered = np.zeros_like(signal)
-    for c in range(signal.shape[1]):
-        filtered[:, c] = filtfilt(b, a, signal[:, c])
+    sos = butter(order, cutoff / nyq, btype="low", output="sos")  # sos: more
+    filtered = np.zeros_like(signal)                               # numerically
+    for c in range(signal.shape[1]):                               # stable than
+        filtered[:, c] = sosfilt(sos, signal[:, c])                 # ba form
     return filtered
 
 
@@ -184,10 +238,12 @@ def process_trial(path: Path, activity: str, verbose=False):
             return []
 
         stage = "DC removal"
-        signal = remove_dc(signal)
+        signal = remove_dc(signal, fs)
         if verbose:
             post_mean = np.abs(signal.mean(axis=0)).max()
-            print(f"      DC removal: max residual mean = {post_mean:.4f} (should be ~0)")
+            # No longer forced to exactly 0 by construction (EMA high-pass,
+            # not a hard mean subtraction) -- small is expected, not ~0.0000
+            print(f"      DC removal: max residual mean = {post_mean:.4f} (should be small)")
 
         stage = "Butterworth filter"
         pre_energy = np.sum(signal ** 2)
@@ -234,7 +290,7 @@ def extract_stats_features(window: np.ndarray) -> np.ndarray:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True, help="datasets/ root (one folder per activity)")
+    ap.add_argument("--data", required=True, help="dataset/ root (one folder per activity)")
     ap.add_argument("--out", required=True, help="output folder for processed windows")
     ap.add_argument("--k", type=int, default=PCA_K)
     ap.add_argument("--verbose", action="store_true",
@@ -316,13 +372,20 @@ def main():
             "pca_explained_variance": float(explained[-1]),
             "butter_cutoff_hz": BUTTER_CUTOFF, "butter_order": BUTTER_ORDER,
             "window_sec": WINDOW_SEC, "stride_sec": STRIDE_SEC,
+            "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- "
+                "correct for a final production artifact once a version is "
+                "locked, but NOT valid for evaluation (leaks test-trial "
+                "statistics into the fit). For evaluation, use quick_check.py "
+                "against shared_filtered/, which fits PCA/scaler fresh per fold.",
         }, f, indent=2)
     np.savez(out_root / "fitted_transforms.npz",
               pca_components=pca.components_, pca_mean=pca.mean_,
               scaler_mean=scaler.mean_, scaler_scale=scaler.scale_)
     print(f"[SAVED] {out_root/'windows.npz'}, manifest.json, fitted_transforms.npz")
-    print(f"\nRun quick_check.py against this output for a trial-level-split "
-          f"sanity check:\n  python quick_check.py --data {out_root}")
+    print(f"  NOTE: PCA/StandardScaler above were fit on the FULL dataset (no split) -- "
+          f"appropriate for a final locked artifact, not for evaluation.")
+    print(f"\nFor an evaluation-safe (per-fold-fit) sanity check, run:\n"
+          f"  python quick_check.py --data {shared_dir}")
 
 
 if __name__ == "__main__":
