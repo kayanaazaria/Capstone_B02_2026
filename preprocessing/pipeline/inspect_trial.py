@@ -14,6 +14,8 @@ so what you see here is what actually happens in the real pipeline.
 Usage:
     python inspect_trial.py --file datasets/fall_forward/csi_fall_forward_001.csv
     python inspect_trial.py --file ... --subcarrier 20 --out inspect.png
+    PAKE INI DARI ROOT:
+    python -m preprocessing.pipeline.inspect_trial --file datasets/fall_forward/csi_fall_forward_001_003237.csv
 """
 import argparse
 from pathlib import Path

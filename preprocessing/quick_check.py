@@ -117,8 +117,8 @@ def main():
         preds = clf.predict(X_te)
 
         acc = accuracy_score(y_te, preds)
-        fall_recall = recall_score(y_te, preds, pos_label="fall") if "fall" in set(y_te) else None
         report = classification_report(y_te, preds, output_dict=True, zero_division=0)
+        fall_recall = report.get("fall", {}).get("recall", None)
 
         print(f"Fold {fold_i+1}/{args.n_folds}: accuracy={acc:.3f}  "
               f"fall_recall={fall_recall if fall_recall is None else round(fall_recall,3)}  "

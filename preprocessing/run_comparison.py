@@ -108,13 +108,18 @@ def evaluate_method(name, selector, X_tr, y_tr, X_te, y_te):
         "accuracy": float(accuracy_score(y_te, preds)),
         "macro_f1": float(f1_score(y_te, preds, average="macro", zero_division=0)),
     }
-    if "fall" in set(y_te):
-        result["fall_recall"]    = float(recall_score(y_te, preds, pos_label="fall"))
-        result["fall_precision"] = float(precision_score(y_te, preds, pos_label="fall", zero_division=0))
-        result["fall_f1"]        = float(f1_score(y_te, preds, pos_label="fall", zero_division=0))
     result["confusion_matrix"] = confusion_matrix(y_te, preds).tolist()
     result["labels"] = sorted(set(y_te) | set(preds))
-    result["per_class"] = classification_report(y_te, preds, output_dict=True, zero_division=0)
+    
+    # Tarik report terlebih dahulu
+    report = classification_report(y_te, preds, output_dict=True, zero_division=0)
+    result["per_class"] = report
+    
+    # Ambil metrik khusus kelas 'fall' dari dalam dict report
+    if "fall" in set(y_te):
+        result["fall_recall"]    = float(report.get("fall", {}).get("recall", 0.0))
+        result["fall_precision"] = float(report.get("fall", {}).get("precision", 0.0))
+        result["fall_f1"]        = float(report.get("fall", {}).get("f1-score", 0.0))
     return result
 
 
