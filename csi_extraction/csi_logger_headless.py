@@ -11,7 +11,7 @@ import serial
 # CONFIG
 # ─────────────────────────────────────────────────────────────
 BAUD_RATE   = 921600
-WINDOW_SEC  = 4
+WINDOW_SEC  = 4.0
 SAMPLE_RATE = 100
 WINDOW_N    = int(WINDOW_SEC * SAMPLE_RATE)
 N_SC        = 64
@@ -20,9 +20,9 @@ VALID_IDX   = [i for i in range(N_SC) if i not in SKIP_IDX]
 N_VALID     = len(VALID_IDX)
 
 ACTIVITIES = {
-    'w': 'walk', 'b': 'bend', 'a': 'squat',
-    'd': 'sit',  'f': 'fall_forward', 'r': 'fall_backward', 
-    'y':'fall_sideways', 'g':'fall_sitting', 't': 'static',
+    'w': 'walk', 'b': 'bend', 'a': 'squat', 'd': 'sit', 't': 'static',
+    'f': 'fall_forward', 'g': 'fall_backward',
+    'h': 'fall_sideways', 'j': 'fall_sitting',
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -61,6 +61,28 @@ def safe_get(lst, idx):
         return lst[idx].strip()
     except Exception:
         return ''
+
+
+class Tee:
+    """Mirrors everything written to sys.stdout into a log file too, so every
+    print() anywhere in the script (health-check lines, [SAVED]/[WARN]/[ERROR]
+    messages, from any thread) gets captured automatically -- no need to touch
+    individual print() call sites. Lock keeps concurrent threads' writes from
+    interleaving mid-line in the log file."""
+    def __init__(self, *streams):
+        self.streams = streams
+        self._lock = threading.Lock()
+
+    def write(self, data):
+        with self._lock:
+            for s in self.streams:
+                s.write(data)
+                s.flush()
+
+    def flush(self):
+        with self._lock:
+            for s in self.streams:
+                s.flush()
 
 
 # ─────────────────────────────────────────────────────────────
@@ -440,6 +462,10 @@ def main():
                     help='Lines/sec to replay at (default 100, matches target rate)')
     p.add_argument('--baud', default=BAUD_RATE, type=int)
     p.add_argument('--out', default='./datasets')
+    p.add_argument('--log-dir', default='hasil_log_test',
+                    help='Folder (under --out) to save the terminal health-check '
+                         'log to, so it can be traced back to the saved CSVs '
+                         '(default: hasil_log_test)')
     p.add_argument('--summary-sec', default=3.0, type=float,
                     help='Interval for health-check summary lines (default 3s)')
     p.add_argument('--no-label', action='store_true',
@@ -447,6 +473,17 @@ def main():
     args = p.parse_args()
     out_dir = args.out
     Path(out_dir).mkdir(parents=True, exist_ok=True)
+
+    # One timestamp shared by both output files, so a CSV and its matching
+    # health-check log are trivially traceable back to each other by name.
+    session_ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+
+    log_dir = Path(out_dir) / args.log_dir
+    log_dir.mkdir(parents=True, exist_ok=True)
+    health_log_path = log_dir / f"session_{session_ts}.log"
+    health_log_file = open(health_log_path, 'w')
+    sys.stdout = Tee(sys.__stdout__, health_log_file)
+    print(f"[LOG] terminal output also saving -> {health_log_path}")
 
     for act in ACTIVITIES.values():
         folder = Path(out_dir) / act
@@ -472,7 +509,7 @@ def main():
         print(f"[ERROR] {e}")
         sys.exit(1)
 
-    log_path = Path(out_dir) / f"csi_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    log_path = Path(out_dir) / f"csi_log_{session_ts}.csv"
     print(f"[LOG] writing continuous raw log -> {log_path}")
     print(f"[LOG] health-check summary every {args.summary_sec}s (no live dashboard)")
     if not args.no_label:
@@ -525,6 +562,12 @@ def main():
         print(f"\nSession done. Dataset: {out_dir}")
         for act, n in counts.items():
             print(f"  {act:10s}: {n}")
+        print(f"Health-check log saved: {health_log_path}")
+
+        # Restore stdout and close the log file last, so everything above
+        # (including this line) is captured in the saved log too.
+        sys.stdout = sys.__stdout__
+        health_log_file.close()
 
 
 if __name__ == '__main__':

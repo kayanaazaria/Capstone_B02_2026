@@ -25,7 +25,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from preprocess_pipeline_v1 import (
+from .preprocess_pipeline_v1 import (
     load_trial, interpolate_trial, remove_dc, butterworth_lpf, SC_COLS
 )
 
