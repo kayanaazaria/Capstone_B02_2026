@@ -1,37 +1,29 @@
 """
 rfe.py — Recursive Feature Elimination, selection family, supervised.
 
-Uses a lightweight Random Forest to iteratively drop the least important
-subcarriers. Supervised method, meaning it aligns the target labels (y)
-with the flattened time-steps (T) of the window.
+Same collapse-to-fit, slice-raw-to-transform pattern as mutual_information.py,
+but ranks subcarriers by repeatedly fitting a classifier and dropping the
+least useful one -- captures interactions between subcarriers that MI's
+univariate scoring misses, at higher fit cost.
 """
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_selection import RFE
+from sklearn.linear_model import LogisticRegression
 from ..base import FeatureSelector
 from ..config import K
+
 
 class RFESelector(FeatureSelector):
     def __init__(self, k=K):
         self.k = k
-        self.selected_indices = None
-        self.estimator = RandomForestClassifier(n_estimators=20, random_state=42)
+        self.selected_idx = None
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> None:
-        N, T, C = X.shape
-        # Flatten time steps to match 2D requirement of sklearn
-        X_flat = X.reshape(N * T, C)
-        
-        # Repeat labels y for each time step in the window
-        y_flat = np.repeat(y, T)
-
-        selector = RFE(self.estimator, n_features_to_select=self.k, step=1)
-        selector.fit(X_flat, y_flat)
-        
-        # Simpan indeks subcarrier yang terpilih
-        self.selected_indices = np.where(selector.support_)[0]
+        energy_per_sc = np.sum(X ** 2, axis=1)  # [N, 56], same collapse as MI
+        estimator = LogisticRegression(max_iter=1000, class_weight="balanced")
+        rfe = RFE(estimator, n_features_to_select=self.k)
+        rfe.fit(energy_per_sc, y)
+        self.selected_idx = np.where(rfe.support_)[0]
 
     def transform(self, window: np.ndarray) -> np.ndarray:
-        # Ellipsis (...) memastikan slicing berjalan aman baik untuk 
-        # input 3D (batch window) maupun 2D (single window [150, 56])
-        return window[..., self.selected_indices]
+        return window[:, self.selected_idx]
