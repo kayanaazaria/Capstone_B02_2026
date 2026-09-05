@@ -20,8 +20,9 @@ VALID_IDX   = [i for i in range(N_SC) if i not in SKIP_IDX]
 N_VALID     = len(VALID_IDX)
 
 ACTIVITIES = {
-    'w': 'walk', 'b': 'bend', 'a': 'squat', 'd': 'sit', 't': 'static',
-    'f': 'fall_forward', 'g': 'fall_backward',
+    'w': 'walk', 'b': 'bend', 'a': 'squat_down', 
+    'u': 'squat_stand', 'd': 'sit_down', 'e': 'sit_stand', 
+    't': 'static', 'f': 'fall_forward', 'g': 'fall_backward',
     'h': 'fall_sideways', 'j': 'fall_sitting',
 }
 
