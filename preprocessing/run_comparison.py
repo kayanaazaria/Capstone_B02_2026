@@ -91,6 +91,15 @@ def merge_fall_subtypes(y):
     return np.array(["fall" if str(l).startswith("fall") else l for l in y])
 
 
+def to_binary(y):
+    """TRUE binary fall/nonfall -- collapses every non-fall label into one
+    'nonfall' class too, matching quick_check.py's fix. merge_fall_subtypes
+    alone still leaves each ADL class separate, a harder multi-class problem
+    that doesn't match the deployed model's binary decision."""
+    merged = merge_fall_subtypes(y)
+    return np.array(["fall" if l == "fall" else "nonfall" for l in merged])
+
+
 def evaluate_method(name, selector, X_tr, y_tr, X_te, y_te):
     t0 = time.time()
     selector.fit(X_tr, y_tr)
@@ -108,18 +117,13 @@ def evaluate_method(name, selector, X_tr, y_tr, X_te, y_te):
         "accuracy": float(accuracy_score(y_te, preds)),
         "macro_f1": float(f1_score(y_te, preds, average="macro", zero_division=0)),
     }
+    if "fall" in set(y_te):
+        result["fall_recall"]    = float(recall_score(y_te, preds, pos_label="fall"))
+        result["fall_precision"] = float(precision_score(y_te, preds, pos_label="fall", zero_division=0))
+        result["fall_f1"]        = float(f1_score(y_te, preds, pos_label="fall", zero_division=0))
     result["confusion_matrix"] = confusion_matrix(y_te, preds).tolist()
     result["labels"] = sorted(set(y_te) | set(preds))
-    
-    # Tarik report terlebih dahulu
-    report = classification_report(y_te, preds, output_dict=True, zero_division=0)
-    result["per_class"] = report
-    
-    # Ambil metrik khusus kelas 'fall' dari dalam dict report
-    if "fall" in set(y_te):
-        result["fall_recall"]    = float(report.get("fall", {}).get("recall", 0.0))
-        result["fall_precision"] = float(report.get("fall", {}).get("precision", 0.0))
-        result["fall_f1"]        = float(report.get("fall", {}).get("f1-score", 0.0))
+    result["per_class"] = classification_report(y_te, preds, output_dict=True, zero_division=0)
     return result
 
 
@@ -133,7 +137,8 @@ def main():
     args = ap.parse_args()
 
     npz = np.load(Path(args.data) / "filtered_windows.npz", allow_pickle=True)
-    X, y, trial_ids = npz["X"], merge_fall_subtypes(npz["y"]), npz["trial_id"]
+    X, y, trial_ids = npz["X"], to_binary(npz["y"]), npz["trial_id"]
+    print("Evaluating as TRUE BINARY: fall vs nonfall")
     n_trials = len(np.unique(trial_ids))
     print(f"Loaded {X.shape[0]} windows, {n_trials} trials, {args.n_folds}-fold "
           f"trial-level cross-validation\n")

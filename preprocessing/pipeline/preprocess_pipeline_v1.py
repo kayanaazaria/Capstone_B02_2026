@@ -49,6 +49,8 @@ PCA_K          = 12     # placeholder until v1.5 k-sweep picks a final value
 DC_EMA_TAU_SEC = 3.0     # EMA baseline time constant for causal DC removal --
                           # must stay well above worst-case fall duration (1.6s)
                           # or the baseline tracks and cancels the transient itself
+EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture duration --
+                           # NOT the same as WINDOW_SEC (the model's sliding window)
 
 SC_COLS = [f"sc_{i:03d}" for i in range(56)]  # matches csi_logger_headless.py N_VALID
 
@@ -235,6 +237,23 @@ def process_trial(path: Path, activity: str, verbose=False):
         signal, fs, diag = interpolate_trial(df, verbose=verbose)
         if signal is None:
             print(f"    [WARN] {path.name}: interpolation failed, skipping")
+            return []
+
+        stage = "quality gate"
+        actual_duration = len(signal) / fs
+        real_rate = diag["n_real_samples"] / actual_duration if actual_duration > 0 else 0
+        if actual_duration > EXPECTED_TRIAL_SEC * 1.5:
+            print(f"    [REJECTED] {path.name}: captured duration {actual_duration:.2f}s "
+                  f"is {actual_duration/EXPECTED_TRIAL_SEC:.1f}x the expected "
+                  f"{EXPECTED_TRIAL_SEC}s trial -- likely burst-delivered backlog packets "
+                  f"mixing stale data into this trial (seen in real logs following high "
+                  f"packet-loss periods). Skipping.")
+            return []
+        if real_rate < 30:
+            print(f"    [REJECTED] {path.name}: only {real_rate:.1f} real samples/sec "
+                  f"({diag['n_real_samples']} real samples over {actual_duration:.2f}s) -- "
+                  f"too sparse to trust, most of this window would be fabricated by "
+                  f"interpolation rather than measured. Skipping.")
             return []
 
         stage = "DC removal"

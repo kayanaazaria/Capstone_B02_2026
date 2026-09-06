@@ -1,23 +1,23 @@
 {
-  "n_windows": 1264,
+  "n_windows": 1133,
   "window_shape": [
     150,
     12
   ],
   "class_counts": {
     "bend": 110,
-    "fall_backward": 128,
+    "fall_backward": 99,
     "fall_forward": 110,
     "fall_sideways": 110,
-    "fall_sitting": 146,
+    "fall_sitting": 88,
     "sit_down": 110,
     "sit_stand": 110,
-    "squat_down": 110,
-    "squat_stand": 110,
+    "squat_down": 88,
+    "squat_stand": 88,
     "static": 110,
     "walk": 110
   },
-  "pca_explained_variance": 0.9916170201348691,
+  "pca_explained_variance": 0.9916407490816158,
   "butter_cutoff_hz": 20.0,
   "butter_order": 4,
   "window_sec": 1.5,
