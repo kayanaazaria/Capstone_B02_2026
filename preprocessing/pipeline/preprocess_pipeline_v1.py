@@ -52,6 +52,24 @@ DC_EMA_TAU_SEC = 3.0     # EMA baseline time constant for causal DC removal --
 EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture duration --
                            # NOT the same as WINDOW_SEC (the model's sliding window)
 
+# Starting hypotheses only -- these have NOT been validated against real data
+# yet. Tune per group using inspect_trial.py's --sweep flag against several
+# real trials per class before trusting them.
+PHASE_DETECTION_PARAMS = {
+    "sharp":     {"k_std": 4.0, "min_duration_sec": 0.2},  # fall_* -- sharp impact
+    "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3},  # controlled descents
+    "sustained": {"k_std": 2.5, "min_duration_sec": 0.5},  # continuous motion (walk)
+}
+
+CLASS_PHASE_GROUP = {
+    "fall_forward": "sharp", "fall_backward": "sharp",
+    "fall_sideways": "sharp", "fall_sitting": "sharp",
+    "bend": "gradual", "squat_down": "gradual", "squat_stand": "gradual",
+    "sit_down": "gradual", "sit_stand": "gradual",
+    "walk": "sustained",
+    "static": None,  # no detection attempted -- keep every window
+}
+
 SC_COLS = [f"sc_{i:03d}" for i in range(56)]  # matches csi_logger_headless.py N_VALID
 
 
@@ -200,26 +218,83 @@ def butterworth_lpf(signal: np.ndarray, fs: float,
     return filtered
 
 
+# ── Step 6a: detect the real active phase within a trial ────
+def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0,
+                         k_std: float = 4.0, min_duration_sec: float = 0.2):
+    """Finds the actual active (motion) region within a trial, using the
+    trial's OWN baseline period as the noise-floor reference -- not a fixed
+    assumed timestamp. Real human execution timing varies trial to trial;
+    this adapts to each trial rather than trusting the protocol's nominal
+    cue offset exactly.
+
+    Returns (onset_sec, offset_sec), or None if no region exceeds the
+    baseline threshold (expected for genuinely static/quiet trials -- in
+    that case ALL windows should be kept, nothing to discard).
+    """
+    energy = np.sum(signal ** 2, axis=1)
+    n_baseline = max(1, int(baseline_sec * fs))
+    baseline = energy[:n_baseline]
+    threshold = baseline.mean() + k_std * baseline.std()
+
+    active_mask = energy > threshold
+    if not active_mask.any():
+        return None
+
+    # Longest contiguous active run -- assumes one dominant event per trial,
+    # matching the cue-based protocol (one fall/one bend/one squat, not several)
+    diffs = np.diff(np.concatenate(([0], active_mask.astype(int), [0])))
+    starts = np.where(diffs == 1)[0]
+    ends   = np.where(diffs == -1)[0]
+    durations = ends - starts
+    best = np.argmax(durations)
+
+    if durations[best] / fs < min_duration_sec:
+        return None
+
+    return starts[best] / fs, ends[best] / fs
+
+
+def _window_overlap_frac(win_start_sec, win_end_sec, active_span):
+    """Fraction of the DETECTED EVENT (not the window) captured by this
+    window. A 1.5s window will often be longer than the actual active
+    phase -- what matters is whether the window substantially contains
+    the event, not whether the event fills most of the window."""
+    if active_span is None:
+        return 1.0  # no detected event (e.g. static trial) -- keep everything
+    a0, a1 = active_span
+    active_duration = a1 - a0
+    if active_duration <= 0:
+        return 1.0
+    overlap = max(0.0, min(win_end_sec, a1) - max(win_start_sec, a0))
+    return overlap / active_duration
+
+
 # ── Step 6: windowing ───────────────────────────────────────
 def make_windows(signal: np.ndarray, fs: float,
                   window_sec=WINDOW_SEC, stride_sec=STRIDE_SEC,
-                  target_samples=TARGET_SAMPLES):
+                  target_samples=TARGET_SAMPLES, active_span=None,
+                  overlap_threshold=0.5):
     win_len    = int(window_sec * fs)
     stride_len = int(stride_sec * fs)
-    windows = []
+    windows, kept_count, dropped_count = [], 0, 0
     if win_len < 2 or len(signal) < win_len:
-        return windows
+        return windows, 0, 0
 
     for start in range(0, len(signal) - win_len + 1, stride_len):
+        win_start_sec, win_end_sec = start / fs, (start + win_len) / fs
+        if _window_overlap_frac(win_start_sec, win_end_sec, active_span) < overlap_threshold:
+            dropped_count += 1
+            continue
+
         chunk = signal[start:start + win_len]
-        # resample chunk to exactly target_samples regardless of fs jitter
         old_idx = np.linspace(0, 1, len(chunk))
         new_idx = np.linspace(0, 1, target_samples)
         resampled = np.zeros((target_samples, chunk.shape[1]))
         for c in range(chunk.shape[1]):
             resampled[:, c] = np.interp(new_idx, old_idx, chunk[:, c])
         windows.append(resampled)
-    return windows
+        kept_count += 1
+    return windows, kept_count, dropped_count
 
 
 # ── Per-trial pipeline ──────────────────────────────────────
@@ -275,13 +350,33 @@ def process_trial(path: Path, activity: str, verbose=False):
             print(f"    [WARN] {path.name}: filter increased signal energy -- "
                   f"check cutoff/fs, this shouldn't happen for a low-pass filter")
 
+        stage = "phase detection"
+        phase_group = CLASS_PHASE_GROUP.get(activity, "sharp")  # unknown class -> safest default
+        if phase_group is None:
+            active_span = None
+        else:
+            params = PHASE_DETECTION_PARAMS[phase_group]
+            active_span = detect_active_phase(signal, fs, **params)
+        if verbose:
+            if active_span:
+                print(f"      active phase [{phase_group}]: {active_span[0]:.2f}s - {active_span[1]:.2f}s")
+            elif phase_group is not None:
+                print(f"      active phase [{phase_group}]: none detected (trial may be too quiet, "
+                      f"or event missed the recording -- worth a visual check)")
+
         stage = "windowing"
-        windows = make_windows(signal, fs)
+        windows, kept, dropped = make_windows(signal, fs, active_span=active_span)
         if not windows:
-            print(f"    [WARN] {path.name}: fs={fs:.1f}Hz too low/short for a full "
-                  f"{WINDOW_SEC}s window, produced 0 windows")
+            if len(signal) < int(WINDOW_SEC * fs):
+                print(f"    [WARN] {path.name}: fs={fs:.1f}Hz too low/short for a full "
+                      f"{WINDOW_SEC}s window, produced 0 windows")
+            else:
+                print(f"    [WARN] {path.name}: all {dropped} candidate windows dropped "
+                      f"for low overlap with the detected active phase "
+                      f"({active_span}) -- check visually, the event may have been "
+                      f"missed or mistimed relative to the cue")
         elif verbose:
-            print(f"      windowing: {len(windows)} windows produced")
+            print(f"      windowing: {kept} kept, {dropped} dropped (low event overlap)")
 
         return windows
 

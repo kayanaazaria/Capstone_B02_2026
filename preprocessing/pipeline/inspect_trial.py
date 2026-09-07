@@ -14,8 +14,6 @@ so what you see here is what actually happens in the real pipeline.
 Usage:
     python inspect_trial.py --file dataset/fall_forward/csi_fall_forward_001.csv
     python inspect_trial.py --file ... --subcarrier 20 --out inspect.png
-    PAKE INI DARI ROOT:
-    python -m preprocessing.pipeline.inspect_trial --file datasets/fall_forward/csi_fall_forward_001_003237.csv
 """
 import argparse
 from pathlib import Path
@@ -26,7 +24,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .preprocess_pipeline_v1 import (
-    load_trial, interpolate_trial, remove_dc, butterworth_lpf, SC_COLS
+    load_trial, interpolate_trial, remove_dc, butterworth_lpf, detect_active_phase, SC_COLS
 )
 
 
@@ -36,6 +34,13 @@ def main():
     ap.add_argument("--subcarrier", type=int, default=20,
                      help="which sc_XXX index (0-55) to plot (default 20, mid-band)")
     ap.add_argument("--out", default=None, help="output PNG path (default: alongside input file)")
+    ap.add_argument("--k-std", type=float, default=None,
+                     help="override the detection threshold (std devs above baseline) for this run")
+    ap.add_argument("--min-duration", type=float, default=None,
+                     help="override the minimum detected-event duration (seconds) for this run")
+    ap.add_argument("--sweep", action="store_true",
+                     help="print detected span at several k_std candidates instead of plotting one -- "
+                          "fast way to compare thresholds against one real trial before committing")
     args = ap.parse_args()
 
     path = Path(args.file)
@@ -54,6 +59,30 @@ def main():
 
     dc_removed = remove_dc(signal, fs)
     filtered = butterworth_lpf(dc_removed, fs)
+
+    if args.sweep:
+        print(f"\nSweeping k_std against this trial (min_duration_sec=0.2 fixed):")
+        print(f"{'k_std':>6}  {'detected span':>20}  {'duration':>10}")
+        for k_std in [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0]:
+            span = detect_active_phase(filtered, fs, k_std=k_std, min_duration_sec=0.2)
+            if span:
+                print(f"{k_std:6.1f}  {span[0]:8.2f}s - {span[1]:6.2f}s  {span[1]-span[0]:8.2f}s")
+            else:
+                print(f"{k_std:6.1f}  {'none detected':>20}")
+        print(f"\nCompare each row's span against where you visually see the transient "
+              f"in the raw plot (run without --sweep to generate it). Pick the k_std "
+              f"whose span most closely brackets the real event -- that's your tuned "
+              f"value for this trial's class.")
+        return
+
+    detect_kwargs = {}
+    if args.k_std is not None:
+        detect_kwargs["k_std"] = args.k_std
+    if args.min_duration is not None:
+        detect_kwargs["min_duration_sec"] = args.min_duration
+    active_span = detect_active_phase(filtered, fs, **detect_kwargs)
+    print(f"Detected active phase: {active_span}"
+          + (f"  (k_std={args.k_std})" if args.k_std is not None else " (default k_std)"))
 
     fig, axes = plt.subplots(4, 1, figsize=(11, 10), sharex=True)
 
@@ -80,6 +109,10 @@ def main():
 
     for ax in axes:
         ax.grid(alpha=0.3)
+        if active_span:
+            ax.axvspan(active_span[0], active_span[1], color='green', alpha=0.15,
+                       label='detected active phase' if ax is axes[0] else None)
+    axes[0].legend(loc='upper right')
 
     fig.suptitle(f"Pipeline inspection: {path.name}", fontsize=13)
     fig.tight_layout()
