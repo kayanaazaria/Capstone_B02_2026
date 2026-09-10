@@ -132,6 +132,7 @@ def main():
         return
 
     y_merged = to_binary(y)
+    y_subclass = merge_fall_subtypes(y)  # keeps fall subtypes merged but ADL classes separate -- for confusion breakdown
     print(f"Evaluating as TRUE BINARY: fall vs nonfall "
           f"(nonfall collapses all {len(set(merge_fall_subtypes(y))) - 1} ADL classes into one)")
     if n_trials < args.n_folds * len(set(y_merged)):
@@ -140,11 +141,13 @@ def main():
               f"pilot check, not for a real version-comparison decision.\n")
 
     fold_results = []
+    subclass_predicted_fall = {}  # {subclass: [n_predicted_fall, n_total]} accumulated across folds
 
     for fold_i, (train_mask, test_mask) in enumerate(
             trial_level_kfold(trial_ids, y_merged, n_folds=args.n_folds)):
         X_tr_raw, X_te_raw = X[train_mask], X[test_mask]
         y_tr, y_te = y_merged[train_mask], y_merged[test_mask]
+        y_te_subclass = y_subclass[test_mask]
 
         # Fit PCA + StandardScaler on THIS FOLD'S TRAINING TRIALS ONLY --
         # the fix for the leakage this script used to have.
@@ -183,6 +186,13 @@ def main():
             "per_class": {k2: v for k2, v in report.items() if isinstance(v, dict)},
         })
 
+        # Per-subclass predicted-as-fall breakdown -- accumulate across folds
+        for subclass, pred in zip(y_te_subclass, preds):
+            entry = subclass_predicted_fall.setdefault(subclass, [0, 0])
+            entry[1] += 1
+            if pred == "fall":
+                entry[0] += 1
+
     accs    = [r["accuracy"] for r in fold_results]
     recalls = [r["fall_recall"] for r in fold_results if r["fall_recall"] is not None]
 
@@ -195,12 +205,27 @@ def main():
         print(f"[QUICK-CHECK] fall-class recall={recall_mean:.3f} +/- {recall_std:.3f}  "
               f"(target: FNR <= 30% -> recall >= 0.70)")
 
+    # Per-subclass confusion breakdown -- which specific activities get
+    # mistaken for a fall most often. A nonfall subclass with a high rate
+    # here (e.g. sit_down, squat_down) means the classifier is genuinely
+    # struggling to distinguish that motion from a real fall -- worth
+    # knowing beyond the aggregate binary recall number.
+    print(f"\n=== Predicted-as-fall rate by TRUE activity (aggregated across folds) ===")
+    breakdown = {}
+    for subclass, (n_fall, n_total) in sorted(
+            subclass_predicted_fall.items(), key=lambda kv: kv[1][0]/kv[1][1], reverse=True):
+        rate = n_fall / n_total if n_total else 0.0
+        tag = "  <- this IS fall (should be high)" if subclass == "fall" else ""
+        print(f"  {subclass:15s} {rate:.3f}  ({n_fall}/{n_total}){tag}")
+        breakdown[subclass] = {"predicted_fall_rate": rate, "n_fall": n_fall, "n_total": n_total}
+
     result = {
         "timestamp": datetime.now().isoformat(),
         "data_dir": str(data_dir), "k": k,
         "n_windows": int(X.shape[0]), "n_trials": int(n_trials), "n_folds": args.n_folds,
         "accuracy_mean": acc_mean, "accuracy_std": acc_std,
         "fall_recall_mean": recall_mean, "fall_recall_std": recall_std,
+        "predicted_fall_rate_by_subclass": breakdown,
         "fold_results": fold_results,
     }
     out_path = Path(args.out) if args.out else data_dir / "quick_check_result.json"

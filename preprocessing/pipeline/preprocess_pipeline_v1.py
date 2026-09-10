@@ -220,7 +220,8 @@ def butterworth_lpf(signal: np.ndarray, fs: float,
 
 # ── Step 6a: detect the real active phase within a trial ────
 def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0,
-                         k_std: float = 4.0, min_duration_sec: float = 0.2):
+                        k_std: float = 4.0, min_duration_sec: float = 0.2,
+                        max_duration_sec: float = None):
     """Finds the actual active (motion) region within a trial, using the
     trial's OWN baseline period as the noise-floor reference -- not a fixed
     assumed timestamp. Real human execution timing varies trial to trial;
@@ -245,12 +246,15 @@ def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0
     diffs = np.diff(np.concatenate(([0], active_mask.astype(int), [0])))
     starts = np.where(diffs == 1)[0]
     ends   = np.where(diffs == -1)[0]
-    durations = ends - starts
-    best = np.argmax(durations)
-
-    if durations[best] / fs < min_duration_sec:
+    durations = (ends - starts) / fs
+    eligible = durations >= min_duration_sec
+    if max_duration_sec is not None:
+        eligible &= durations <= max_duration_sec
+    if not eligible.any():
         return None
 
+    eligible_indices = np.flatnonzero(eligible)
+    best = eligible_indices[np.argmax(durations[eligible])]
     return starts[best] / fs, ends[best] / fs
 
 
