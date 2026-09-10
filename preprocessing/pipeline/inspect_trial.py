@@ -94,6 +94,8 @@ def main():
             active_span = None
         else:
             detect_kwargs = PHASE_DETECTION_PARAMS[group]
+            detect_kwargs = {key: value for key, value in detect_kwargs.items()
+                             if key != "context_sec"}
             print(f"Activity '{activity}' -> group='{group}', params={detect_kwargs}")
             active_span = detect_active_phase(filtered, fs, **detect_kwargs)
     else:

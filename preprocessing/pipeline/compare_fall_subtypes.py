@@ -53,7 +53,7 @@ from pathlib import Path
 
 import numpy as np
 
-from preprocess_pipeline_v1 import (
+from .preprocess_pipeline_v1 import (
     load_trial, interpolate_trial, remove_dc, butterworth_lpf,
     CLASS_PHASE_GROUP, PHASE_DETECTION_PARAMS,
 )

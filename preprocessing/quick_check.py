@@ -132,7 +132,8 @@ def main():
         return
 
     y_merged = to_binary(y)
-    y_subclass = merge_fall_subtypes(y)  # keeps fall subtypes merged but ADL classes separate -- for confusion breakdown
+    y_subclass = merge_fall_subtypes(y)  # keeps fall subtypes merged but ADL classes separate -- for aggregate breakdown
+    y_original = np.asarray(y).astype(str)  # preserves individual fall_* labels
     print(f"Evaluating as TRUE BINARY: fall vs nonfall "
           f"(nonfall collapses all {len(set(merge_fall_subtypes(y))) - 1} ADL classes into one)")
     if n_trials < args.n_folds * len(set(y_merged)):
@@ -142,12 +143,14 @@ def main():
 
     fold_results = []
     subclass_predicted_fall = {}  # {subclass: [n_predicted_fall, n_total]} accumulated across folds
+    fall_subtype_predicted_fall = {}  # {fall_* subtype: [n_predicted_fall, n_total]}
 
     for fold_i, (train_mask, test_mask) in enumerate(
             trial_level_kfold(trial_ids, y_merged, n_folds=args.n_folds)):
         X_tr_raw, X_te_raw = X[train_mask], X[test_mask]
         y_tr, y_te = y_merged[train_mask], y_merged[test_mask]
         y_te_subclass = y_subclass[test_mask]
+        y_te_original = y_original[test_mask]
 
         # Fit PCA + StandardScaler on THIS FOLD'S TRAINING TRIALS ONLY --
         # the fix for the leakage this script used to have.
@@ -187,11 +190,16 @@ def main():
         })
 
         # Per-subclass predicted-as-fall breakdown -- accumulate across folds
-        for subclass, pred in zip(y_te_subclass, preds):
+        for subclass, original_label, pred in zip(y_te_subclass, y_te_original, preds):
             entry = subclass_predicted_fall.setdefault(subclass, [0, 0])
             entry[1] += 1
             if pred == "fall":
                 entry[0] += 1
+            if original_label.startswith("fall_"):
+                subtype_entry = fall_subtype_predicted_fall.setdefault(original_label, [0, 0])
+                subtype_entry[1] += 1
+                if pred == "fall":
+                    subtype_entry[0] += 1
 
     accs    = [r["accuracy"] for r in fold_results]
     recalls = [r["fall_recall"] for r in fold_results if r["fall_recall"] is not None]
@@ -219,6 +227,18 @@ def main():
         print(f"  {subclass:15s} {rate:.3f}  ({n_fall}/{n_total}){tag}")
         breakdown[subclass] = {"predicted_fall_rate": rate, "n_fall": n_fall, "n_total": n_total}
 
+    print(f"\n=== Predicted-as-fall rate by TRUE fall subtype ===")
+    fall_subtype_breakdown = {}
+    for subtype, (n_fall, n_total) in sorted(
+            fall_subtype_predicted_fall.items(), key=lambda kv: kv[1][0]/kv[1][1], reverse=True):
+        rate = n_fall / n_total if n_total else 0.0
+        print(f"  {subtype:15s} {rate:.3f}  ({n_fall}/{n_total})")
+        fall_subtype_breakdown[subtype] = {
+            "predicted_fall_rate": rate,
+            "n_predicted_fall": n_fall,
+            "n_total": n_total,
+        }
+
     result = {
         "timestamp": datetime.now().isoformat(),
         "data_dir": str(data_dir), "k": k,
@@ -226,6 +246,7 @@ def main():
         "accuracy_mean": acc_mean, "accuracy_std": acc_std,
         "fall_recall_mean": recall_mean, "fall_recall_std": recall_std,
         "predicted_fall_rate_by_subclass": breakdown,
+        "predicted_fall_rate_by_fall_subtype": fall_subtype_breakdown,
         "fold_results": fold_results,
     }
     out_path = Path(args.out) if args.out else data_dir / "quick_check_result.json"
