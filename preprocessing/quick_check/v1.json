@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-09-10T10:41:41.649288",
+  "timestamp": "2026-09-10T11:41:12.480579",
   "data_dir": "processed\\v1\\shared_filtered",
   "k": 12,
   "n_windows": 465,
@@ -9,6 +9,23 @@
   "accuracy_std": 0.05256302893373959,
   "fall_recall_mean": 0.7629334403884943,
   "fall_recall_std": 0.1055239739468592,
+  "predicted_fall_rate_by_subclass": {
+    "fall": {
+      "predicted_fall_rate": 0.7639344262295082,
+      "n_fall": 233,
+      "n_total": 305
+    },
+    "static": {
+      "predicted_fall_rate": 0.5636363636363636,
+      "n_fall": 62,
+      "n_total": 110
+    },
+    "walk": {
+      "predicted_fall_rate": 0.02,
+      "n_fall": 1,
+      "n_total": 50
+    }
+  },
   "fold_results": [
     {
       "accuracy": 0.6724137931034483,
