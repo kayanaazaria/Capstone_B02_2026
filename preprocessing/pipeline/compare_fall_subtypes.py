@@ -127,60 +127,71 @@ def main():
     ap.add_argument("--classes", nargs="+",
                      default=["fall_forward", "fall_backward", "fall_sideways", "fall_sitting"],
                      help="which fall_* subclasses to compare (folder names under --data)")
+    ap.add_argument("--reduced-k-std", nargs="+", type=float,
+                     default=None,
+                     help="sweep k_std values for the sharp_weak group")
     args = ap.parse_args()
 
     data_root = Path(args.data)
     summary = []
+    k_candidates = args.reduced_k_std or [None]
 
-    for cls in args.classes:
-        cls_dir = data_root / cls
-        if not cls_dir.is_dir():
-            print(f"[SKIP] {cls}: no folder at {cls_dir}")
-            continue
-        group = CLASS_PHASE_GROUP.get(cls, "sharp")
-        params = dict(PHASE_DETECTION_PARAMS.get(group, {}))
-        params.pop("context_sec", None)  # not a detect_active_phase arg
+    for candidate in k_candidates:
+        if candidate is not None:
+            print(f"\n######## sharp_weak k_std={candidate:.1f} ########")
 
-        csvs = sorted(cls_dir.glob("*.csv"))
-        print(f"\n=== {cls} (group={group}, params={params}) -- {len(csvs)} trials ===")
-        print(f"{'file':<32} {'peak_ratio':>10} {'longest_run':>12} {'final_span':>18}")
-
-        n_none = 0
-        peak_ratios = []
-        for csv_path in csvs:
-            result = process_one(csv_path)
-            if result is None:
-                print(f"{csv_path.name:<32} [skipped -- too few valid rows or interp failed]")
+        for cls in args.classes:
+            cls_dir = data_root / cls
+            if not cls_dir.is_dir():
+                print(f"[SKIP] {cls}: no folder at {cls_dir}")
                 continue
-            signal, fs = result
-            d = diagnose_active_phase(signal, fs, **params)
-            peak_ratios.append(d["peak_ratio"])
-            if d["final_span"] is None:
-                n_none += 1
-            span_str = (f"{d['final_span'][0]:.2f}-{d['final_span'][1]:.2f}s"
-                        if d["final_span"] else "NONE")
-            print(f"{csv_path.name:<32} {d['peak_ratio']:>10.2f} "
-                  f"{d['longest_run_sec']:>11.2f}s {span_str:>18}")
+            group = CLASS_PHASE_GROUP.get(cls, "sharp")
+            params = dict(PHASE_DETECTION_PARAMS.get(group, {}))
+            params.pop("context_sec", None)  # not a detect_active_phase arg
+            if candidate is not None and group == "sharp_weak":
+                params["k_std"] = candidate
+        
+            csvs = sorted(cls_dir.glob("*.csv"))
+            print(f"\n=== {cls} (group={group}, params={params}) -- {len(csvs)} trials ===")
+            print(f"{'file':<32} {'peak_ratio':>10} {'longest_run':>12} {'final_span':>18}")
 
-        if peak_ratios:
-            pct_none = 100 * n_none / len(peak_ratios)
-            print(f"  -> {n_none}/{len(peak_ratios)} trials ({pct_none:.0f}%) produced NO "
-                  f"detected span")
-            print(f"  -> peak_ratio: mean={np.mean(peak_ratios):.2f}, "
-                  f"median={np.median(peak_ratios):.2f}, min={np.min(peak_ratios):.2f}, "
-                  f"max={np.max(peak_ratios):.2f}")
-            summary.append((cls, pct_none, float(np.median(peak_ratios))))
+            n_none = 0
+            peak_ratios = []
+            for csv_path in csvs:
+                result = process_one(csv_path)
+                if result is None:
+                    print(f"{csv_path.name:<32} [skipped -- too few valid rows or interp failed]")
+                    continue
+                signal, fs = result
+                d = diagnose_active_phase(signal, fs, **params)
+                peak_ratios.append(d["peak_ratio"])
+                if d["final_span"] is None:
+                    n_none += 1
+                span_str = (f"{d['final_span'][0]:.2f}-{d['final_span'][1]:.2f}s"
+                            if d["final_span"] else "NONE")
+                print(f"{csv_path.name:<32} {d['peak_ratio']:>10.2f} "
+                      f"{d['longest_run_sec']:>11.2f}s {span_str:>18}")
+
+            if peak_ratios:
+                pct_none = 100 * n_none / len(peak_ratios)
+                print(f"  -> {n_none}/{len(peak_ratios)} trials ({pct_none:.0f}%) produced NO "
+                      f"detected span")
+                print(f"  -> peak_ratio: mean={np.mean(peak_ratios):.2f}, "
+                      f"median={np.median(peak_ratios):.2f}, min={np.min(peak_ratios):.2f}, "
+                      f"max={np.max(peak_ratios):.2f}")
+                summary.append((candidate, cls, pct_none, float(np.median(peak_ratios))))
 
     if len(summary) > 1:
         print("\n=== Summary across classes ===")
-        print(f"{'class':<20} {'% no-span':>10} {'median peak_ratio':>20}")
-        for cls, pct_none, med_ratio in summary:
+        print(f"{'candidate':<10} {'class':<20} {'% no-span':>10} {'median peak_ratio':>20}")
+        for candidate, cls, pct_none, med_ratio in summary:
             flag = ""
             if med_ratio <= 1.2:
                 flag = "  <- near/below threshold: check node placement / RF geometry"
             elif pct_none > 20:
                 flag = "  <- many discarded despite clearing threshold: check duration/k_std"
-            print(f"{cls:<20} {pct_none:>9.0f}% {med_ratio:>20.2f}{flag}")
+            candidate_label = "default" if candidate is None else f"k={candidate:.1f}"
+            print(f"{candidate_label:<10} {cls:<20} {pct_none:>9.0f}% {med_ratio:>20.2f}{flag}")
 
 
 if __name__ == "__main__":

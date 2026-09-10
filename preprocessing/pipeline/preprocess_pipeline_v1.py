@@ -74,14 +74,15 @@ PHASE_DETECTION_PARAMS = {
     # "sharp" is also relaxed from the original 0.2s -- real impacts in
     # that diagnostic run were clearly briefer than a 0.2s plateau.
     "sharp":     {"k_std": 4.0, "min_duration_sec": 0.08, "context_sec": 0.4, "smooth_sec": 0.05},   # fall_* -- sharp impact
+    "sharp_weak": {"k_std": 3.0, "min_duration_sec": 0.08, "context_sec": 0.4, "smooth_sec": 0.05},   # backward/sitting falls -- weaker CSI response
     "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3, "max_duration_sec": 1.5, "context_sec": 0.75, "smooth_sec": 0.05},  # controlled descents
     "sit_down":  {"k_std": 2.5, "min_duration_sec": 0.3, "context_sec": 0.75, "smooth_sec": 0.05},  # sit-down descent can exceed 1.5s
     "sustained": {"k_std": 2.5, "min_duration_sec": 0.5, "context_sec": 0.5, "smooth_sec": 0.05},   # continuous motion (walk)
 }
 
 CLASS_PHASE_GROUP = {
-    "fall_forward": "sharp", "fall_backward": "sharp",
-    "fall_sideways": "sharp", "fall_sitting": "sharp",
+    "fall_forward": "sharp", "fall_sideways": "sharp",       # unchanged, k_std=4.0
+    "fall_backward": "sharp_weak", "fall_sitting": "sharp_weak",  # weaker CSI response
     "bend": "gradual", "squat_down": "gradual", "squat_stand": "gradual",
     "sit_down": "sit_down", "sit_stand": "gradual",
     "walk": "sustained",
