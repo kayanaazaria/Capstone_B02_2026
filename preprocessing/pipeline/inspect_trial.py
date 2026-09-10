@@ -24,7 +24,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .preprocess_pipeline_v1 import (
-    load_trial, interpolate_trial, remove_dc, butterworth_lpf, detect_active_phase, SC_COLS
+    load_trial, interpolate_trial, remove_dc, butterworth_lpf, detect_active_phase,
+    CLASS_PHASE_GROUP, PHASE_DETECTION_PARAMS, SC_COLS
 )
 
 
@@ -80,9 +81,26 @@ def main():
         detect_kwargs["k_std"] = args.k_std
     if args.min_duration is not None:
         detect_kwargs["min_duration_sec"] = args.min_duration
-    active_span = detect_active_phase(filtered, fs, **detect_kwargs)
-    print(f"Detected active phase: {active_span}"
-          + (f"  (k_std={args.k_std})" if args.k_std is not None else " (default k_std)"))
+
+    if not detect_kwargs:
+        # No manual override -- use the SAME per-class-group params the real
+        # pipeline uses, inferred from the parent folder name (matches
+        # dataset/<activity>/file.csv). Without this, this tool silently
+        # tests different logic than what actually generates your dataset.
+        activity = path.parent.name
+        group = CLASS_PHASE_GROUP.get(activity, "sharp")
+        if group is None:
+            print(f"Activity '{activity}' -> group=None (e.g. static) -- no detection attempted")
+            active_span = None
+        else:
+            detect_kwargs = PHASE_DETECTION_PARAMS[group]
+            print(f"Activity '{activity}' -> group='{group}', params={detect_kwargs}")
+            active_span = detect_active_phase(filtered, fs, **detect_kwargs)
+    else:
+        print(f"Using manual override: {detect_kwargs}")
+        active_span = detect_active_phase(filtered, fs, **detect_kwargs)
+
+    print(f"Detected active phase: {active_span}")
 
     fig, axes = plt.subplots(4, 1, figsize=(11, 10), sharex=True)
 

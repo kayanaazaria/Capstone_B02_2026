@@ -57,7 +57,7 @@ EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture durat
 # real trials per class before trusting them.
 PHASE_DETECTION_PARAMS = {
     "sharp":     {"k_std": 4.0, "min_duration_sec": 0.2},  # fall_* -- sharp impact
-    "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3},  # controlled descents
+    "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3, "max_duration_sec": 1.5},  # controlled descents
     "sustained": {"k_std": 2.5, "min_duration_sec": 0.5},  # continuous motion (walk)
 }
 
