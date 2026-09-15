@@ -50,7 +50,7 @@ EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture durat
 # yet. Tune per group using inspect_trial.py's --sweep flag against several
 # real trials per class before trusting them.
 PHASE_DETECTION_PARAMS = {
-    "sharp":     {"k_std": 4.0, "min_duration_sec": 0.2},
+    "sharp":     {"k_std": 4.0, "min_duration_sec": 0.25},
     "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3, "max_duration_sec": 1.5},
     "sustained": {"k_std": 2.5, "min_duration_sec": 0.5},
 }
@@ -205,7 +205,7 @@ def butterworth_lpf(signal: np.ndarray, fs: float,
 
 # ── Step 6a: detect the real active phase within a trial ────
 def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0,
-                        k_std: float = 4.0, min_duration_sec: float = 0.2,
+                        k_std: float = 4.0, min_duration_sec: float = 0.20,
                         prefer: str = "longest", max_duration_sec: float = None):
     """Finds the actual active (motion) region within a trial, using the
     trial's OWN baseline period as the noise-floor reference. Returns
