@@ -1,0 +1,27 @@
+{
+  "n_windows": 547,
+  "window_shape": [
+    150,
+    12
+  ],
+  "class_counts": {
+    "bend": 53,
+    "fall_backward": 39,
+    "fall_forward": 35,
+    "fall_sideways": 39,
+    "fall_sitting": 38,
+    "sit_down": 34,
+    "sit_stand": 57,
+    "squat_down": 44,
+    "squat_stand": 48,
+    "static": 110,
+    "walk": 50
+  },
+  "pca_explained_variance": 0.9946436209809374,
+  "butter_cutoff_hz": 20.0,
+  "butter_order": 4,
+  "window_sec": 1.5,
+  "stride_sec": 0.25,
+  "min_core_coverage": 0.5,
+  "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- correct for a final production artifact once a version is locked, but NOT valid for evaluation (leaks test-trial statistics into the fit). For evaluation, use quick_check.py against shared_filtered/, which fits PCA/scaler fresh per fold."
+}

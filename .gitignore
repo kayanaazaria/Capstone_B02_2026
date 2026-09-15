@@ -66,6 +66,7 @@ datasets/interim/
 !datasets/samples/**
 !preprocessing/**/comparison_results/*.csv
 !**/sample_*.csv
+preprocessing/processed/**/*.npz
 
 ### ── OPi deployment ──────────────────────────────────────
 opi_deployment/**/*.log

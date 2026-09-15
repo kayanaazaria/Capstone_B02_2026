@@ -32,9 +32,6 @@ import pandas as pd
 from scipy.signal import butter, sosfilt, lfilter, lfiltic
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import recall_score, accuracy_score
 
 # ── Locked pipeline config ──────────────────────────────────
 WINDOW_SEC     = 1.5
@@ -46,9 +43,6 @@ DC_EMA_TAU_SEC = 3.0    # must stay well above worst-case fall duration (1.6s)
                         # or the baseline will start tracking and cancelling
                         # the transient itself -- see remove_dc() docstring
 PCA_K          = 12     # placeholder until v1.5 k-sweep picks a final value
-DC_EMA_TAU_SEC = 3.0     # EMA baseline time constant for causal DC removal --
-                          # must stay well above worst-case fall duration (1.6s)
-                          # or the baseline tracks and cancels the transient itself
 EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture duration --
                            # NOT the same as WINDOW_SEC (the model's sliding window)
 
@@ -56,37 +50,19 @@ EXPECTED_TRIAL_SEC = 4.0  # matches csi_logger_headless.py's trial capture durat
 # yet. Tune per group using inspect_trial.py's --sweep flag against several
 # real trials per class before trusting them.
 PHASE_DETECTION_PARAMS = {
-    # context_sec: how much settled signal BEFORE and AFTER the detected
-    # transient is kept alongside it. Without this, a window is only ever
-    # "the fast bit" -- and a controlled sit-down's descent and a fall's
-    # impact are both just fast bits, energetically similar even though the
-    # settled state they lead into (seated vs. down-and-not-recovering) is
-    # exactly what tells them apart. gradual classes get more context than
-    # sharp ones because the discriminating information for them lives in
-    # what happens around the transient, not just the transient's shape.
-    # smooth_sec: brief mid-spike dips (filter ringing, noise) can fragment
-    # one real impact into pieces shorter than min_duration_sec even when
-    # peak energy clears the threshold by a wide margin -- this is exactly
-    # what compare_fall_subtypes.py showed for fall_forward/fall_backward
-    # (peak_ratio 2-17x threshold, but longest_run_sec still landing under
-    # 0.2s). A short moving-average smooth on the energy trace bridges
-    # those dips without needing a lower threshold. min_duration_sec for
-    # "sharp" is also relaxed from the original 0.2s -- real impacts in
-    # that diagnostic run were clearly briefer than a 0.2s plateau.
-    "sharp":     {"k_std": 4.0, "min_duration_sec": 0.08, "context_sec": 0.4, "smooth_sec": 0.05},   # fall_* -- sharp impact
-    "sharp_weak": {"k_std": 3.0, "min_duration_sec": 0.08, "context_sec": 0.4, "smooth_sec": 0.05},   # backward/sitting falls -- weaker CSI response
-    "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3, "max_duration_sec": 1.5, "context_sec": 0.75, "smooth_sec": 0.05},  # controlled descents
-    "sit_down":  {"k_std": 2.5, "min_duration_sec": 0.3, "context_sec": 0.75, "smooth_sec": 0.05},  # sit-down descent can exceed 1.5s
-    "sustained": {"k_std": 2.5, "min_duration_sec": 0.5, "context_sec": 0.5, "smooth_sec": 0.05},   # continuous motion (walk)
+    "sharp":     {"k_std": 4.0, "min_duration_sec": 0.2},
+    "gradual":   {"k_std": 2.5, "min_duration_sec": 0.3, "max_duration_sec": 1.5},
+    "sustained": {"k_std": 2.5, "min_duration_sec": 0.5},
 }
 
 CLASS_PHASE_GROUP = {
-    "fall_forward": "sharp", "fall_sideways": "sharp",       # unchanged, k_std=4.0
-    "fall_backward": "sharp_weak", "fall_sitting": "sharp_weak",  # weaker CSI response
+    "fall_forward": "sharp", "fall_backward": "sharp",
+    "fall_sideways": "sharp", "fall_sitting": "sharp",
     "bend": "gradual", "squat_down": "gradual", "squat_stand": "gradual",
-    "sit_down": "sit_down", "sit_stand": "gradual",
+    "sit_down": "gradual", "sit_stand": "gradual",
     "walk": "sustained",
     "static": None,  # no detection attempted -- keep every window
+
 }
 
 SC_COLS = [f"sc_{i:03d}" for i in range(56)]  # matches csi_logger_headless.py N_VALID
@@ -230,37 +206,24 @@ def butterworth_lpf(signal: np.ndarray, fs: float,
 # ── Step 6a: detect the real active phase within a trial ────
 def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0,
                         k_std: float = 4.0, min_duration_sec: float = 0.2,
-                        max_duration_sec: float = None, smooth_sec: float = 0.0):
+                        prefer: str = "longest", max_duration_sec: float = None):
     """Finds the actual active (motion) region within a trial, using the
-    trial's OWN baseline period as the noise-floor reference -- not a fixed
-    assumed timestamp. Real human execution timing varies trial to trial;
-    this adapts to each trial rather than trusting the protocol's nominal
-    cue offset exactly.
+    trial's OWN baseline period as the noise-floor reference. Returns
+    (onset_sec, offset_sec), or None if nothing crosses the threshold at
+    all -- in that case the caller keeps every window unfiltered for that
+    trial (same as pre-phase-detection behavior), it is NOT treated as a
+    reason to discard the trial.
 
-    smooth_sec: optional moving-average window (seconds) applied to the
-    energy trace BEFORE thresholding. compare_fall_subtypes.py showed
-    trials where peak energy cleared the threshold by 2-17x, yet the
-    longest contiguous run above threshold still landed under
-    min_duration_sec -- the raw per-sample energy trace dips below
-    threshold for a sample or two even mid-impact (filter ringing, plain
-    noise), fragmenting one real event into pieces too short to pass.
-    Smoothing bridges those dips without needing a lower threshold. 0
-    (default) disables smoothing and reproduces the original behavior.
-
-    Returns (onset_sec, offset_sec), or None if no region exceeds the
-    baseline threshold (expected for genuinely static/quiet trials -- in
-    that case ALL windows should be kept, nothing to discard).
+    prefer="longest" (default, used everywhere in this config) picks the
+    longest above-threshold run by MINIMUM duration only. max_duration_sec,
+    if given, is applied AFTERWARD as a simple truncation of the selected
+    run's offset -- it does not affect which run gets selected in the
+    first place, only how far its reported tail extends.
     """
     energy = np.sum(signal ** 2, axis=1)
     n_baseline = max(1, int(baseline_sec * fs))
     baseline = energy[:n_baseline]
     threshold = baseline.mean() + k_std * baseline.std()
-
-    if smooth_sec and smooth_sec > 0:
-        smooth_win = max(1, int(round(smooth_sec * fs)))
-        if smooth_win > 1:
-            kernel = np.ones(smooth_win) / smooth_win
-            energy = np.convolve(energy, kernel, mode="same")
 
     active_mask = energy > threshold
     if not active_mask.any():
@@ -271,132 +234,44 @@ def detect_active_phase(signal: np.ndarray, fs: float, baseline_sec: float = 1.0
     diffs = np.diff(np.concatenate(([0], active_mask.astype(int), [0])))
     starts = np.where(diffs == 1)[0]
     ends   = np.where(diffs == -1)[0]
-    durations = (ends - starts) / fs
-    eligible = durations >= min_duration_sec
-    if max_duration_sec is not None:
-        eligible &= durations <= max_duration_sec
-    if not eligible.any():
+    durations = ends - starts
+ 
+    qualifying = np.where(durations / fs >= min_duration_sec)[0]
+    if len(qualifying) == 0:
         return None
-
-    eligible_indices = np.flatnonzero(eligible)
-    best = eligible_indices[np.argmax(durations[eligible])]
-    return starts[best] / fs, ends[best] / fs
-
-
-def pad_active_span(active_span, context_sec, trial_duration_sec):
-    """Extend a detected transient by context_sec on each side, clipped to
-    the trial's own bounds. This is the fix for windows containing ONLY the
-    bare transient: a sit-down's descent and a fall's impact look alike as
-    isolated energy bursts, but the settled state before/after them is what
-    actually distinguishes "controlled" from "uncontrolled". Padding keeps
-    that settled context in the windows that get kept, instead of trimming
-    everything down to just the fast part every class shares."""
-    if active_span is None:
-        return None
-    a0, a1 = active_span
-    return max(0.0, a0 - context_sec), min(trial_duration_sec, a1 + context_sec)
-
-
-# Bounded fallback width (seconds), BEFORE context padding, used only when
-# detect_active_phase finds nothing for a non-static class. See
-# peak_energy_fallback_span() for why this replaces the old implicit
-# "active_span=None -> keep every window" behavior for these classes.
-FALLBACK_SPAN_SEC = 0.6
-SIT_DOWN_MIN_CORE_COVERAGE = 0.0
-
-
-def peak_energy_fallback_span(signal: np.ndarray, fs: float, span_sec: float,
-                               trial_duration_sec: float):
-    """Used ONLY when detect_active_phase found no region passing its
-    threshold+duration test for a non-static class. The old behavior in
-    that case was active_span=None, which _window_overlap_frac treats as
-    "keep every window" -- correct for static trials (nothing happened,
-    keep it all) but wrong here: compare_fall_subtypes.py showed 80% of
-    fall_forward/fall_backward trials hitting this path despite peak
-    energy clearing the detection threshold by 2-17x, meaning a real event
-    clearly occurred. Falling back to the whole 4s trial mislabels the
-    quiet before/after segments as the fall class in most of that
-    subtype's data.
-
-    Instead, center a fixed-width span on the single highest-energy
-    sample -- the trial's best guess at where the actual event happened,
-    even though it didn't form a clean enough plateau to pass the formal
-    test. Far narrower than "the whole trial", so far less mislabeling,
-    even though it's a cruder guess than a proper detected span."""
-    energy = np.sum(signal ** 2, axis=1)
-    peak_idx = int(np.argmax(energy))
-    peak_sec = peak_idx / fs
-    half = span_sec / 2.0
-    return max(0.0, peak_sec - half), min(trial_duration_sec, peak_sec + half)
-
-
-def _core_coverage_frac(win_start_sec, win_end_sec, core_span):
-    """Fraction of the CORE event's OWN duration captured by this window --
-    deliberately the opposite normalization from _window_overlap_frac.
-    That function asks 'how much of this window is inside the span'
-    (window-duration normalized, right for the context-inclusive padded
-    check). This one asks 'how much of the actual event does this window
-    contain' -- core-duration normalized, so a window fully containing a
-    very short core (e.g. a 0.1s fall impact) scores 1.0, same as it
-    would for a longer core. Normalizing this check by window duration
-    instead (as a first version of this fix did) would make it
-    impossible to satisfy for any core shorter than the required
-    fraction of a window -- exactly the classes this check exists to
-    protect."""
-    if core_span is None:
-        return 1.0  # static / no core requirement -- keep everything
-    c0, c1 = core_span
-    core_duration = c1 - c0
-    if core_duration <= 0:
-        return 1.0
-    overlap = max(0.0, min(win_end_sec, c1) - max(win_start_sec, c0))
-    return overlap / core_duration
-
+ 
+    if prefer == "earliest":
+        best = qualifying[0]
+    elif prefer == "peak":
+        peak_vals = [energy[starts[i]:ends[i]].max() for i in qualifying]
+        best = qualifying[np.argmax(peak_vals)]
+    else:
+        best = qualifying[np.argmax(durations[qualifying])]  # longest
+ 
+    onset_sec, offset_sec = starts[best] / fs, ends[best] / fs
+    if max_duration_sec is not None and (offset_sec - onset_sec) > max_duration_sec:
+        offset_sec = onset_sec + max_duration_sec
+ 
+    return onset_sec, offset_sec
 
 def _window_overlap_frac(win_start_sec, win_end_sec, active_span):
-    """Fraction of THIS WINDOW's own duration that falls inside active_span
-    (which by the time this is called already includes context padding,
-    see pad_active_span). Deliberately normalized by the WINDOW's duration,
-    not the span's: the old version normalized by the event's duration,
-    which meant a window sitting entirely in the padded context-but-not-core
-    region scored low simply because the padded span was longer than one
-    window -- exactly backwards from what padding was meant to achieve."""
+    """Fraction of the DETECTED EVENT (not the window) captured by this
+    window -- correct regardless of how short the real event is relative
+    to the window size."""
     if active_span is None:
         return 1.0  # no detected event (e.g. static trial) -- keep everything
     a0, a1 = active_span
-    win_duration = win_end_sec - win_start_sec
-    if win_duration <= 0:
-        return 0.0
+    active_duration = a1 - a0
+    if active_duration <= 0:
+        return 1.0
     overlap = max(0.0, min(win_end_sec, a1) - max(win_start_sec, a0))
-    return overlap / win_duration
-
+    return overlap / active_duration
 
 # ── Step 6: windowing ───────────────────────────────────────
 def make_windows(signal: np.ndarray, fs: float,
                   window_sec=WINDOW_SEC, stride_sec=STRIDE_SEC,
                   target_samples=TARGET_SAMPLES, active_span=None,
-                  core_span=None, overlap_threshold=0.5, min_core_coverage=0.5):
-    # NOTE: active_span is expected to already be context-padded (see
-    # pad_active_span) by the caller -- this function just applies the
-    # overlap test, it doesn't know about phase groups or context_sec.
-    # overlap_threshold is now a fraction of EACH WINDOW's own duration
-    # that must fall inside active_span (see _window_overlap_frac) -- not
-    # a fraction of the event's duration as in the pre-context-padding
-    # version.
-    #
-    # core_span / min_core_coverage: the padded-span test alone isn't
-    # enough once context_sec is large relative to a short core event
-    # (e.g. a 0.1s fall impact with 0.4s context each side) -- a window
-    # can pass overlap_threshold against the padded span while containing
-    # almost none of the actual event, just quiet context on either side
-    # of it. That silently dilutes the class's real signature out of most
-    # of its own kept windows. core_span is the UNPADDED detected (or
-    # fallback) span; min_core_coverage is normalized by the CORE's own
-    # duration (via _core_coverage_frac), not the window's -- so a window
-    # fully containing a very short core still passes, it isn't penalized
-    # just for the core being brief. core_span=None (only for
-    # phase_group=None / static) skips this check, matching the original
-    # keep-everything behavior.
+                  overlap_threshold=0.5):
     win_len    = int(window_sec * fs)
     stride_len = int(stride_sec * fs)
     windows, kept_count, dropped_count = [], 0, 0
@@ -408,10 +283,6 @@ def make_windows(signal: np.ndarray, fs: float,
         if _window_overlap_frac(win_start_sec, win_end_sec, active_span) < overlap_threshold:
             dropped_count += 1
             continue
-        if core_span is not None:
-            if _core_coverage_frac(win_start_sec, win_end_sec, core_span) < min_core_coverage:
-                dropped_count += 1
-                continue
 
         chunk = signal[start:start + win_len]
         old_idx = np.linspace(0, 1, len(chunk))
@@ -425,8 +296,7 @@ def make_windows(signal: np.ndarray, fs: float,
 
 
 # ── Per-trial pipeline ──────────────────────────────────────
-def process_trial(path: Path, activity: str, verbose=False,
-                  min_core_coverage=0.5):
+def process_trial(path: Path, activity: str, verbose=False):
     stage = "load"
     try:
         df = load_trial(path)
@@ -484,43 +354,17 @@ def process_trial(path: Path, activity: str, verbose=False,
             active_span = None  # static: genuinely nothing to discard, keep everything
         else:
             params = dict(PHASE_DETECTION_PARAMS[phase_group])
-            context_sec = params.pop("context_sec", 0.0)  # not a detect_active_phase arg
-            core_span = detect_active_phase(signal, fs, **params)
-            trial_duration_sec = len(signal) / fs
-            used_fallback = False
-            if core_span is None:
-                # Detection found nothing passing threshold+duration -- for a
-                # non-static class this must NOT fall back to "keep the whole
-                # trial" (see peak_energy_fallback_span docstring for why).
-                core_span = peak_energy_fallback_span(
-                    signal, fs, FALLBACK_SPAN_SEC, trial_duration_sec)
-                used_fallback = True
-                print(f"    [WARN] {path.name}: no active span passed the "
-                      f"threshold/duration test for '{activity}' -- falling back to "
-                      f"a {FALLBACK_SPAN_SEC:.1f}s window around peak energy at "
-                      f"{core_span[0]:.2f}s-{core_span[1]:.2f}s (before context). "
-                      f"Consider loosening k_std/min_duration_sec for this class.")
-            active_span = pad_active_span(core_span, context_sec, trial_duration_sec)
-            if verbose:
-                tag = " [FALLBACK]" if used_fallback else ""
-                print(f"      core transient [{phase_group}]{tag}: "
-                      f"{core_span[0]:.2f}s - {core_span[1]:.2f}s "
-                      f"(+{context_sec:.2f}s context each side)")
+            active_span = detect_active_phase(signal, fs, **params)
         if verbose:
             if active_span:
-                print(f"      active phase [{phase_group}] w/ context: "
+                print(f"      active phase [{phase_group}]: "
                       f"{active_span[0]:.2f}s - {active_span[1]:.2f}s")
             elif phase_group is None:
                 print(f"      active phase [static]: no detection attempted, all windows kept")
 
         stage = "windowing"
-        effective_core_coverage = (
-            SIT_DOWN_MIN_CORE_COVERAGE if activity == "sit_down"
-            else min_core_coverage)
         windows, kept, dropped = make_windows(
-            signal, fs, active_span=active_span,
-            core_span=core_span if phase_group is not None else None,
-            min_core_coverage=effective_core_coverage)
+            signal, fs, active_span=active_span)
         if not windows:
             if len(signal) < int(WINDOW_SEC * fs):
                 print(f"    [WARN] {path.name}: fs={fs:.1f}Hz too low/short for a full "
@@ -562,15 +406,12 @@ def main():
     ap.add_argument("--data", required=True, help="dataset/ root (one folder per activity)")
     ap.add_argument("--out", required=True, help="output folder for processed windows")
     ap.add_argument("--k", type=int, default=PCA_K)
-    ap.add_argument("--min-core-coverage", type=float, default=0.5,
-                    help="minimum fraction of the core event in each non-static window "
-                         "(default 0.5; use 0 for the core-coverage ablation)")
     ap.add_argument("--verbose", action="store_true",
                      help="print per-trial, per-stage diagnostics")
+    ap.add_argument("--exclude-classes", nargs="*", default=[],
+                     help="activity folder names to skip entirely, e.g. "
+                          "--exclude-classes fall_sitting")
     args = ap.parse_args()
-
-    if not 0.0 <= args.min_core_coverage <= 1.0:
-        ap.error("--min-core-coverage must be between 0 and 1")
 
     data_root = Path(args.data)
     out_root  = Path(args.out)
@@ -583,15 +424,16 @@ def main():
         if not activity_dir.is_dir():
             continue
         activity = activity_dir.name
+        if activity in args.exclude_classes:
+            print(f"[{activity}] SKIPPED (--exclude-classes)")
+            continue
         csvs = sorted(activity_dir.glob("*.csv"))
         print(f"[{activity}] {len(csvs)} trial file(s)")
         n_windows = 0
         for csv_path in csvs:
             if args.verbose:
                 print(f"    {csv_path.name}:")
-            windows = process_trial(
-                csv_path, activity, verbose=args.verbose,
-                min_core_coverage=args.min_core_coverage)
+            windows = process_trial(csv_path, activity, verbose=args.verbose)
             n_windows += len(windows)
             all_windows.extend(windows)
             all_labels.extend([activity] * len(windows))
@@ -642,15 +484,33 @@ def main():
 
     # ── Save ─────────────────────────────────────────────────
     np.savez(out_root / "windows.npz", X=X_scaled, y=y, trial_id=trial_ids)
+    try:
+        import subprocess
+        git_commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL
+        ).decode().strip()
+        git_dirty = bool(subprocess.check_output(
+            ["git", "status", "--porcelain"], stderr=subprocess.DEVNULL
+        ).decode().strip())
+    except Exception:
+        git_commit, git_dirty = "unknown (not a git repo, or git unavailable)", None
+
     with open(out_root / "manifest.json", "w") as f:
         json.dump({
+            "git_commit": git_commit,
+            "git_dirty_at_run_time": git_dirty,  # True means uncommitted changes existed --
+                                                   # this manifest's config may not be fully
+                                                   # reproducible from the commit hash alone
             "n_windows": int(N), "window_shape": [TARGET_SAMPLES, args.k],
             "class_counts": per_class_counts,
             "pca_explained_variance": float(explained[-1]),
             "butter_cutoff_hz": BUTTER_CUTOFF, "butter_order": BUTTER_ORDER,
+            "dc_ema_tau_sec": DC_EMA_TAU_SEC,
+            "expected_trial_sec": EXPECTED_TRIAL_SEC,
             "window_sec": WINDOW_SEC, "stride_sec": STRIDE_SEC,
-            "min_core_coverage": args.min_core_coverage,
-            "sit_down_min_core_coverage": SIT_DOWN_MIN_CORE_COVERAGE,
+            "phase_detection_params": PHASE_DETECTION_PARAMS,
+            "class_phase_group": CLASS_PHASE_GROUP,
+            "exclude_classes": args.exclude_classes,
             "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- "
                 "correct for a final production artifact once a version is "
                 "locked, but NOT valid for evaluation (leaks test-trial "
