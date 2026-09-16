@@ -74,18 +74,3 @@ class CNN1D_GRU_FallDetector(nn.Module):
         # Forward to classifier
         logits = self.fc(last_timestep)  # Shape: (Batch, 1)
         return logits.squeeze(-1)  # Shape: (Batch,)
-
-
-if __name__ == "__main__":
-    # Test model instantiation and random data flow
-    dummy_input = torch.randn(32, 150, 56)
-    model = CNN1D_GRU_FallDetector()
-    output = model(dummy_input)
-
-    print("--- MODEL ARCHITECTURE TEST ---")
-    print(f"Input Shape  : {dummy_input.shape}")
-    print(f"Output Shape : {output.shape}")
-    print(
-        f"Total Model Parameters : "
-        f"{sum(p.numel() for p in model.parameters() if p.requires_grad):,} parameters"
-    )

@@ -9,15 +9,6 @@ from sklearn.preprocessing import StandardScaler
 DATA_PATH = Path("../preprocessing/processed/v1/shared_filtered/filtered_windows.npz")
 
 
-def _find_array(data, possible_names, ndim=None):
-    for name in possible_names:
-        if name in data:
-            arr = data[name]
-            if ndim is None or arr.ndim == ndim:
-                return arr
-    return None
-
-
 def to_binary(activity_labels):
     """
     Convert activity labels to binary:
@@ -25,17 +16,6 @@ def to_binary(activity_labels):
     everything else -> 0
     """
     activity_labels = np.asarray(activity_labels)
-
-    if np.issubdtype(activity_labels.dtype, np.number):
-        unique_values = np.unique(activity_labels)
-
-        if set(unique_values).issubset({0, 1}):
-            return activity_labels.astype(np.int64)
-
-        raise ValueError(
-            "Numeric activity labels were found, but their mapping to "
-            "fall/non-fall is not defined."
-        )
 
     return np.array(
         [
@@ -54,49 +34,31 @@ def load_v1_data(data_path: Path):
 
     data = np.load(data_path, allow_pickle=True)
 
-    X = _find_array(
-        data,
-        ["X", "windows", "filtered_windows", "X_windows"],
-        ndim=3,
-    )
+    X = data["X"]
+    activity_labels = data["y"]
+    trial_ids = data["trial_id"]
 
-    if X is None:
+    if X.ndim != 3:
         raise ValueError(
-            "Could not find the v1 window array in the NPZ file. "
-            "Expected a 3D array such as X or windows."
+            f"Expected 3D input (N, 150, 56), got {X.shape}"
         )
 
-    if X.shape[1:] != (150, 56):
+    if X.shape[1] != 150:
         raise ValueError(
-            f"Expected v1 windows with shape (N, 150, 56), got {X.shape}"
+            f"Expected 150 timesteps, got {X.shape[1]}"
         )
 
-    trial_ids = _find_array(
-        data,
-        ["trial_ids", "trial_id", "y_trial"],
-        ndim=1,
-    )
-
-    activity_labels = _find_array(
-        data,
-        ["y", "activity", "activities", "activity_labels", "labels", "y_activity"],
-        ndim=1,
-    )
-
-    if trial_ids is None:
+    if X.shape[2] != 56:
         raise ValueError(
-            "Trial IDs were not found in the v1 NPZ file. "
-            "Trial-level splitting requires trial IDs."
+            f"Expected 56 CSI channels, got {X.shape[2]}"
         )
 
-    if activity_labels is None:
-        raise ValueError(
-            "Activity labels were not found in the v1 NPZ file."
-        )
+    if np.isnan(X).any() or np.isinf(X).any():
+        raise ValueError("V1 data contains NaN or Inf values.")
 
-    if len(X) != len(trial_ids) or len(X) != len(activity_labels):
+    if len(X) != len(activity_labels) or len(X) != len(trial_ids):
         raise ValueError(
-            "X, trial_ids, and activity_labels must have the same number of windows."
+            "X, y, and trial_id must have the same number of windows."
         )
 
     y_binary = to_binary(activity_labels)
@@ -104,6 +66,16 @@ def load_v1_data(data_path: Path):
     print(f"[INFO] Loaded {len(X)} windows")
     print(f"[INFO] Window shape: {X.shape}")
     print(f"[INFO] Unique trials: {len(np.unique(trial_ids))}")
+
+    print("\n--- V1 PREPROCESSING OUTPUT CHECK ---")
+    print(f"X shape              : {X.shape}")
+    print(f"Number of windows    : {len(X)}")
+    print(f"Number of trials     : {len(np.unique(trial_ids))}")
+    print(f"Number of channels   : {X.shape[2]}")
+    print(f"Number of timesteps  : {X.shape[1]}")
+    print(f"Contains NaN         : {np.isnan(X).any()}")
+    print(f"Contains Inf         : {np.isinf(X).any()}")
+    print("[SUCCESS] V1 preprocessing output is compatible with CNN-GRU.")
 
     return X.astype(np.float64), y_binary, trial_ids
 
@@ -152,12 +124,14 @@ def prepare_and_split_data(
     X_test, y_test = X[test_mask], y_binary[test_mask]
 
     print("\n--- DATASET SPLIT RESULT (per trial, no leakage) ---")
+
     for name, mask, y in [
         ("Train", train_mask, y_train),
         ("Val", val_mask, y_val),
         ("Test", test_mask, y_test),
     ]:
         n_trial = len(np.unique(trial_ids[mask]))
+
         print(
             f"{name:5s}: {mask.sum():5d} windows from {n_trial:3d} trials | "
             f"Fall: {int(y.sum())}, Non-Fall: {int((y == 0).sum())}"
@@ -172,7 +146,9 @@ def prepare_and_split_data(
 
     def _scale(arr):
         n, t, c = arr.shape
-        return scaler.transform(arr.reshape(-1, c)).reshape(n, t, c)
+        return scaler.transform(
+            arr.reshape(-1, c)
+        ).reshape(n, t, c)
 
     X_train = _scale(X_train)
     X_val = _scale(X_val)
@@ -181,6 +157,7 @@ def prepare_and_split_data(
     output_dir = data_path.parent
 
     output_path = output_dir / "v1_split.npz"
+
     np.savez_compressed(
         output_path,
         X_train=X_train,
@@ -192,13 +169,21 @@ def prepare_and_split_data(
     )
 
     scaler_path = output_dir / "v1_scaler.joblib"
-    joblib.dump(scaler, scaler_path)
+
+    joblib.dump(
+        scaler,
+        scaler_path,
+    )
 
     print(
         f"\n[SUCCESS] Dataset (per trial, scaled) saved to: "
         f"{output_path.resolve()}"
     )
-    print(f"[SUCCESS] Scaler saved to: {scaler_path.resolve()}")
+
+    print(
+        f"[SUCCESS] Scaler saved to: "
+        f"{scaler_path.resolve()}"
+    )
 
 
 if __name__ == "__main__":
