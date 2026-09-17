@@ -49,6 +49,16 @@ shutdown_event = threading.Event()
 
 # Health-check accumulators (reset every summary interval)
 stats_lock = threading.Lock()
+
+# Serial-reader statistics. These are counted BEFORE parsing so rx_hz tells us
+# how quickly complete lines are actually reaching serial_reader, independently
+# of how quickly parser_thread can process them.
+rx_lines       = 0
+rx_bytes       = 0
+rx_errors      = 0
+string_q_drops = 0
+
+# Parser statistics.
 pkt_ok     = 0
 pkt_bad    = 0
 seq_gaps   = 0
@@ -121,16 +131,34 @@ def parse_line(line: str):
 # THREAD 1: SERIAL READER — only job is read + queue, nothing else
 # ─────────────────────────────────────────────────────────────
 def serial_reader(ser):
+    global rx_lines, rx_bytes, rx_errors, string_q_drops
+
     while not shutdown_event.is_set():
         try:
-            line = ser.readline().decode('utf-8', errors='ignore').strip()
+            raw = ser.readline()
+
+            if not raw:
+                continue
+
+            # Count what actually arrived from the serial/FakeSerial source
+            # before decoding, parsing, or queueing it.
+            with stats_lock:
+                rx_lines += 1
+                rx_bytes += len(raw)
+
+            line = raw.decode('utf-8', errors='ignore').strip()
+
             if line:
                 try:
                     string_q.put_nowait(line)
                 except queue.Full:
-                    pass
+                    with stats_lock:
+                        string_q_drops += 1
+
         except Exception:
-            pass
+            with stats_lock:
+                rx_errors += 1
+
 
 
 # ─────────────────────────────────────────────────────────────
@@ -243,33 +271,84 @@ def raw_logger(path: str):
 # ─────────────────────────────────────────────────────────────
 def health_check_loop(interval_sec):
     global pkt_ok, pkt_bad, seq_gaps
+    global rx_lines, rx_bytes, rx_errors, string_q_drops
+
     while not shutdown_event.wait(interval_sec):
         with stats_lock:
             ok, bad, gaps = pkt_ok, pkt_bad, seq_gaps
+
+            lines        = rx_lines
+            bytes_recv   = rx_bytes
+            errors       = rx_errors
+            queue_drops  = string_q_drops
+
             rssi_arr = np.array(rssi_hist) if rssi_hist else np.array([0.0])
             amp_arr  = np.array(amp_hist) if amp_hist else np.array([0.0])
+
             pkt_ok = pkt_bad = seq_gaps = 0
+            rx_lines = rx_bytes = rx_errors = string_q_drops = 0
+
             rssi_hist.clear()
             amp_hist.clear()
 
-        rate     = ok / interval_sec
+        # rx_hz measures complete lines received by serial_reader.
+        # parse_hz measures valid CSI frames successfully processed by
+        # parser_thread. Comparing the two isolates reader vs parser slowdown.
+        rx_hz     = lines / interval_sec
+        parse_hz  = ok / interval_sec
+        serial_kbps = (bytes_recv * 8 / 1000) / interval_sec
+
+        avg_line = bytes_recv / lines if lines > 0 else 0.0
+
         drop_pct = 100 * gaps / max(ok + gaps, 1)
+
         with rec_lock:
             rec_flag = f"REC:{rec_activity}" if recording else "idle"
-        ts       = datetime.now().strftime('%H:%M:%S')
 
-        print(f"[{ts}] rate={rate:6.1f}Hz  ok={ok:5d}  bad={bad:3d}  "
+        ts = datetime.now().strftime('%H:%M:%S')
+
+        print(f"[{ts}] rx={rx_hz:6.1f}Hz  parse={parse_hz:6.1f}Hz  "
+              f"serial={serial_kbps:7.1f}kbps  avg_line={avg_line:6.0f}B  "
+              f"ok={ok:5d}  bad={bad:3d}  "
               f"seq_gaps={gaps:4d}({drop_pct:4.1f}%)  "
               f"rssi={rssi_arr.mean():6.1f}dBm  "
               f"amp_mean={amp_arr.mean():6.2f}  amp_std={amp_arr.std():5.2f}  "
-              f"[{rec_flag}]  q={string_q.qsize()}")
+              f"[{rec_flag}]  q_parse={string_q.qsize():5d}  "
+              f"q_log={log_q.qsize():5d}  q_drop={queue_drops:4d}  "
+              f"rx_err={errors:3d}")
 
-        if ok + bad > 0 and rate < SAMPLE_RATE * 0.5:
-            print(f"  [WARN] rate is under 50% of expected {SAMPLE_RATE}Hz "
-                  f"-- check TX/RX distance, USB cable, or host CPU load.")
+        if lines > 0 and rx_hz < SAMPLE_RATE * 0.5:
+            print(f"  [WARN] serial receive rate is under 50% of expected "
+                  f"{SAMPLE_RATE}Hz -- bottleneck may be upstream of parsing "
+                  f"(ESP output, USB/serial link, or serial-reader performance).")
+
+        if lines > 0 and parse_hz < rx_hz * 0.8:
+            print(f"  [WARN] parser is processing substantially fewer frames "
+                  f"than serial_reader receives -- watch q_parse for sustained "
+                  f"growth, which indicates parser-side backlog.")
+
+        if string_q.qsize() > 1000:
+            print(f"  [WARN] parser queue backlog is high "
+                  f"(q_parse={string_q.qsize()}) -- parser is likely not "
+                  f"keeping up with incoming data.")
+
+        if log_q.qsize() > 1000:
+            print(f"  [WARN] logger queue backlog is high "
+                  f"(q_log={log_q.qsize()}) -- CSV writer may not be keeping "
+                  f"up with parsed frames.")
+
+        if queue_drops > 0:
+            print(f"  [WARN] parser input queue was full and dropped "
+                  f"{queue_drops} received lines during this interval.")
+
+        if errors > 0:
+            print(f"  [WARN] serial reader encountered {errors} exception(s) "
+                  f"during this interval.")
+
         if drop_pct > 5:
             print(f"  [WARN] sequence gaps at {drop_pct:.1f}% -- packets are "
                   f"being dropped between the ESP and this script.")
+
         if bad > ok * 0.1 and ok + bad > 20:
             print(f"  [WARN] malformed-frame rate is high -- check for "
                   f"interleaved ESP_LOG output corrupting CSI_DATA lines "
