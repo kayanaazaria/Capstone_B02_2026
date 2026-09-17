@@ -20,9 +20,6 @@ DATA_PATH = (
     / "filtered_windows.npz"
 )
 
-SPLIT_PATH = DATA_PATH.parent / "v1_split.npz"
-SCALER_PATH = DATA_PATH.parent / "v1_scaler.joblib"
-
 EXPERIMENTS_DIR = BASE_DIR / "experiments"
 
 

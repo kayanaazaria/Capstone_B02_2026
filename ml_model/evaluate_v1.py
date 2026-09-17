@@ -57,7 +57,7 @@ def evaluate_model(experiment_dir=None):
     )
 
     # 3. Load Test Set Data
-    split_path = (DATA_PATH.parent / "v1_split.npz")
+    split_path = experiment_dir / "v1_split.npz"
 
     if not split_path.exists():
         raise FileNotFoundError(

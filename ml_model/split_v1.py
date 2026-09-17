@@ -8,9 +8,7 @@ from sklearn.preprocessing import StandardScaler
 from config import (
     DATA_PATH,
     RANDOM_SEED,
-    SCALER_PATH,
     SPLIT_CONFIG,
-    SPLIT_PATH,
 )
 
 
@@ -89,6 +87,7 @@ def load_v1_data(data_path: Path):
 
 
 def prepare_and_split_data(
+    experiment_dir,
     data_path: Path = DATA_PATH,
 ):
     val_size = SPLIT_CONFIG["val_size"]
@@ -173,8 +172,11 @@ def prepare_and_split_data(
     X_val = _scale(X_val)
     X_test = _scale(X_test)
 
+    split_path = experiment_dir / "v1_split.npz"
+    scaler_path = experiment_dir / "v1_scaler.joblib"
+
     np.savez_compressed(
-        SPLIT_PATH,
+        split_path,
         X_train=X_train,
         y_train=y_train,
         X_val=X_val,
@@ -185,19 +187,23 @@ def prepare_and_split_data(
 
     joblib.dump(
         scaler,
-        SCALER_PATH,
+        scaler_path,
     )
 
     print(
         f"\n[SUCCESS] Dataset (per trial, scaled) saved to: "
-        f"{SPLIT_PATH.resolve()}"
+        f"{split_path.resolve()}"
     )
 
     print(
         f"[SUCCESS] Scaler saved to: "
-        f"{SCALER_PATH.resolve()}"
+        f"{scaler_path.resolve()}"
     )
 
 
 if __name__ == "__main__":
-    prepare_and_split_data()
+    from config import create_experiment_dir
+    experiment_dir = create_experiment_dir()
+    prepare_and_split_data(
+        experiment_dir=experiment_dir
+    )

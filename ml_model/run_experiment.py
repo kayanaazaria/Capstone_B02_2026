@@ -21,7 +21,9 @@ def run_experiment():
     print("STEP 1 — DATA SPLIT")
     print("=" * 60)
 
-    prepare_and_split_data()
+    prepare_and_split_data(
+        experiment_dir=experiment_dir
+    )
 
     # 3. Train model
     print("\n" + "=" * 60)

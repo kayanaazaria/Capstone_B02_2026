@@ -61,17 +61,13 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Experiment directory: {experiment_dir.resolve()}")
 
     # 5. Load Split Data
-    if not DATA_PATH.parent.joinpath(
-        "v1_split.npz"
-    ).exists():
-        raise FileNotFoundError(
-            "v1_split.npz not found. "
-            "Run split_v1.py first."
-        )
+    split_path = experiment_dir / "v1_split.npz"
 
-    split_path = (
-        DATA_PATH.parent / "v1_split.npz"
-    )
+    if not split_path.exists():
+        raise FileNotFoundError(
+            f"File {split_path} not found. "
+            f"Run split_v1.py first."
+        )
 
     data = np.load(split_path)
 
@@ -329,7 +325,7 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Best epoch: {best_epoch}")
     print(f"[INFO] Best validation loss: {best_val_loss:.6f}")
     print(f"[INFO] Training log saved to: {training_log_path.resolve()}")
-    
+
     return experiment_dir
 
 if __name__ == "__main__":
