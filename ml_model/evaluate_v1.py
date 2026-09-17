@@ -2,7 +2,6 @@ from pathlib import Path
 import json
 
 import matplotlib
-from pendulum import datetime
 
 matplotlib.use("Agg")
 
@@ -16,88 +15,98 @@ from sklearn.metrics import (
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
+from config import (
+    DATA_PATH,
+    TRAINING_CONFIG,
+    find_latest_experiment,
+)
 from model import CNN1D_GRU_FallDetector
 
 
-DATA_PATH = Path("../preprocessing/processed/v1/shared_filtered/v1_split.npz")
+def evaluate_model(experiment_dir=None):
+    # 1. Find experiment
+    if experiment_dir is None:
+        experiment_dir = find_latest_experiment()
 
-EXPERIMENT_NAME = "v1_baseline_20260916_2344"
-EXPERIMENT_DIR = Path("experiments") / EXPERIMENT_NAME
+    model_path = (experiment_dir / "best_model.pt")
+    config_path = (experiment_dir / "config.json")
+    evaluation_path = (experiment_dir / "evaluation.json")
+    confusion_matrix_path = (experiment_dir / "confusion_matrix.png")
 
-MODEL_PATH = EXPERIMENT_DIR / "best_model.pt"
-CONFIG_PATH = EXPERIMENT_DIR / "config.json"
-EVALUATION_PATH = EXPERIMENT_DIR / "evaluation.json"
-CONFUSION_MATRIX_PATH = EXPERIMENT_DIR / "confusion_matrix.png"
-
-
-def evaluate_model():
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     print(f"[INFO] Evaluating using device: {device}")
-    print(f"[INFO] Experiment: {EXPERIMENT_NAME}")
+    print(f"[INFO] Experiment: {experiment_dir.name}")
 
-    # 1. Load Test Set Data
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(
-            f"File {DATA_PATH} not found."
-        )
+    # 2. Load Experiment Configuration
+    if not config_path.exists():
+        raise FileNotFoundError(f"Configuration not found: {config_path}")
 
-    data = np.load(DATA_PATH)
+    with open(
+        config_path,
+        "r",
+        encoding="utf-8",
+    ) as f:
+        config = json.load(f)
 
-    X_test, y_test = data["X_test"], data["y_test"]
-
-    print(
-        f"[INFO] Test data shape: {X_test.shape}"
+    threshold = config["training"].get(
+        "classification_threshold",
+        TRAINING_CONFIG[
+            "classification_threshold"
+        ],
     )
 
+    # 3. Load Test Set Data
+    split_path = (DATA_PATH.parent / "v1_split.npz")
+
+    if not split_path.exists():
+        raise FileNotFoundError(
+            f"File {split_path} not found. "
+            f"Run split_v1.py first."
+        )
+
+    data = np.load(split_path)
+
+    X_test = data["X_test"]
+    y_test = data["y_test"]
+
+    print(f"[INFO] Test data shape: {X_test.shape}")
+
     test_dataset = TensorDataset(
-        torch.tensor(X_test, dtype=torch.float32),
-        torch.tensor(y_test, dtype=torch.float32),
+        torch.tensor(
+            X_test,
+            dtype=torch.float32,
+        ),
+        torch.tensor(
+            y_test,
+            dtype=torch.float32,
+        ),
     )
 
     test_loader = DataLoader(
         test_dataset,
-        batch_size=64,
+        batch_size=config["training"][
+            "batch_size"
+        ],
         shuffle=False,
     )
 
-    # 2. Load Experiment Configuration
-    threshold = 0.5
-
-    if CONFIG_PATH.exists():
-        with open(
-            CONFIG_PATH,
-            "r",
-            encoding="utf-8",
-        ) as f:
-            config = json.load(f)
-
-        threshold = config["training"].get(
-            "classification_threshold",
-            0.5,
-        )
-
-    # 3. Load Model Checkpoint
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Model checkpoint {MODEL_PATH} not found. "
-            f"Run train_v1.py first."
-        )
+    # 4. Load Model Checkpoint
+    if not model_path.exists():
+        raise FileNotFoundError(f"Model checkpoint {model_path} not found.")
 
     model = CNN1D_GRU_FallDetector().to(device)
 
     model.load_state_dict(
         torch.load(
-            MODEL_PATH,
+            model_path,
             map_location=device,
         )
     )
 
     model.eval()
 
-    # 4. Predict on Test Data
+    # 5. Predict on Test Data
     all_probs = []
     all_preds = []
     all_targets = []
@@ -130,7 +139,7 @@ def evaluate_model():
     all_preds = np.array(all_preds)
     all_targets = np.array(all_targets)
 
-    # 5. Compute Evaluation Metrics
+    # 6. Compute Evaluation Metrics
     cm = confusion_matrix(
         all_targets,
         all_preds,
@@ -154,19 +163,12 @@ def evaluate_model():
         output_dict=True,
     )
 
-    fall_precision = report["Fall (1)"]["precision"]
-    fall_recall = report["Fall (1)"]["recall"]
-    fall_f1 = report["Fall (1)"]["f1-score"]
-
-    non_fall_precision = report["Non-Fall (0)"]["precision"]
-    non_fall_recall = report["Non-Fall (0)"]["recall"]
-    non_fall_f1 = report["Non-Fall (0)"]["f1-score"]
-
-    # 6. Save Evaluation JSON
+    # 7. Save Evaluation JSON
     evaluation = {
-        "experiment_name": EXPERIMENT_NAME,
+        "experiment_name": experiment_dir.name,
+
         "test_data": {
-            "source": str(DATA_PATH),
+            "source": str(split_path),
             "windows": int(len(y_test)),
             "shape": list(X_test.shape),
             "evaluation_unit": "window",
@@ -175,14 +177,12 @@ def evaluate_model():
 
         "metrics": {
             "accuracy": float(acc),
-
-            "non_fall_precision": float(non_fall_precision),
-            "non_fall_recall": float(non_fall_recall),
-            "non_fall_f1": float(non_fall_f1),
-
-            "fall_precision": float(fall_precision),
-            "fall_recall": float(fall_recall),
-            "fall_f1": float(fall_f1),
+            "non_fall_precision": float(report["Non-Fall (0)"]["precision"]),
+            "non_fall_recall": float(report["Non-Fall (0)"]["recall"]),
+            "non_fall_f1": float(report["Non-Fall (0)"]["f1-score"]),
+            "fall_precision": float(report["Fall (1)"]["precision"]),
+            "fall_recall": float(report["Fall (1)"]["recall"]),
+            "fall_f1": float(report["Fall (1)"]["f1-score"]),
         },
 
         "confusion_matrix": {
@@ -194,7 +194,7 @@ def evaluate_model():
     }
 
     with open(
-        EVALUATION_PATH,
+        evaluation_path,
         "w",
         encoding="utf-8",
     ) as f:
@@ -204,15 +204,18 @@ def evaluate_model():
             indent=4,
         )
 
-    # 7. Print Results
+    # 8. Print Results
     print("\n" + "=" * 55)
+
     print("      1D-CNN + GRU MODEL EVALUATION (v1 TEST SET)")
+
     print("=" * 55)
 
     print(
-        f"\nOVERALL ACCURACY: {acc * 100:.2f}% "
-        f"({np.sum(all_preds == all_targets)} / "
-        f"{len(all_targets)} correct)"
+        f"\nOVERALL ACCURACY: "
+        f"{acc * 100:.2f}% "
+        f"({np.sum(all_preds == all_targets)} "
+        f"/ {len(all_targets)} correct)"
     )
 
     print("\n--- CONFUSION MATRIX ---")
@@ -223,21 +226,19 @@ def evaluate_model():
 
     print("\n--- CLASSIFICATION REPORT ---")
 
-    target_names = [
-        "Non-Fall (0)",
-        "Fall (1)",
-    ]
-
     print(
         classification_report(
             all_targets,
             all_preds,
-            target_names=target_names,
+            target_names=[
+                "Non-Fall (0)",
+                "Fall (1)",
+            ],
             digits=4,
         )
     )
 
-    # 8. Plot & Save Image
+    # 9. Plot & Save Image
     fig, ax = plt.subplots(
         figsize=(6, 5)
     )
@@ -247,7 +248,6 @@ def evaluate_model():
         cmap="Blues",
     )
 
-    # Add value labels inside the matrix cells
     for i in range(cm.shape[0]):
         for j in range(cm.shape[1]):
             ax.text(
@@ -265,14 +265,13 @@ def evaluate_model():
                 fontweight="bold",
             )
 
-    ax.set_xticks(
-        np.arange(len(target_names))
-    )
+    target_names = [
+        "Non-Fall (0)",
+        "Fall (1)",
+    ]
 
-    ax.set_yticks(
-        np.arange(len(target_names))
-    )
-
+    ax.set_xticks(np.arange(len(target_names)))
+    ax.set_yticks(np.arange(len(target_names)))
     ax.set_xticklabels(target_names)
     ax.set_yticklabels(target_names)
 
@@ -299,22 +298,16 @@ def evaluate_model():
     plt.tight_layout()
 
     plt.savefig(
-        CONFUSION_MATRIX_PATH,
+        confusion_matrix_path,
         dpi=300,
     )
 
     plt.close()
 
-    print(
-        f"\n[SUCCESS] Evaluation saved to: "
-        f"{EVALUATION_PATH.resolve()}"
-    )
+    print(f"\n[SUCCESS] Evaluation saved to: {evaluation_path.resolve()}")
+    print(f"[SUCCESS] Confusion Matrix saved to: {confusion_matrix_path.resolve()}")
 
-    print(
-        f"[SUCCESS] Confusion Matrix saved to: "
-        f"{CONFUSION_MATRIX_PATH.resolve()}"
-    )
-
+    return evaluation
 
 if __name__ == "__main__":
     evaluate_model()

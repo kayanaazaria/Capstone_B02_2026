@@ -1,8 +1,8 @@
 {
-    "experiment_name": "v1_baseline_20260916_2344",
-    "created_at": "2026-09-17T00:37:24",
+    "experiment_name": "v1_baseline_20260917_100307",
+    "created_at": "2026-09-17T10:03:13",
     "data": {
-        "source": "..\\preprocessing\\processed\\v1\\shared_filtered\\v1_split.npz",
+        "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\..\\preprocessing\\processed\\v1\\shared_filtered\\filtered_windows.npz",
         "input_shape": [
             150,
             56
@@ -55,6 +55,7 @@
         "gru_hidden_size": 64,
         "gru_num_layers": 1,
         "bidirectional": false,
+        "fc_hidden_size": 32,
         "dropout_rate": 0.3
     },
     "training": {
@@ -64,11 +65,16 @@
         "learning_rate": 0.001,
         "weight_decay": 0.0001,
         "loss": "BCEWithLogitsLoss",
-        "pos_weight": 1.7692307692307692,
         "scheduler": "CosineAnnealingLR",
         "augmentation": false,
-        "random_state": 42,
-        "classification_threshold": 0.5
+        "classification_threshold": 0.5,
+        "random_seed": 42,
+        "pos_weight": 1.7692307692307692
+    },
+    "split": {
+        "val_size": 0.15,
+        "test_size": 0.15,
+        "random_state": 42
     },
     "results": {
         "best_epoch": 16,

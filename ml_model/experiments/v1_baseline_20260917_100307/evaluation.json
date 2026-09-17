@@ -1,7 +1,7 @@
 {
-    "experiment_name": "v1_baseline_20260916_2344",
+    "experiment_name": "v1_baseline_20260917_100307",
     "test_data": {
-        "source": "..\\preprocessing\\processed\\v1\\shared_filtered\\v1_split.npz",
+        "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\..\\preprocessing\\processed\\v1\\shared_filtered\\v1_split.npz",
         "windows": 176,
         "shape": [
             176,

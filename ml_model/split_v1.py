@@ -5,8 +5,13 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-
-DATA_PATH = Path("../preprocessing/processed/v1/shared_filtered/filtered_windows.npz")
+from config import (
+    DATA_PATH,
+    RANDOM_SEED,
+    SCALER_PATH,
+    SPLIT_CONFIG,
+    SPLIT_PATH,
+)
 
 
 def to_binary(activity_labels):
@@ -56,7 +61,10 @@ def load_v1_data(data_path: Path):
     if np.isnan(X).any() or np.isinf(X).any():
         raise ValueError("V1 data contains NaN or Inf values.")
 
-    if len(X) != len(activity_labels) or len(X) != len(trial_ids):
+    if (
+        len(X) != len(activity_labels)
+        or len(X) != len(trial_ids)
+    ):
         raise ValueError(
             "X, y, and trial_id must have the same number of windows."
         )
@@ -81,33 +89,41 @@ def load_v1_data(data_path: Path):
 
 
 def prepare_and_split_data(
-    data_path: Path,
-    val_size: float = 0.15,
-    test_size: float = 0.15,
-    random_state: int = 42,
+    data_path: Path = DATA_PATH,
 ):
-    X, y_binary, trial_ids = load_v1_data(data_path)
+    val_size = SPLIT_CONFIG["val_size"]
+    test_size = SPLIT_CONFIG["test_size"]
+
+    X, y_binary, trial_ids = load_v1_data(
+        data_path
+    )
 
     # Each trial is homogeneous: all windows from 1 trial share 1 label
     unique_trials = np.unique(trial_ids)
+
     trial_labels = np.array(
-        [y_binary[trial_ids == trial][0] for trial in unique_trials]
+        [
+            y_binary[trial_ids == trial][0]
+            for trial in unique_trials
+        ]
     )
 
     print(f"[INFO] Total {len(unique_trials)} unique trials")
 
-    train_trials, temp_trials, train_lbl, temp_lbl = train_test_split(
-        unique_trials,
-        trial_labels,
-        test_size=(val_size + test_size),
-        random_state=random_state,
-        stratify=trial_labels,
+    train_trials, temp_trials, train_lbl, temp_lbl = (
+        train_test_split(
+            unique_trials,
+            trial_labels,
+            test_size=(val_size + test_size),
+            random_state=RANDOM_SEED,
+            stratify=trial_labels,
+        )
     )
 
     val_trials, test_trials = train_test_split(
         temp_trials,
         test_size=test_size / (val_size + test_size),
-        random_state=random_state,
+        random_state=RANDOM_SEED,
         stratify=temp_lbl,
     )
 
@@ -123,7 +139,10 @@ def prepare_and_split_data(
     X_val, y_val = X[val_mask], y_binary[val_mask]
     X_test, y_test = X[test_mask], y_binary[test_mask]
 
-    print("\n--- DATASET SPLIT RESULT (per trial, no leakage) ---")
+    print(
+        "\n--- DATASET SPLIT RESULT "
+        "(per trial, no leakage) ---"
+    )
 
     for name, mask, y in [
         ("Train", train_mask, y_train),
@@ -154,12 +173,8 @@ def prepare_and_split_data(
     X_val = _scale(X_val)
     X_test = _scale(X_test)
 
-    output_dir = data_path.parent
-
-    output_path = output_dir / "v1_split.npz"
-
     np.savez_compressed(
-        output_path,
+        SPLIT_PATH,
         X_train=X_train,
         y_train=y_train,
         X_val=X_val,
@@ -168,23 +183,21 @@ def prepare_and_split_data(
         y_test=y_test,
     )
 
-    scaler_path = output_dir / "v1_scaler.joblib"
-
     joblib.dump(
         scaler,
-        scaler_path,
+        SCALER_PATH,
     )
 
     print(
         f"\n[SUCCESS] Dataset (per trial, scaled) saved to: "
-        f"{output_path.resolve()}"
+        f"{SPLIT_PATH.resolve()}"
     )
 
     print(
         f"[SUCCESS] Scaler saved to: "
-        f"{scaler_path.resolve()}"
+        f"{SCALER_PATH.resolve()}"
     )
 
 
 if __name__ == "__main__":
-    prepare_and_split_data(DATA_PATH)
+    prepare_and_split_data()
