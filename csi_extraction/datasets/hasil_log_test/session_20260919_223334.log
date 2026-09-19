@@ -1,0 +1,37 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260919_223334.log
+[OK] replaying tests\sample_raw_esp_log.txt at ~100 lines/s (looping continuously, no hardware)
+[LOG] writing continuous raw log -> datasets\csi_log_20260919_223334.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[22:33:37] rx=  89.0Hz  parse=  87.7Hz  serial=  314.9kbps  avg_line=   442B  ok=  263  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 22.01  amp_std= 1.53  [idle]  q_parse=    1  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:40] rx=  81.3Hz  parse=  80.7Hz  serial=  287.4kbps  avg_line=   442B  ok=  242  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.94  amp_std= 1.50  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:43] rx=  89.0Hz  parse=  88.0Hz  serial=  314.7kbps  avg_line=   442B  ok=  264  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.8dBm  amp_mean= 21.95  amp_std= 1.49  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:46] rx=  95.0Hz  parse=  93.7Hz  serial=  335.2kbps  avg_line=   441B  ok=  281  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.97  amp_std= 1.51  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:49] rx=  95.7Hz  parse=  94.7Hz  serial=  338.7kbps  avg_line=   443B  ok=  284  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.8dBm  amp_mean= 21.97  amp_std= 1.50  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:52] rx=  92.3Hz  parse=  91.0Hz  serial=  325.8kbps  avg_line=   441B  ok=  273  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.99  amp_std= 1.52  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:55] rx=  95.0Hz  parse=  94.0Hz  serial=  336.3kbps  avg_line=   442B  ok=  282  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.93  amp_std= 1.43  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:33:58] rx=  95.7Hz  parse=  94.7Hz  serial=  338.5kbps  avg_line=   442B  ok=  284  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.99  amp_std= 1.55  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:01] rx=  95.3Hz  parse=  94.0Hz  serial=  336.6kbps  avg_line=   441B  ok=  282  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.93  amp_std= 1.46  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:04] rx=  95.3Hz  parse=  94.3Hz  serial=  337.4kbps  avg_line=   442B  ok=  283  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.8dBm  amp_mean= 21.98  amp_std= 1.51  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:07] rx=  92.3Hz  parse=  91.0Hz  serial=  325.8kbps  avg_line=   441B  ok=  273  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.98  amp_std= 1.52  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:10] rx=  92.7Hz  parse=  91.7Hz  serial=  327.8kbps  avg_line=   442B  ok=  275  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.94  amp_std= 1.44  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:13] rx=  95.7Hz  parse=  94.7Hz  serial=  338.7kbps  avg_line=   443B  ok=  284  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.8dBm  amp_mean= 22.00  amp_std= 1.55  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:16] rx=  95.0Hz  parse=  93.7Hz  serial=  335.3kbps  avg_line=   441B  ok=  281  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.92  amp_std= 1.45  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:19] rx=  90.7Hz  parse=  89.7Hz  serial=  320.9kbps  avg_line=   442B  ok=  269  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.99  amp_std= 1.54  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:22] rx=  95.7Hz  parse=  94.3Hz  serial=  337.7kbps  avg_line=   441B  ok=  283  bad=  4  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.97  amp_std= 1.50  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+[22:34:25] rx=  95.3Hz  parse=  94.3Hz  serial=  337.3kbps  avg_line=   442B  ok=  283  bad=  3  seq_gaps=   0( 0.0%)  rssi= -83.9dBm  amp_mean= 21.95  amp_std= 1.47  [idle]  q_parse=    0  q_log=    0  q_drop=   0  rx_err=  0
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 0
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets\hasil_log_test\session_20260919_223334.log
