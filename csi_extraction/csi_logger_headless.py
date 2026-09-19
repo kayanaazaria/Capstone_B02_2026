@@ -501,17 +501,21 @@ def keyboard_listener():
 # parser -> writer -> health-check -> shutdown path as a real port would.
 # ─────────────────────────────────────────────────────────────
 class FakeSerial:
-    def __init__(self, path, rate_hz=100):
+    def __init__(self, path, rate_hz=100, loop=False):
         with open(path, 'r', encoding='utf-8', errors='ignore') as f:
             self._lines = f.readlines()
         self._idx   = 0
         self._delay = 1.0 / rate_hz if rate_hz > 0 else 0
+        self._loop  = loop
         self.dtr = self.rts = False
 
     def readline(self):
         if self._idx >= len(self._lines):
-            time.sleep(0.1)   # EOF: idle like a real port with no new data
-            return b''
+            if self._loop and self._lines:
+                self._idx = 0
+            else:
+                time.sleep(0.1)   # EOF: idle like a real port with no new data
+                return b''
         line = self._lines[self._idx]
         self._idx += 1
         if self._delay:
@@ -540,6 +544,9 @@ def main():
                          '(no hardware needed) -- for testing the pipeline.')
     p.add_argument('--replay-rate', default=100.0, type=float,
                     help='Lines/sec to replay at (default 100, matches target rate)')
+    p.add_argument('--replay-loop', action='store_true',
+               help='Loop the replay file continuously until stopped '
+                    '(useful for sustained performance testing)')
     p.add_argument('--baud', default=BAUD_RATE, type=int)
     p.add_argument('--out', default='./datasets')
     p.add_argument('--log-dir', default='hasil_log_test',
@@ -575,9 +582,13 @@ def main():
 
     try:
         if args.replay_file:
-            ser = FakeSerial(args.replay_file, rate_hz=args.replay_rate)
-            print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
-                  f"(no hardware)")
+            ser = FakeSerial(args.replay_file, rate_hz=args.replay_rate, loop=args.replay_loop)
+            if args.replay_loop:
+                print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
+                    f"(looping continuously, no hardware)")
+            else:
+                print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
+                    f"(no hardware)")
         else:
             ser = serial.Serial(args.port, args.baud, timeout=0.1)
             ser.set_buffer_size(rx_size=131072)
