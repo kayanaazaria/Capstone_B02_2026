@@ -2,11 +2,13 @@ from datetime import datetime
 import csv
 import json
 import random
+import argparse
 
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
+from augment import AugmentedCSIDataset
 
 from config import (
     DATA_PATH,
@@ -80,27 +82,24 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Training data shape: {X_train.shape}")
     print(f"[INFO] Validation data shape: {X_val.shape}")
 
-    # 6. Convert to PyTorch Tensor
-    train_dataset = TensorDataset(
-        torch.tensor(
-            X_train,
-            dtype=torch.float32,
-        ),
-        torch.tensor(
-            y_train,
-            dtype=torch.float32,
-        ),
+        # 6. Convert to PyTorch Dataset
+    augment_flag = TRAINING_CONFIG["augmentation"]
+
+    print(
+        f"[INFO] Data augmentation: "
+        f"{'ON' if augment_flag else 'OFF'}"
     )
 
-    val_dataset = TensorDataset(
-        torch.tensor(
-            X_val,
-            dtype=torch.float32,
-        ),
-        torch.tensor(
-            y_val,
-            dtype=torch.float32,
-        ),
+    train_dataset = AugmentedCSIDataset(
+        X_train,
+        y_train,
+        augment=augment_flag,
+    )
+
+    val_dataset = AugmentedCSIDataset(
+        X_val,
+        y_val,
+        augment=False,
     )
 
     batch_size = TRAINING_CONFIG["batch_size"]
@@ -329,4 +328,14 @@ def train_model(experiment_dir=None):
     return experiment_dir
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--augment",
+        action="store_true",
+        help="Aktifkan augmentasi data saat training",
+    )
+    args = parser.parse_args()
+
+    TRAINING_CONFIG["augmentation"] = args.augment
+
     train_model()

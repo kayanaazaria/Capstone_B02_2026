@@ -1,0 +1,83 @@
+{
+    "experiment_name": "v1_baseline_20260920_021651",
+    "created_at": "2026-09-20T02:16:58",
+    "data": {
+        "source": "D:\\CAPSTONE\\github\\Capstone_B02_2026\\ml_model\\..\\preprocessing\\processed\\v1\\shared_filtered\\filtered_windows.npz",
+        "input_shape": [
+            150,
+            56
+        ],
+        "num_channels": 56,
+        "num_timesteps": 150,
+        "binary_classification": true,
+        "label_rule": "fall_* -> 1, everything else -> 0"
+    },
+    "preprocessing": {
+        "version": "v1",
+        "target_fs_hz": 100,
+        "dc_ema_tau_sec": 3.0,
+        "butterworth_order": 4,
+        "butterworth_cutoff_hz": 20.0,
+        "window_sec": 1.5,
+        "stride_sec": 0.25,
+        "target_samples": 150,
+        "quality_gate": {
+            "max_duration_sec": 6.0,
+            "min_real_samples_per_sec": 30
+        },
+        "active_phase_detection": false,
+        "pca": false
+    },
+    "representation": {
+        "type": "filtered_csi",
+        "pca_components": null
+    },
+    "normalization": {
+        "type": "StandardScaler",
+        "fit_on": "training_set_only",
+        "per_channel": true
+    },
+    "model": {
+        "type": "CNN1D_GRU",
+        "in_channels": 56,
+        "conv_channels": [
+            64,
+            128
+        ],
+        "kernel_sizes": [
+            5,
+            3
+        ],
+        "pooling": [
+            2,
+            2
+        ],
+        "gru_hidden_size": 64,
+        "gru_num_layers": 1,
+        "bidirectional": false,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3
+    },
+    "training": {
+        "batch_size": 64,
+        "epochs": 30,
+        "optimizer": "AdamW",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "loss": "BCEWithLogitsLoss",
+        "scheduler": "CosineAnnealingLR",
+        "augmentation": false,
+        "classification_threshold": 0.5,
+        "random_seed": 42,
+        "pos_weight": 1.7692307692307692
+    },
+    "split": {
+        "val_size": 0.15,
+        "test_size": 0.15,
+        "random_state": 42
+    },
+    "results": {
+        "best_epoch": 16,
+        "best_val_loss": 0.4596299135323727
+    }
+}

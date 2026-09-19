@@ -1,4 +1,6 @@
-from config import create_experiment_dir
+import argparse
+
+from config import create_experiment_dir, TRAINING_CONFIG
 from split_v1 import prepare_and_split_data
 from train_v1 import train_model
 from evaluate_v1 import evaluate_model
@@ -54,4 +56,14 @@ def run_experiment():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--augment",
+        action="store_true",
+        help="Aktifkan augmentasi data saat training",
+    )
+    args = parser.parse_args()
+
+    TRAINING_CONFIG["augmentation"] = args.augment
+
     run_experiment()
