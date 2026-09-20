@@ -33,8 +33,6 @@ MIN_EXPECTED_ROWS = int(EXPECTED_TRIAL_SEC * MIN_SAMPLE_RATE_HZ)
 
 # firmware/esp-csi-tx/main/app_main.c declares the counter as uint32_t.
 SEQUENCE_MODULUS = 1 << 32
-# Existing csi_logger_headless.py warning level; not a rejection rule.
-SEQUENCE_LOSS_REVIEW_PCT = 5.0
 DEFAULT_LARGE_GAP_MS = 100.0
 DEFAULT_GAP_MEDIAN_MULTIPLIER = 5.0
 DIAGNOSTICS_PATH = (
@@ -242,8 +240,6 @@ def analyse_sequences(result: TrialQuality, sequences: Sequence[int]) -> None:
         result.flags.append(f"duplicate_sequences={result.sequence_duplicates}")
     if result.sequence_backward:
         result.flags.append(f"backward_sequence_transitions={result.sequence_backward}")
-    if result.sequence_loss_pct is not None and result.sequence_loss_pct > SEQUENCE_LOSS_REVIEW_PCT:
-        result.flags.append(f"sequence_loss={result.sequence_loss_pct:.1f}%")
 
 
 def analyse_rssi(result: TrialQuality, values: Sequence[float]) -> None:
@@ -395,7 +391,6 @@ def print_summary(
     print("Review rules")
     print(f"  Locked gate metrics: duration > {MAX_DURATION_SEC:g}s; sample rate < {MIN_SAMPLE_RATE_HZ:g}Hz")
     print(f"  Low row count: < {MIN_EXPECTED_ROWS} (4s x 30Hz reference)")
-    print(f"  Sequence loss warning: > {SEQUENCE_LOSS_REVIEW_PCT:g}% (existing logger warning level)")
     print(f"  Large timestamp gap: > max({gap_ms:g}ms, {gap_mult:g}x median positive gap)")
     print()
 
