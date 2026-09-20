@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "v1"
+    / "opi_v1"
     / "shared_filtered"
     / "filtered_windows.npz"
 )
