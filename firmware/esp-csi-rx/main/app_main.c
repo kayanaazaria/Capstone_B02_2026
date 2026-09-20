@@ -80,6 +80,10 @@ typedef struct {
 /* ── Global FreeRTOS queue ──────────────────────────────────────────────── */
 static QueueHandle_t s_csi_queue = NULL;
 
+static volatile uint32_t s_csi_callback_count = 0;
+static volatile uint32_t s_queue_drop_count   = 0;
+static volatile uint32_t s_logger_count       = 0;
+
 /* ── Header printed once at startup ────────────────────────────────────── */
 static bool s_header_printed = false;
 
@@ -102,6 +106,8 @@ static void uart_logger_task(void *arg)
         if (xQueueReceive(s_csi_queue, &pkt, portMAX_DELAY) != pdTRUE) {
             continue;
         }
+
+        s_logger_count++;
 
         len = 0;
         
@@ -149,6 +155,8 @@ static void wifi_csi_rx_cb(void *ctx, wifi_csi_info_t *info)
         return;
     }
 
+    s_csi_callback_count++; 
+
     const wifi_pkt_rx_ctrl_t *rx_ctrl = &info->rx_ctrl;
     static int s_count = 0;
     float compensate_gain = 1.0f;
@@ -194,8 +202,7 @@ static void wifi_csi_rx_cb(void *ctx, wifi_csi_info_t *info)
 
     /* Push to queue; drop silently if full (0 tick timeout = never block) */
     if (xQueueSend(s_csi_queue, &pkt, 0) != pdTRUE) {
-        /* Queue full — packet dropped. Uncomment to monitor: */
-        // s_dropped_count++;
+        s_queue_drop_count++;
     }
 
     s_count++;
@@ -334,6 +341,34 @@ static void wifi_csi_init(void)
     ESP_ERROR_CHECK(esp_wifi_set_csi(true));
 }
 
+static void diagnostics_task(void *arg)
+{
+    uint32_t last_cb     = 0;
+    uint32_t last_logged = 0;
+    uint32_t last_drop   = 0;
+
+    while (1) {
+        vTaskDelay(pdMS_TO_TICKS(5000));
+
+        uint32_t cb     = s_csi_callback_count;
+        uint32_t logged = s_logger_count;
+        uint32_t drop   = s_queue_drop_count;
+
+        printf("CSI_STATS,callback_rate=%.1f,logger_rate=%.1f,"
+               "queue_drop=%lu,queue_depth=%u\n",
+               (cb - last_cb) / 5.0f,
+               (logged - last_logged) / 5.0f,
+               (unsigned long)(drop - last_drop),
+               (unsigned)uxQueueMessagesWaiting(s_csi_queue));
+
+        fflush(stdout);
+
+        last_cb     = cb;
+        last_logged = logged;
+        last_drop   = drop;
+    }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * APP MAIN
  * ═══════════════════════════════════════════════════════════════════════════ */
@@ -355,6 +390,8 @@ void app_main(void)
     /* Spawn the UART logger task
        - Stack 8192: Cukup untuk out_str[4096] + overhead printf/snprintf */
     xTaskCreate(uart_logger_task, "csi_logger", 4096, NULL, 5, NULL);
+
+    xTaskCreate(diagnostics_task, "csi_diag", 2048, NULL, 3, NULL);
 
     /* Wi-Fi → ESP-NOW → CSI */
     wifi_init();

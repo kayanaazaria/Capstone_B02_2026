@@ -162,7 +162,13 @@ def serial_reader(ser):
                 del buffer[:line_end + 1]
 
                 if line:
-                    # Count complete non-empty lines reconstructed from the
+                    # ESP-side diagnostic line: show it directly instead of sending it
+                    # through the CSI parser, where it would be counted as malformed.
+                    if line.startswith('CSI_STATS,'):
+                        print(f"[ESP] {line}")
+                        continue
+
+                    # Count complete CSI/output lines reconstructed from the
                     # incoming serial byte stream.
                     with stats_lock:
                         rx_lines += 1
