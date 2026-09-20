@@ -243,6 +243,7 @@ static void wifi_init(void)
 #endif
 
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+    ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(80)); // Added by Antigravity for MAX Signal Strength
 
 #if CONFIG_IDF_TARGET_ESP32C5
     if ((CONFIG_WIFI_BAND_MODE == WIFI_BAND_MODE_2G_ONLY && CONFIG_WIFI_2G_BANDWIDTHS == WIFI_BW_HT20)
