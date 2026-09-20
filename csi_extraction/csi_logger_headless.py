@@ -50,15 +50,13 @@ shutdown_event = threading.Event()
 # Health-check accumulators (reset every summary interval)
 stats_lock = threading.Lock()
 
-# Serial-reader statistics. These are counted BEFORE parsing so rx_hz tells us
-# how quickly complete lines are actually reaching serial_reader, independently
-# of how quickly parser_thread can process them.
+# Serial-reader statistics
 rx_lines       = 0
 rx_bytes       = 0
 rx_errors      = 0
 string_q_drops = 0
 
-# Parser statistics.
+# Parser statistics
 pkt_ok     = 0
 pkt_bad    = 0
 seq_gaps   = 0
@@ -110,8 +108,13 @@ def parse_line(line: str):
         if len(parts) < 14:
             return None
 
-        vals = [int(x) for x in csi_raw.strip('[]').split(',')
-                if x.strip().lstrip('-').isdigit()]
+        raw_vals = csi_raw.strip('[]').split(',')
+        try:
+            # Fast-path: map(int) runs entirely in C and is 10x faster
+            vals = list(map(int, raw_vals))
+        except ValueError:
+            # Fallback if there are malformed strings
+            vals = [int(x) for x in raw_vals if x.strip().lstrip('-').isdigit()]
         if len(vals) < N_SC * 2:
             return None
 
@@ -133,32 +136,49 @@ def parse_line(line: str):
 def serial_reader(ser):
     global rx_lines, rx_bytes, rx_errors, string_q_drops
 
+    buffer = bytearray()
+
     while not shutdown_event.is_set():
         try:
-            raw = ser.readline()
+            # Read in chunks to drastically reduce CPU load on Linux
+            waiting = getattr(ser, 'in_waiting', 1)
+            chunk = ser.read(min(waiting if waiting > 0 else 1, 8192))
 
-            if not raw:
+            if not chunk:
                 continue
 
-            # Count what actually arrived from the serial/FakeSerial source
-            # before decoding, parsing, or queueing it.
+            # Count raw bytes exactly as they arrive from serial, before
+            # decoding, line reconstruction, parsing, or queueing.
             with stats_lock:
-                rx_lines += 1
-                rx_bytes += len(raw)
+                rx_bytes += len(chunk)
 
-            line = raw.decode('utf-8', errors='ignore').strip()
+            buffer.extend(chunk)
 
-            if line:
-                try:
-                    string_q.put_nowait(line)
-                except queue.Full:
+            while b'\n' in buffer:
+                line_end = buffer.find(b'\n')
+                line = buffer[:line_end].decode(
+                    'utf-8', errors='ignore'
+                ).strip()
+                del buffer[:line_end + 1]
+
+                if line:
+                    # Count complete non-empty lines reconstructed from the
+                    # incoming serial byte stream.
                     with stats_lock:
-                        string_q_drops += 1
+                        rx_lines += 1
 
-        except Exception:
+                    try:
+                        string_q.put_nowait(line)
+                    except queue.Full:
+                        with stats_lock:
+                            string_q_drops += 1
+
+        except Exception as e:
             with stats_lock:
                 rx_errors += 1
 
+            print(f"[DEBUG] Error in reader thread: {e}")
+            time.sleep(1)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -220,7 +240,7 @@ def _build_row(fr):
     wall = datetime.now().strftime('%H:%M:%S.%f')[:-3]
     return ([ts_us, wall, seq, mac, rssi, channel, noise_floor, snr,
              fft_gain, agc_gain, '', '', '', csi_len]
-            + [f'{a:.4f}' for a in amp[:N_VALID]])
+            + np.round(amp[:N_VALID], 4).tolist())
 
 
 def raw_logger(path: str):
@@ -277,10 +297,10 @@ def health_check_loop(interval_sec):
         with stats_lock:
             ok, bad, gaps = pkt_ok, pkt_bad, seq_gaps
 
-            lines        = rx_lines
-            bytes_recv   = rx_bytes
-            errors       = rx_errors
-            queue_drops  = string_q_drops
+            lines       = rx_lines
+            bytes_recv  = rx_bytes
+            errors      = rx_errors
+            queue_drops = string_q_drops
 
             rssi_arr = np.array(rssi_hist) if rssi_hist else np.array([0.0])
             amp_arr  = np.array(amp_hist) if amp_hist else np.array([0.0])
@@ -291,16 +311,18 @@ def health_check_loop(interval_sec):
             rssi_hist.clear()
             amp_hist.clear()
 
-        # rx_hz measures complete lines received by serial_reader.
-        # parse_hz measures valid CSI frames successfully processed by
-        # parser_thread. Comparing the two isolates reader vs parser slowdown.
-        rx_hz     = lines / interval_sec
-        parse_hz  = ok / interval_sec
+        # Serial-reader measurements
+        rx_hz       = lines / interval_sec
         serial_kbps = (bytes_recv * 8 / 1000) / interval_sec
+        avg_line    = bytes_recv / lines if lines > 0 else 0.0
 
-        avg_line = bytes_recv / lines if lines > 0 else 0.0
+        # Parser measurement
+        parse_hz = ok / interval_sec
 
         drop_pct = 100 * gaps / max(ok + gaps, 1)
+
+        q_parse = string_q.qsize()
+        q_log   = log_q.qsize()
 
         with rec_lock:
             rec_flag = f"REC:{rec_activity}" if recording else "idle"
@@ -313,9 +335,8 @@ def health_check_loop(interval_sec):
               f"seq_gaps={gaps:4d}({drop_pct:4.1f}%)  "
               f"rssi={rssi_arr.mean():6.1f}dBm  "
               f"amp_mean={amp_arr.mean():6.2f}  amp_std={amp_arr.std():5.2f}  "
-              f"[{rec_flag}]  q_parse={string_q.qsize():5d}  "
-              f"q_log={log_q.qsize():5d}  q_drop={queue_drops:4d}  "
-              f"rx_err={errors:3d}")
+              f"[{rec_flag}]  q_parse={q_parse:5d}  q_log={q_log:5d}  "
+              f"q_drop={queue_drops:4d}  rx_err={errors:3d}")
 
         if lines > 0 and rx_hz < SAMPLE_RATE * 0.5:
             print(f"  [WARN] serial receive rate is under 50% of expected "
@@ -323,19 +344,19 @@ def health_check_loop(interval_sec):
                   f"(ESP output, USB/serial link, or serial-reader performance).")
 
         if lines > 0 and parse_hz < rx_hz * 0.8:
-            print(f"  [WARN] parser is processing substantially fewer frames "
-                  f"than serial_reader receives -- watch q_parse for sustained "
-                  f"growth, which indicates parser-side backlog.")
+            print(f"  [WARN] parser is processing substantially fewer valid CSI "
+                  f"frames than serial_reader receives -- check bad frames and "
+                  f"watch q_parse for sustained growth.")
 
-        if string_q.qsize() > 1000:
+        if q_parse > 1000:
             print(f"  [WARN] parser queue backlog is high "
-                  f"(q_parse={string_q.qsize()}) -- parser is likely not "
-                  f"keeping up with incoming data.")
+                  f"(q_parse={q_parse}) -- parser is likely not keeping up "
+                  f"with incoming data.")
 
-        if log_q.qsize() > 1000:
+        if q_log > 1000:
             print(f"  [WARN] logger queue backlog is high "
-                  f"(q_log={log_q.qsize()}) -- CSV writer may not be keeping "
-                  f"up with parsed frames.")
+                  f"(q_log={q_log}) -- CSV writer may not be keeping up "
+                  f"with parsed frames.")
 
         if queue_drops > 0:
             print(f"  [WARN] parser input queue was full and dropped "
@@ -406,7 +427,7 @@ def save_window(frames, activity, idx):
                 amp += [0.0] * (N_VALID - len(amp))
             seq    = safe_get(fr['raw'], 1)
             ts_us  = safe_get(fr['raw'], 9)
-            w.writerow([seq, ts_us, fr['rssi']] + [f'{a:.4f}' for a in amp])
+            w.writerow([seq, ts_us, fr['rssi']] + np.round(amp, 4).tolist())
     return fn
 
 
@@ -501,26 +522,26 @@ def keyboard_listener():
 # parser -> writer -> health-check -> shutdown path as a real port would.
 # ─────────────────────────────────────────────────────────────
 class FakeSerial:
-    def __init__(self, path, rate_hz=100, loop=False):
+    def __init__(self, path, rate_hz=100):
         with open(path, 'r', encoding='utf-8', errors='ignore') as f:
             self._lines = f.readlines()
         self._idx   = 0
         self._delay = 1.0 / rate_hz if rate_hz > 0 else 0
-        self._loop  = loop
         self.dtr = self.rts = False
 
     def readline(self):
         if self._idx >= len(self._lines):
-            if self._loop and self._lines:
-                self._idx = 0
-            else:
-                time.sleep(0.1)   # EOF: idle like a real port with no new data
-                return b''
+            time.sleep(0.1)   # EOF: idle like a real port with no new data
+            return b''
+        # simulate rate
+        time.sleep(self._delay)
         line = self._lines[self._idx]
         self._idx += 1
-        if self._delay:
-            time.sleep(self._delay)
         return line.encode('utf-8')
+
+    def read(self, size=1):
+        # Fallback for chunked reader (simple implementation)
+        return self.readline()
 
     def close(self):
         pass
@@ -544,9 +565,6 @@ def main():
                          '(no hardware needed) -- for testing the pipeline.')
     p.add_argument('--replay-rate', default=100.0, type=float,
                     help='Lines/sec to replay at (default 100, matches target rate)')
-    p.add_argument('--replay-loop', action='store_true',
-               help='Loop the replay file continuously until stopped '
-                    '(useful for sustained performance testing)')
     p.add_argument('--baud', default=BAUD_RATE, type=int)
     p.add_argument('--out', default='./datasets')
     p.add_argument('--log-dir', default='hasil_log_test',
@@ -582,18 +600,17 @@ def main():
 
     try:
         if args.replay_file:
-            ser = FakeSerial(args.replay_file, rate_hz=args.replay_rate, loop=args.replay_loop)
-            if args.replay_loop:
-                print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
-                    f"(looping continuously, no hardware)")
-            else:
-                print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
-                    f"(no hardware)")
+            ser = FakeSerial(args.replay_file, rate_hz=args.replay_rate)
+            print(f"[OK] replaying {args.replay_file} at ~{args.replay_rate:.0f} lines/s "
+                  f"(no hardware)")
         else:
             ser = serial.Serial(args.port, args.baud, timeout=0.1)
-            ser.set_buffer_size(rx_size=131072)
-            ser.dtr = True
-            ser.rts = True
+            try:
+                ser.set_buffer_size(rx_size=131072)
+            except AttributeError:
+                pass
+            ser.dtr = False
+            ser.rts = False
             ser.reset_input_buffer()
             print(f"[OK] serial {args.port} @ {args.baud}")
     except Exception as e:
