@@ -1,0 +1,50 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_082132.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260920_082132.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[08:21:35] rate=   0.0Hz  ok=    0  bad= 25  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] malformed-frame rate is high -- check for interleaved ESP_LOG output corrupting CSI_DATA lines (consider silencing non-essential ESP_LOGI calls).
+[08:21:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:21:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:21:47] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:21:50] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:21:54] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:21:58] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:01] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:04] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:07] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:11] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:20] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:23] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:26] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:30] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:33] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:45] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:49] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:53] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:22:59] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:23:02] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:23:06] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[08:23:10] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+
+[INFO] Ctrl+C -- shutting down cleanly...[08:23:16] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+
+
+Session done. Dataset: ./datasets
+  walk      : 0
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260920_082132.log

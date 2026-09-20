@@ -1,0 +1,177 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260910_144438.log
+[OK] serial COM12 @ 921600
+[LOG] writing continuous raw log -> datasets\csi_log_20260910_144438.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[14:44:41] rate=  25.3Hz  ok=   76  bad=  0  seq_gaps= 434(85.1%)  rssi= -70.3dBm  amp_mean= 25.70  amp_std= 0.49  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 85.1% -- packets are being dropped between the ESP and this script.
+[14:44:44] rate=  16.7Hz  ok=   50  bad=  0  seq_gaps= 201(80.1%)  rssi= -70.5dBm  amp_mean= 25.60  amp_std= 0.61  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 80.1% -- packets are being dropped between the ESP and this script.
+[14:44:47] rate=  21.0Hz  ok=   63  bad=  0  seq_gaps= 227(78.3%)  rssi= -70.1dBm  amp_mean= 26.94  amp_std= 0.89  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 78.3% -- packets are being dropped between the ESP and this script.
+[14:44:50] rate=  15.0Hz  ok=   45  bad=  0  seq_gaps= 234(83.9%)  rssi= -70.3dBm  amp_mean= 25.79  amp_std= 0.79  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 83.9% -- packets are being dropped between the ESP and this script.
+[14:44:53] rate=  16.3Hz  ok=   49  bad=  0  seq_gaps= 227(82.2%)  rssi= -71.1dBm  amp_mean= 24.07  amp_std= 2.44  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 82.2% -- packets are being dropped between the ESP and this script.
+[14:44:56] rate=  34.7Hz  ok=  104  bad=  0  seq_gaps= 152(59.4%)  rssi= -67.7dBm  amp_mean= 37.94  amp_std=14.57  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 59.4% -- packets are being dropped between the ESP and this script.
+[14:44:59] rate=  32.7Hz  ok=   98  bad=  0  seq_gaps= 189(65.9%)  rssi= -72.1dBm  amp_mean= 22.76  amp_std= 8.93  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 65.9% -- packets are being dropped between the ESP and this script.
+[14:45:02] rate=  24.0Hz  ok=   72  bad=  0  seq_gaps= 201(73.6%)  rssi= -70.8dBm  amp_mean= 25.96  amp_std= 7.79  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 73.6% -- packets are being dropped between the ESP and this script.
+[14:45:05] rate=  24.7Hz  ok=   74  bad=  0  seq_gaps= 201(73.1%)  rssi= -69.4dBm  amp_mean= 30.45  amp_std= 9.53  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 73.1% -- packets are being dropped between the ESP and this script.
+[14:45:08] rate=  31.7Hz  ok=   95  bad=  0  seq_gaps= 182(65.7%)  rssi= -69.4dBm  amp_mean= 30.22  amp_std= 9.15  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 65.7% -- packets are being dropped between the ESP and this script.
+[14:45:11] rate=  39.7Hz  ok=  119  bad=  0  seq_gaps= 151(55.9%)  rssi= -66.1dBm  amp_mean= 49.40  amp_std=27.19  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 55.9% -- packets are being dropped between the ESP and this script.
+[14:45:14] rate=  29.0Hz  ok=   87  bad=  0  seq_gaps= 113(56.5%)  rssi= -64.3dBm  amp_mean= 52.57  amp_std= 2.16  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 56.5% -- packets are being dropped between the ESP and this script.
+[14:45:17] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:20] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:23] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:26] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:29] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:32] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:35] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:38] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:41] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:44] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:47] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:50] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:53] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:56] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:45:59] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:02] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:05] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:08] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:11] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:14] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:17] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:20] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:23] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:26] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:29] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:32] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:35] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:38] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:41] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:44] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:47] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:50] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:53] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:56] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:46:59] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:02] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:05] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:09] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:12] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:18] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:21] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:24] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:27] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:30] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:33] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:36] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:45] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:48] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:51] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:54] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:47:57] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:00] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:03] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:06] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:09] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:12] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:18] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:21] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:24] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:27] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:30] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:33] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:36] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:45] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:48] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:51] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:54] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:48:57] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:00] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:03] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:06] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:09] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:12] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:18] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:21] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:24] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:27] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:30] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:33] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:36] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:45] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:48] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:51] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:54] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:49:57] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:00] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:03] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:06] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:09] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:12] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:18] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:21] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:24] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:27] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:30] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:33] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:36] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:39] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:42] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:45] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:48] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:51] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:54] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:50:57] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:00] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:03] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:06] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:09] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:12] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[14:51:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: .\datasets
+  walk      : 10
+  bend      : 10
+  squat_down: 10
+  squat_stand: 10
+  sit_down  : 10
+  sit_stand : 10
+  static    : 10
+  fall_forward: 10
+  fall_backward: 10
+  fall_sideways: 10
+  fall_sitting: 10
+Health-check log saved: datasets\hasil_log_test\session_20260910_144438.log

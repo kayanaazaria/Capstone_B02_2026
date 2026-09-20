@@ -1,0 +1,72 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260910_154357.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260910_154357.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[15:44:00] rate=  11.0Hz  ok=   33  bad=  0  seq_gaps= 233(87.6%)  rssi= -68.7dBm  amp_mean= 22.95  amp_std= 4.04  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 87.6% -- packets are being dropped between the ESP and this script.
+[15:44:03] rate=   9.0Hz  ok=   27  bad=  0  seq_gaps= 240(89.9%)  rssi= -68.0dBm  amp_mean= 23.12  amp_std= 0.42  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 89.9% -- packets are being dropped between the ESP and this script.
+[15:44:06] rate=   8.3Hz  ok=   25  bad=  0  seq_gaps= 253(91.0%)  rssi= -68.3dBm  amp_mean= 23.39  amp_std= 5.48  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 91.0% -- packets are being dropped between the ESP and this script.
+[15:44:09] rate=  13.0Hz  ok=   39  bad=  0  seq_gaps= 218(84.8%)  rssi= -67.4dBm  amp_mean= 25.37  amp_std= 1.36  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 84.8% -- packets are being dropped between the ESP and this script.
+[15:44:12] rate=   7.0Hz  ok=   21  bad=  0  seq_gaps= 258(92.5%)  rssi= -68.6dBm  amp_mean= 22.51  amp_std= 1.14  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 92.5% -- packets are being dropped between the ESP and this script.
+[15:44:15] rate=   7.7Hz  ok=   23  bad=  0  seq_gaps= 236(91.1%)  rssi= -69.8dBm  amp_mean= 19.62  amp_std= 4.28  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 91.1% -- packets are being dropped between the ESP and this script.
+[15:44:18] rate=   7.3Hz  ok=   22  bad=  2  seq_gaps= 258(92.1%)  rssi= -73.9dBm  amp_mean= 13.54  amp_std= 6.18  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 92.1% -- packets are being dropped between the ESP and this script.
+[15:44:21] rate=  16.7Hz  ok=   50  bad=  0  seq_gaps= 244(83.0%)  rssi= -70.2dBm  amp_mean= 19.89  amp_std= 6.41  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 83.0% -- packets are being dropped between the ESP and this script.
+[15:44:24] rate=   9.0Hz  ok=   27  bad=  0  seq_gaps= 203(88.3%)  rssi= -68.9dBm  amp_mean= 22.63  amp_std= 5.29  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 88.3% -- packets are being dropped between the ESP and this script.
+[15:44:27] rate=   5.7Hz  ok=   17  bad=  0  seq_gaps= 295(94.6%)  rssi= -65.7dBm  amp_mean= 31.28  amp_std= 2.54  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 94.6% -- packets are being dropped between the ESP and this script.
+[15:44:30] rate=   6.0Hz  ok=   18  bad=  0  seq_gaps= 239(93.0%)  rssi= -64.9dBm  amp_mean= 34.34  amp_std= 2.89  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 93.0% -- packets are being dropped between the ESP and this script.
+[15:44:33] rate=   7.7Hz  ok=   23  bad=  0  seq_gaps= 207(90.0%)  rssi= -65.1dBm  amp_mean= 33.44  amp_std= 3.17  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 90.0% -- packets are being dropped between the ESP and this script.
+[15:44:36] rate=   4.7Hz  ok=   14  bad=  0  seq_gaps= 301(95.6%)  rssi= -66.1dBm  amp_mean= 30.54  amp_std= 2.86  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 95.6% -- packets are being dropped between the ESP and this script.
+[15:44:39] rate=   5.7Hz  ok=   17  bad=  0  seq_gaps= 270(94.1%)  rssi= -65.4dBm  amp_mean= 32.51  amp_std= 3.92  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 94.1% -- packets are being dropped between the ESP and this script.
+[15:44:42] rate=   9.3Hz  ok=   28  bad=  0  seq_gaps= 245(89.7%)  rssi= -64.0dBm  amp_mean= 38.09  amp_std= 3.18  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 89.7% -- packets are being dropped between the ESP and this script.
+[15:44:45] rate=  18.7Hz  ok=   56  bad=  0  seq_gaps= 214(79.3%)  rssi= -72.6dBm  amp_mean= 14.77  amp_std= 5.13  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 79.3% -- packets are being dropped between the ESP and this script.
+[15:44:48] rate=  11.3Hz  ok=   34  bad=  0  seq_gaps= 244(87.8%)  rssi= -75.6dBm  amp_mean= 11.68  amp_std= 6.26  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 87.8% -- packets are being dropped between the ESP and this script.
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 0
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260910_154357.log

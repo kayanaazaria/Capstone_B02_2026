@@ -1,0 +1,2 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260910_145121.log
+[ERROR] could not open port 'COM12': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)

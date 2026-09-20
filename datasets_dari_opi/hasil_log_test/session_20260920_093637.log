@@ -1,0 +1,49 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_093637.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260920_093637.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[09:36:40] rate=  36.0Hz  ok=  108  bad= 90  seq_gaps= 126(53.8%)  rssi= -75.7dBm  amp_mean= 27.54  amp_std= 1.27  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 53.8% -- packets are being dropped between the ESP and this script.
+  [WARN] malformed-frame rate is high -- check for interleaved ESP_LOG output corrupting CSI_DATA lines (consider silencing non-essential ESP_LOGI calls).
+[09:36:43] rate=  60.0Hz  ok=  180  bad=  0  seq_gaps=  99(35.5%)  rssi= -76.4dBm  amp_mean= 25.69  amp_std= 1.66  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 35.5% -- packets are being dropped between the ESP and this script.
+[09:36:46] rate=  64.3Hz  ok=  193  bad=  0  seq_gaps=  78(28.8%)  rssi= -75.7dBm  amp_mean= 27.28  amp_std= 0.97  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 28.8% -- packets are being dropped between the ESP and this script.
+[09:36:49] rate=  55.7Hz  ok=  167  bad=  0  seq_gaps= 108(39.3%)  rssi= -76.3dBm  amp_mean= 25.78  amp_std= 1.85  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 39.3% -- packets are being dropped between the ESP and this script.
+[09:36:52] rate=  60.7Hz  ok=  182  bad=  0  seq_gaps=  91(33.3%)  rssi= -69.4dBm  amp_mean= 70.71  amp_std=49.84  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 33.3% -- packets are being dropped between the ESP and this script.
+[09:36:55] rate=  57.3Hz  ok=  172  bad=  0  seq_gaps= 101(37.0%)  rssi= -69.0dBm  amp_mean= 60.53  amp_std=13.68  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 37.0% -- packets are being dropped between the ESP and this script.
+[09:36:58] rate=  59.0Hz  ok=  177  bad=  0  seq_gaps=  96(35.2%)  rssi= -66.8dBm  amp_mean= 75.90  amp_std= 3.96  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 35.2% -- packets are being dropped between the ESP and this script.
+[09:37:01] rate=  65.7Hz  ok=  197  bad=  0  seq_gaps=  76(27.8%)  rssi= -70.1dBm  amp_mean= 61.79  amp_std=34.25  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 27.8% -- packets are being dropped between the ESP and this script.
+[REC] WALK recording 4.0s...
+[09:37:04] rate=  64.7Hz  ok=  194  bad=  0  seq_gaps=  79(28.9%)  rssi= -69.7dBm  amp_mean= 54.70  amp_std= 9.64  [REC:walk]  q=0  logq=0
+  [WARN] sequence gaps at 28.9% -- packets are being dropped between the ESP and this script.
+[09:37:07] rate=  64.3Hz  ok=  193  bad=  0  seq_gaps=  80(29.3%)  rssi= -70.0dBm  amp_mean= 52.03  amp_std= 3.39  [REC:walk]  q=0  logq=0
+  [WARN] sequence gaps at 29.3% -- packets are being dropped between the ESP and this script.
+[SAVED] walk     #001 (266 frames, ~3.94s captured, ~93 missing by seq) -> csi_walk_001_093707.csv
+[09:37:10] rate=  58.3Hz  ok=  175  bad=  0  seq_gaps=  96(35.4%)  rssi= -69.6dBm  amp_mean= 54.13  amp_std= 3.85  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 35.4% -- packets are being dropped between the ESP and this script.
+[09:37:13] rate=  63.3Hz  ok=  190  bad=  0  seq_gaps=  85(30.9%)  rssi= -70.1dBm  amp_mean= 51.16  amp_std= 3.39  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 30.9% -- packets are being dropped between the ESP and this script.
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 1
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260920_093637.log

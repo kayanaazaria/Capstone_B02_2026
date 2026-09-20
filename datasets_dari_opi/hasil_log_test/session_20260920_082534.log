@@ -1,0 +1,2 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_082534.log
+[ERROR] [Errno 2] could not open port /dev/ttyACM: [Errno 2] No such file or directory: '/dev/ttyACM'

@@ -1,0 +1,2 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260910_144312.log
+[ERROR] could not open port 'COM12': PermissionError(13, 'Access is denied.', None, 5)

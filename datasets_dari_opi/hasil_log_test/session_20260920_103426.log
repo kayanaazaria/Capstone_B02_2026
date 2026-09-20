@@ -1,0 +1,119 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_103426.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260920_103426.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[10:34:29] rate=  43.0Hz  ok=  129  bad= 90  seq_gaps= 111(46.2%)  rssi= -78.0dBm  amp_mean=  8.87  amp_std= 0.60  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 46.2% -- packets are being dropped between the ESP and this script.
+  [WARN] malformed-frame rate is high -- check for interleaved ESP_LOG output corrupting CSI_DATA lines (consider silencing non-essential ESP_LOGI calls).
+[10:34:32] rate=  41.3Hz  ok=  124  bad=  0  seq_gaps= 140(53.0%)  rssi= -78.0dBm  amp_mean=  8.72  amp_std= 0.20  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 53.0% -- packets are being dropped between the ESP and this script.
+[10:34:35] rate=  50.7Hz  ok=  152  bad=  0  seq_gaps= 130(46.1%)  rssi= -77.9dBm  amp_mean=  8.73  amp_std= 0.27  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 46.1% -- packets are being dropped between the ESP and this script.
+[10:34:38] rate=  49.7Hz  ok=  149  bad=  0  seq_gaps= 122(45.0%)  rssi= -77.8dBm  amp_mean=  8.97  amp_std= 0.31  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 45.0% -- packets are being dropped between the ESP and this script.
+[10:34:41] rate=  45.7Hz  ok=  137  bad=  0  seq_gaps= 136(49.8%)  rssi= -76.9dBm  amp_mean=  9.87  amp_std= 1.27  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 49.8% -- packets are being dropped between the ESP and this script.
+[10:34:44] rate=  51.7Hz  ok=  155  bad=  0  seq_gaps= 121(43.8%)  rssi= -76.0dBm  amp_mean= 10.90  amp_std= 0.62  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 43.8% -- packets are being dropped between the ESP and this script.
+[10:34:47] rate=  35.3Hz  ok=  106  bad=  0  seq_gaps= 167(61.2%)  rssi= -81.0dBm  amp_mean=  6.09  amp_std= 0.83  [idle]  q=0  logq=1
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 61.2% -- packets are being dropped between the ESP and this script.
+[10:34:50] rate=  42.3Hz  ok=  127  bad=  0  seq_gaps= 146(53.5%)  rssi= -81.9dBm  amp_mean=  5.56  amp_std= 0.95  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 53.5% -- packets are being dropped between the ESP and this script.
+[10:34:53] rate=  34.0Hz  ok=  102  bad=  0  seq_gaps= 168(62.2%)  rssi= -82.4dBm  amp_mean=  5.54  amp_std= 1.96  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 62.2% -- packets are being dropped between the ESP and this script.
+[10:34:56] rate=  38.7Hz  ok=  116  bad=  0  seq_gaps= 160(58.0%)  rssi= -81.0dBm  amp_mean=  6.13  amp_std= 0.66  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 58.0% -- packets are being dropped between the ESP and this script.
+[10:34:59] rate=  43.7Hz  ok=  131  bad=  0  seq_gaps= 137(51.1%)  rssi= -79.9dBm  amp_mean=  7.06  amp_std= 1.31  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 51.1% -- packets are being dropped between the ESP and this script.
+[10:35:02] rate=  41.7Hz  ok=  125  bad=  0  seq_gaps= 131(51.2%)  rssi= -81.6dBm  amp_mean=  6.27  amp_std= 2.68  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 51.2% -- packets are being dropped between the ESP and this script.
+[10:35:05] rate=  25.0Hz  ok=   75  bad=  0  seq_gaps= 154(67.2%)  rssi= -87.2dBm  amp_mean=  2.87  amp_std= 0.76  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 67.2% -- packets are being dropped between the ESP and this script.
+[10:35:08] rate=  27.0Hz  ok=   81  bad=  0  seq_gaps= 188(69.9%)  rssi= -83.9dBm  amp_mean=  4.53  amp_std= 1.35  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 69.9% -- packets are being dropped between the ESP and this script.
+[10:35:11] rate=  21.7Hz  ok=   65  bad=  0  seq_gaps= 212(76.5%)  rssi= -84.8dBm  amp_mean=  4.07  amp_std= 1.58  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 76.5% -- packets are being dropped between the ESP and this script.
+[10:35:14] rate=  33.0Hz  ok=   99  bad=  0  seq_gaps= 174(63.7%)  rssi= -84.9dBm  amp_mean=  4.07  amp_std= 1.74  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 63.7% -- packets are being dropped between the ESP and this script.
+[10:35:17] rate=  31.0Hz  ok=   93  bad=  0  seq_gaps= 171(64.8%)  rssi= -84.0dBm  amp_mean=  4.47  amp_std= 1.57  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 64.8% -- packets are being dropped between the ESP and this script.
+[10:35:20] rate=  38.3Hz  ok=  115  bad=  0  seq_gaps= 166(59.1%)  rssi= -78.1dBm  amp_mean=  8.52  amp_std= 0.72  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 59.1% -- packets are being dropped between the ESP and this script.
+[10:35:23] rate=  56.3Hz  ok=  169  bad=  0  seq_gaps= 107(38.8%)  rssi= -78.4dBm  amp_mean=  8.18  amp_std= 0.43  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 38.8% -- packets are being dropped between the ESP and this script.
+[10:35:26] rate=  54.7Hz  ok=  164  bad=  0  seq_gaps= 109(39.9%)  rssi= -78.1dBm  amp_mean=  8.44  amp_std= 0.27  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 39.9% -- packets are being dropped between the ESP and this script.
+[10:35:29] rate=  42.7Hz  ok=  128  bad=  0  seq_gaps= 144(52.9%)  rssi= -78.0dBm  amp_mean=  8.51  amp_std= 0.20  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 52.9% -- packets are being dropped between the ESP and this script.
+[10:35:32] rate=  39.0Hz  ok=  117  bad=  0  seq_gaps= 153(56.7%)  rssi= -79.4dBm  amp_mean=  7.26  amp_std= 0.54  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 56.7% -- packets are being dropped between the ESP and this script.
+[10:35:35] rate=  39.0Hz  ok=  117  bad=  0  seq_gaps= 156(57.1%)  rssi= -80.4dBm  amp_mean=  6.55  amp_std= 0.28  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 57.1% -- packets are being dropped between the ESP and this script.
+[10:35:38] rate=  41.3Hz  ok=  124  bad=  0  seq_gaps= 150(54.7%)  rssi= -79.0dBm  amp_mean=  7.57  amp_std= 0.51  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 54.7% -- packets are being dropped between the ESP and this script.
+[10:35:41] rate=  47.7Hz  ok=  143  bad=  0  seq_gaps= 130(47.6%)  rssi= -79.0dBm  amp_mean=  7.59  amp_std= 0.22  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 47.6% -- packets are being dropped between the ESP and this script.
+[10:35:44] rate=  39.0Hz  ok=  117  bad=  0  seq_gaps= 154(56.8%)  rssi= -78.7dBm  amp_mean=  7.86  amp_std= 0.30  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 56.8% -- packets are being dropped between the ESP and this script.
+[10:35:47] rate=  45.3Hz  ok=  136  bad=  0  seq_gaps= 138(50.4%)  rssi= -78.4dBm  amp_mean=  8.10  amp_std= 0.39  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 50.4% -- packets are being dropped between the ESP and this script.
+[10:35:50] rate=  49.7Hz  ok=  149  bad=  0  seq_gaps= 125(45.6%)  rssi= -79.0dBm  amp_mean=  7.54  amp_std= 0.48  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 45.6% -- packets are being dropped between the ESP and this script.
+[10:35:53] rate=  37.0Hz  ok=  111  bad=  0  seq_gaps= 164(59.6%)  rssi= -82.1dBm  amp_mean=  5.31  amp_std= 1.58  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 59.6% -- packets are being dropped between the ESP and this script.
+[DEBUG] Error in reader thread: device reports readiness to read but returned no data (device disconnected or multiple access on port?)
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[10:35:56] rate=  15.7Hz  ok=   47  bad=  0  seq_gaps=  81(63.3%)  rssi= -88.7dBm  amp_mean=  2.38  amp_std= 0.43  [idle]  q=0  logq=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 63.3% -- packets are being dropped between the ESP and this script.
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[10:35:59] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0  logq=0
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+[10:36:02] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0  logq=0
+[DEBUG] Error in reader thread: [Errno 5] Input/output error
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 3
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 1
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260920_103426.log

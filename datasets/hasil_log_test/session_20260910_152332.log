@@ -1,0 +1,36 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260910_152332.log
+[OK] serial COM12 @ 921600
+[LOG] writing continuous raw log -> datasets\csi_log_20260910_152332.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[15:23:35] rate=   5.0Hz  ok=   15  bad=  0  seq_gaps= 476(96.9%)  rssi= -52.7dBm  amp_mean= 32.70  amp_std= 1.04  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 96.9% -- packets are being dropped between the ESP and this script.
+[15:23:38] rate=   5.0Hz  ok=   15  bad=  0  seq_gaps= 218(93.6%)  rssi= -52.7dBm  amp_mean= 32.57  amp_std= 2.89  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 93.6% -- packets are being dropped between the ESP and this script.
+[15:23:41] rate=   6.7Hz  ok=   20  bad=  0  seq_gaps= 304(93.8%)  rssi= -62.1dBm  amp_mean= 11.07  amp_std= 0.36  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 93.8% -- packets are being dropped between the ESP and this script.
+[15:23:44] rate=  20.0Hz  ok=   60  bad=  0  seq_gaps= 190(76.0%)  rssi= -60.6dBm  amp_mean= 13.38  amp_std= 2.55  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 76.0% -- packets are being dropped between the ESP and this script.
+[15:23:47] rate=  14.3Hz  ok=   43  bad=  0  seq_gaps= 252(85.4%)  rssi= -55.0dBm  amp_mean= 26.31  amp_std= 6.65  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 85.4% -- packets are being dropped between the ESP and this script.
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: .\datasets
+  walk      : 10
+  bend      : 10
+  squat_down: 10
+  squat_stand: 10
+  sit_down  : 10
+  sit_stand : 10
+  static    : 10
+  fall_forward: 10
+  fall_backward: 10
+  fall_sideways: 10
+  fall_sitting: 10
+Health-check log saved: datasets\hasil_log_test\session_20260910_152332.log

@@ -1,0 +1,113 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_090352.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260920_090352.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[09:03:55] rate=  77.3Hz  ok=  232  bad= 90  seq_gaps=   8( 3.3%)  rssi= -67.5dBm  amp_mean= 27.89  amp_std= 3.14  [idle]  q=0  logq=0
+  [WARN] malformed-frame rate is high -- check for interleaved ESP_LOG output corrupting CSI_DATA lines (consider silencing non-essential ESP_LOGI calls).
+[09:03:58] rate=  89.3Hz  ok=  268  bad=  0  seq_gaps=   3( 1.1%)  rssi= -67.9dBm  amp_mean= 27.00  amp_std= 0.35  [idle]  q=0  logq=0
+[09:04:01] rate=  86.3Hz  ok=  259  bad=  0  seq_gaps=  16( 5.8%)  rssi= -68.0dBm  amp_mean= 26.98  amp_std= 0.36  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 5.8% -- packets are being dropped between the ESP and this script.
+[09:04:04] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -67.8dBm  amp_mean= 26.84  amp_std= 0.74  [idle]  q=0  logq=0
+[09:04:07] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -68.0dBm  amp_mean= 26.07  amp_std= 0.41  [idle]  q=0  logq=0
+[09:04:10] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -68.3dBm  amp_mean= 24.96  amp_std= 0.38  [idle]  q=0  logq=0
+[09:04:13] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -68.7dBm  amp_mean= 24.47  amp_std= 0.64  [idle]  q=0  logq=0
+[09:04:16] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   0( 0.0%)  rssi= -67.4dBm  amp_mean= 28.12  amp_std= 2.19  [idle]  q=0  logq=0
+[09:04:19] rate=  91.3Hz  ok=  274  bad=  0  seq_gaps=   0( 0.0%)  rssi= -67.9dBm  amp_mean= 26.76  amp_std= 0.77  [idle]  q=0  logq=1
+[09:04:22] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -68.0dBm  amp_mean= 27.03  amp_std= 0.31  [idle]  q=0  logq=0
+[09:04:25] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -67.3dBm  amp_mean= 28.35  amp_std= 2.38  [idle]  q=0  logq=0
+[09:04:28] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -67.0dBm  amp_mean= 29.43  amp_std= 1.08  [idle]  q=0  logq=1
+[09:04:31] rate=  88.7Hz  ok=  266  bad=  0  seq_gaps=   7( 2.6%)  rssi= -67.5dBm  amp_mean= 28.15  amp_std= 2.44  [idle]  q=0  logq=0
+[09:04:34] rate=  89.3Hz  ok=  268  bad=  0  seq_gaps=   5( 1.8%)  rssi= -67.0dBm  amp_mean= 29.22  amp_std= 0.48  [idle]  q=0  logq=0
+[09:04:37] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -67.4dBm  amp_mean= 27.62  amp_std= 0.98  [idle]  q=0  logq=0
+[09:04:40] rate=  89.0Hz  ok=  267  bad=  0  seq_gaps=   6( 2.2%)  rssi= -68.1dBm  amp_mean= 26.24  amp_std= 1.30  [idle]  q=0  logq=0
+[09:04:43] rate=  87.3Hz  ok=  262  bad=  0  seq_gaps=  11( 4.0%)  rssi= -67.4dBm  amp_mean= 28.27  amp_std= 1.39  [idle]  q=0  logq=0
+[09:04:46] rate=  90.3Hz  ok=  271  bad=  0  seq_gaps=   2( 0.7%)  rssi= -68.4dBm  amp_mean= 25.31  amp_std= 3.80  [idle]  q=0  logq=0
+[09:04:49] rate=  90.3Hz  ok=  271  bad=  0  seq_gaps=   2( 0.7%)  rssi= -68.6dBm  amp_mean= 24.77  amp_std= 4.14  [idle]  q=0  logq=0
+[09:04:52] rate=  87.7Hz  ok=  263  bad=  0  seq_gaps=  10( 3.7%)  rssi= -68.0dBm  amp_mean= 25.86  amp_std= 0.67  [idle]  q=0  logq=1
+[09:04:55] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -68.7dBm  amp_mean= 24.14  amp_std= 0.83  [idle]  q=0  logq=0
+[09:04:58] rate=  88.3Hz  ok=  265  bad=  0  seq_gaps=   8( 2.9%)  rssi= -68.8dBm  amp_mean= 24.30  amp_std= 0.32  [idle]  q=0  logq=0
+[09:05:01] rate=  87.7Hz  ok=  263  bad=  0  seq_gaps=  10( 3.7%)  rssi= -68.5dBm  amp_mean= 24.38  amp_std= 0.57  [idle]  q=0  logq=0
+[09:05:04] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   0( 0.0%)  rssi= -68.6dBm  amp_mean= 24.37  amp_std= 1.58  [idle]  q=0  logq=1
+[09:05:07] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -68.1dBm  amp_mean= 26.37  amp_std= 1.21  [idle]  q=0  logq=0
+[09:05:10] rate=  90.0Hz  ok=  270  bad=  0  seq_gaps=   3( 1.1%)  rssi= -67.6dBm  amp_mean= 27.64  amp_std= 0.53  [idle]  q=0  logq=0
+[09:05:13] rate=  89.0Hz  ok=  267  bad=  0  seq_gaps=   6( 2.2%)  rssi= -67.8dBm  amp_mean= 26.60  amp_std= 2.82  [idle]  q=0  logq=0
+[09:05:16] rate=  90.3Hz  ok=  271  bad=  0  seq_gaps=   2( 0.7%)  rssi= -66.0dBm  amp_mean= 32.57  amp_std= 0.50  [idle]  q=0  logq=0
+[09:05:19] rate=  90.0Hz  ok=  270  bad=  0  seq_gaps=   2( 0.7%)  rssi= -66.0dBm  amp_mean= 31.83  amp_std= 0.33  [idle]  q=0  logq=0
+[09:05:22] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   2( 0.7%)  rssi= -66.0dBm  amp_mean= 32.65  amp_std= 0.51  [idle]  q=0  logq=0
+[09:05:25] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -66.0dBm  amp_mean= 32.28  amp_std= 0.31  [idle]  q=0  logq=0
+[09:05:28] rate=  86.3Hz  ok=  259  bad=  0  seq_gaps=  13( 4.8%)  rssi= -66.0dBm  amp_mean= 32.96  amp_std= 0.52  [idle]  q=0  logq=0
+[09:05:31] rate=  80.0Hz  ok=  240  bad=  0  seq_gaps=  34(12.4%)  rssi= -66.2dBm  amp_mean= 31.44  amp_std= 0.65  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 12.4% -- packets are being dropped between the ESP and this script.
+[09:05:34] rate=  80.7Hz  ok=  242  bad=  0  seq_gaps=  31(11.4%)  rssi= -66.1dBm  amp_mean= 31.43  amp_std= 0.45  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 11.4% -- packets are being dropped between the ESP and this script.
+[09:05:37] rate=  87.7Hz  ok=  263  bad=  0  seq_gaps=  10( 3.7%)  rssi= -65.8dBm  amp_mean= 34.00  amp_std= 1.08  [idle]  q=0  logq=0
+[09:05:40] rate=  85.7Hz  ok=  257  bad=  0  seq_gaps=  16( 5.9%)  rssi= -66.0dBm  amp_mean= 33.53  amp_std= 0.53  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 5.9% -- packets are being dropped between the ESP and this script.
+[09:05:43] rate=  87.3Hz  ok=  262  bad=  0  seq_gaps=  11( 4.0%)  rssi= -67.4dBm  amp_mean= 28.13  amp_std= 2.44  [idle]  q=0  logq=0
+[09:05:46] rate=  84.3Hz  ok=  253  bad=  0  seq_gaps=  20( 7.3%)  rssi= -68.7dBm  amp_mean= 24.41  amp_std= 0.81  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 7.3% -- packets are being dropped between the ESP and this script.
+[09:05:49] rate=  81.7Hz  ok=  245  bad=  0  seq_gaps=  28(10.3%)  rssi= -68.5dBm  amp_mean= 24.59  amp_std= 0.61  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 10.3% -- packets are being dropped between the ESP and this script.
+[09:05:52] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   1( 0.4%)  rssi= -68.4dBm  amp_mean= 24.80  amp_std= 0.39  [idle]  q=0  logq=0
+[09:05:55] rate=  89.3Hz  ok=  268  bad=  0  seq_gaps=   5( 1.8%)  rssi= -68.3dBm  amp_mean= 24.91  amp_std= 0.53  [idle]  q=0  logq=1
+[09:05:58] rate=  89.0Hz  ok=  267  bad=  0  seq_gaps=   5( 1.8%)  rssi= -68.9dBm  amp_mean= 24.19  amp_std= 0.45  [idle]  q=0  logq=0
+[09:06:01] rate=  91.0Hz  ok=  273  bad=  0  seq_gaps=   1( 0.4%)  rssi= -68.4dBm  amp_mean= 24.81  amp_std= 0.53  [idle]  q=0  logq=1
+[09:06:04] rate=  88.3Hz  ok=  265  bad=  0  seq_gaps=   8( 2.9%)  rssi= -68.6dBm  amp_mean= 24.49  amp_std= 2.40  [idle]  q=0  logq=0
+[09:06:07] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -69.5dBm  amp_mean= 22.33  amp_std= 3.52  [idle]  q=0  logq=0
+[09:06:10] rate=  88.3Hz  ok=  265  bad=  0  seq_gaps=   8( 2.9%)  rssi= -69.1dBm  amp_mean= 22.90  amp_std= 0.78  [idle]  q=0  logq=1
+[09:06:13] rate=  87.7Hz  ok=  263  bad=  0  seq_gaps=   9( 3.3%)  rssi= -69.1dBm  amp_mean= 22.90  amp_std= 0.73  [idle]  q=0  logq=0
+[09:06:16] rate=  79.0Hz  ok=  237  bad=  0  seq_gaps=  37(13.5%)  rssi= -69.1dBm  amp_mean= 23.17  amp_std= 2.88  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 13.5% -- packets are being dropped between the ESP and this script.
+[09:06:19] rate=  86.7Hz  ok=  260  bad=  0  seq_gaps=  13( 4.8%)  rssi= -69.7dBm  amp_mean= 21.95  amp_std= 5.00  [idle]  q=0  logq=0
+[09:06:22] rate=  89.0Hz  ok=  267  bad=  0  seq_gaps=   6( 2.2%)  rssi= -69.1dBm  amp_mean= 23.09  amp_std= 4.25  [idle]  q=0  logq=0
+[09:06:25] rate=  90.0Hz  ok=  270  bad=  0  seq_gaps=   3( 1.1%)  rssi= -71.0dBm  amp_mean= 19.22  amp_std= 5.18  [idle]  q=0  logq=0
+[09:06:28] rate=  90.3Hz  ok=  271  bad=  0  seq_gaps=   2( 0.7%)  rssi= -73.2dBm  amp_mean= 14.40  amp_std= 0.80  [idle]  q=0  logq=0
+[09:06:31] rate=  82.7Hz  ok=  248  bad=  0  seq_gaps=  25( 9.2%)  rssi= -73.3dBm  amp_mean= 14.36  amp_std= 1.95  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 9.2% -- packets are being dropped between the ESP and this script.
+[09:06:34] rate=  82.0Hz  ok=  246  bad=  0  seq_gaps=  27( 9.9%)  rssi= -75.2dBm  amp_mean= 11.68  amp_std= 0.44  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 9.9% -- packets are being dropped between the ESP and this script.
+[09:06:37] rate=  75.7Hz  ok=  227  bad=  0  seq_gaps=  46(16.8%)  rssi= -75.0dBm  amp_mean= 11.86  amp_std= 0.43  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 16.8% -- packets are being dropped between the ESP and this script.
+[09:06:40] rate=  82.7Hz  ok=  248  bad=  0  seq_gaps=  25( 9.2%)  rssi= -74.7dBm  amp_mean= 12.27  amp_std= 0.36  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 9.2% -- packets are being dropped between the ESP and this script.
+[09:06:43] rate=  88.0Hz  ok=  264  bad=  0  seq_gaps=   9( 3.3%)  rssi= -74.2dBm  amp_mean= 12.75  amp_std= 0.40  [idle]  q=0  logq=0
+[09:06:46] rate=  90.0Hz  ok=  270  bad=  0  seq_gaps=   3( 1.1%)  rssi= -75.0dBm  amp_mean= 11.90  amp_std= 0.32  [idle]  q=0  logq=1
+[09:06:49] rate=  86.0Hz  ok=  258  bad=  0  seq_gaps=  15( 5.5%)  rssi= -74.4dBm  amp_mean= 12.55  amp_std= 0.33  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 5.5% -- packets are being dropped between the ESP and this script.
+[09:06:52] rate=  84.7Hz  ok=  254  bad=  0  seq_gaps=  19( 7.0%)  rssi= -73.4dBm  amp_mean= 14.85  amp_std= 5.17  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 7.0% -- packets are being dropped between the ESP and this script.
+[09:06:55] rate=  90.7Hz  ok=  272  bad=  0  seq_gaps=   1( 0.4%)  rssi= -64.5dBm  amp_mean= 40.11  amp_std= 5.11  [idle]  q=0  logq=0
+[09:06:58] rate=  85.3Hz  ok=  256  bad=  0  seq_gaps=  17( 6.2%)  rssi= -69.2dBm  amp_mean= 26.43  amp_std=12.54  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 6.2% -- packets are being dropped between the ESP and this script.
+[09:07:01] rate=  88.7Hz  ok=  266  bad=  0  seq_gaps=   7( 2.6%)  rssi= -78.2dBm  amp_mean=  8.13  amp_std= 0.66  [idle]  q=0  logq=0
+[09:07:04] rate=  79.7Hz  ok=  239  bad=  0  seq_gaps=  34(12.5%)  rssi= -78.8dBm  amp_mean=  7.66  amp_std= 0.43  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 12.5% -- packets are being dropped between the ESP and this script.
+[09:07:07] rate=  85.3Hz  ok=  256  bad=  0  seq_gaps=  17( 6.2%)  rssi= -78.8dBm  amp_mean=  7.63  amp_std= 0.42  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 6.2% -- packets are being dropped between the ESP and this script.
+[09:07:10] rate=  86.7Hz  ok=  260  bad=  0  seq_gaps=  13( 4.8%)  rssi= -78.4dBm  amp_mean=  8.00  amp_std= 0.28  [idle]  q=0  logq=0
+[09:07:13] rate=  85.7Hz  ok=  257  bad=  0  seq_gaps=  16( 5.9%)  rssi= -78.6dBm  amp_mean=  7.85  amp_std= 0.23  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 5.9% -- packets are being dropped between the ESP and this script.
+[09:07:16] rate=  81.3Hz  ok=  244  bad=  0  seq_gaps=  29(10.6%)  rssi= -77.5dBm  amp_mean=  8.94  amp_std= 1.27  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 10.6% -- packets are being dropped between the ESP and this script.
+[09:07:19] rate=  88.0Hz  ok=  264  bad=  0  seq_gaps=   9( 3.3%)  rssi= -77.5dBm  amp_mean=  8.88  amp_std= 0.66  [idle]  q=0  logq=0
+[09:07:22] rate=  86.0Hz  ok=  258  bad=  0  seq_gaps=  15( 5.5%)  rssi= -77.5dBm  amp_mean=  8.95  amp_std= 0.53  [idle]  q=0  logq=1
+  [WARN] sequence gaps at 5.5% -- packets are being dropped between the ESP and this script.
+[09:07:25] rate=  85.0Hz  ok=  255  bad=  0  seq_gaps=  18( 6.6%)  rssi= -75.6dBm  amp_mean= 11.46  amp_std= 3.40  [idle]  q=0  logq=0
+  [WARN] sequence gaps at 6.6% -- packets are being dropped between the ESP and this script.
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 0
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260920_090352.log

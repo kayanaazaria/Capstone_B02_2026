@@ -1,0 +1,31 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_081055.log
+[OK] serial /dev/ttyACM0 @ 921600
+[LOG] writing continuous raw log -> datasets/csi_log_20260920_081055.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[08:10:58] rate=  33.3Hz  ok=  100  bad= 92  seq_gaps= 137(57.8%)  rssi= -77.0dBm  amp_mean=823.23  amp_std=4469.86  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 57.8% -- packets are being dropped between the ESP and this script.
+  [WARN] malformed-frame rate is high -- check for interleaved ESP_LOG output corrupting CSI_DATA lines (consider silencing non-essential ESP_LOGI calls).
+[08:11:01] rate=  37.0Hz  ok=  111  bad=  4  seq_gaps= 161(59.2%)  rssi= -73.7dBm  amp_mean=2287.00  amp_std=13238.45  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 59.2% -- packets are being dropped between the ESP and this script.
+[08:11:04] rate=  35.7Hz  ok=  107  bad=  3  seq_gaps= 162(60.2%)  rssi= -72.9dBm  amp_mean=2550.63  amp_std=17603.00  [idle]  q=0
+  [WARN] rate is under 50% of expected 100Hz -- check TX/RX distance, USB cable, or host CPU load.
+  [WARN] sequence gaps at 60.2% -- packets are being dropped between the ESP and this script.
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: ./datasets
+  walk      : 0
+  bend      : 0
+  squat_down: 0
+  squat_stand: 0
+  sit_down  : 0
+  sit_stand : 0
+  static    : 0
+  fall_forward: 0
+  fall_backward: 0
+  fall_sideways: 0
+  fall_sitting: 0
+Health-check log saved: datasets/hasil_log_test/session_20260920_081055.log

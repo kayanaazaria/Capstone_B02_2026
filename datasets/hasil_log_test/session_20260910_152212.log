@@ -1,0 +1,24 @@
+[LOG] terminal output also saving -> datasets\hasil_log_test\session_20260910_152212.log
+[OK] serial COM12 @ 921600
+[LOG] writing continuous raw log -> datasets\csi_log_20260910_152212.csv
+[LOG] health-check summary every 3.0s (no live dashboard)
+[KEYS] W=walk  B=bend  A=squat_down  U=squat_stand  D=sit_down  E=sit_stand  T=static  F=fall_forward  G=fall_backward  H=fall_sideways  J=fall_sitting  Q=quit
+[15:22:15] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[15:22:18] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+[15:22:21] rate=   0.0Hz  ok=    0  bad=  0  seq_gaps=   0( 0.0%)  rssi=   0.0dBm  amp_mean=  0.00  amp_std= 0.00  [idle]  q=0
+
+[INFO] Ctrl+C -- shutting down cleanly...
+
+Session done. Dataset: .\datasets
+  walk      : 10
+  bend      : 10
+  squat_down: 10
+  squat_stand: 10
+  sit_down  : 10
+  sit_stand : 10
+  static    : 10
+  fall_forward: 10
+  fall_backward: 10
+  fall_sideways: 10
+  fall_sitting: 10
+Health-check log saved: datasets\hasil_log_test\session_20260910_152212.log

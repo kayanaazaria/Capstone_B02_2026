@@ -1,0 +1,2 @@
+[LOG] terminal output also saving -> datasets/hasil_log_test/session_20260920_081957.log
+[ERROR] 'Serial' object has no attribute 'set_buffer_size'
