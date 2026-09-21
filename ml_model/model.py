@@ -97,4 +97,4 @@ class CNN1D_GRU_FallDetector(nn.Module):
         # Forward to classifier
         logits = self.fc(last_timestep)
 
-        return logits.squeeze(-1)
+        return logits.squeeze(-1)   

@@ -5,16 +5,12 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-from config import (
-    DATA_PATH,
-    RANDOM_SEED,
-    SPLIT_CONFIG,
-)
+from config import DATA_PATH, DATA_SPLIT_SEED, SPLIT_CONFIG
 
 
 def to_binary(activity_labels):
-    """
-    Convert activity labels to binary:
+    """Convert activity labels to binary:
+
     fall_* -> 1
     everything else -> 0
     """
@@ -42,27 +38,18 @@ def load_v1_data(data_path: Path):
     trial_ids = data["trial_id"]
 
     if X.ndim != 3:
-        raise ValueError(
-            f"Expected 3D input (N, 150, 56), got {X.shape}"
-        )
+        raise ValueError(f"Expected 3D input (N, 150, 56), got {X.shape}")
 
     if X.shape[1] != 150:
-        raise ValueError(
-            f"Expected 150 timesteps, got {X.shape[1]}"
-        )
+        raise ValueError(f"Expected 150 timesteps, got {X.shape[1]}")
 
     if X.shape[2] != 56:
-        raise ValueError(
-            f"Expected 56 CSI channels, got {X.shape[2]}"
-        )
+        raise ValueError(f"Expected 56 CSI channels, got {X.shape[2]}")
 
     if np.isnan(X).any() or np.isinf(X).any():
         raise ValueError("V1 data contains NaN or Inf values.")
 
-    if (
-        len(X) != len(activity_labels)
-        or len(X) != len(trial_ids)
-    ):
+    if len(X) != len(activity_labels) or len(X) != len(trial_ids):
         raise ValueError(
             "X, y, and trial_id must have the same number of windows."
         )
@@ -93,41 +80,36 @@ def prepare_and_split_data(
     val_size = SPLIT_CONFIG["val_size"]
     test_size = SPLIT_CONFIG["test_size"]
 
-    X, y_binary, trial_ids = load_v1_data(
-        data_path
-    )
+    X, y_binary, trial_ids = load_v1_data(data_path)
 
     # Each trial is homogeneous: all windows from 1 trial share 1 label
     unique_trials = np.unique(trial_ids)
 
     trial_labels = np.array(
-        [
-            y_binary[trial_ids == trial][0]
-            for trial in unique_trials
-        ]
+        [y_binary[trial_ids == trial][0] for trial in unique_trials]
     )
 
     print(f"[INFO] Total {len(unique_trials)} unique trials")
 
-    train_trials, temp_trials, train_lbl, temp_lbl = (
-        train_test_split(
-            unique_trials,
-            trial_labels,
-            test_size=(val_size + test_size),
-            random_state=RANDOM_SEED,
-            stratify=trial_labels,
-        )
+    train_trials, temp_trials, train_lbl, temp_lbl = train_test_split(
+        unique_trials,
+        trial_labels,
+        test_size=(val_size + test_size),
+        random_state=DATA_SPLIT_SEED,
+        stratify=trial_labels,
     )
 
     val_trials, test_trials = train_test_split(
         temp_trials,
         test_size=test_size / (val_size + test_size),
-        random_state=RANDOM_SEED,
+        random_state=DATA_SPLIT_SEED,
         stratify=temp_lbl,
     )
 
     assert not (set(train_trials) & set(val_trials)), "Trial leak: train & val"
-    assert not (set(train_trials) & set(test_trials)), "Trial leak: train & test"
+    assert not (
+        set(train_trials) & set(test_trials)
+    ), "Trial leak: train & test"
     assert not (set(val_trials) & set(test_trials)), "Trial leak: val & test"
 
     train_mask = np.isin(trial_ids, train_trials)
@@ -138,10 +120,7 @@ def prepare_and_split_data(
     X_val, y_val = X[val_mask], y_binary[val_mask]
     X_test, y_test = X[test_mask], y_binary[test_mask]
 
-    print(
-        "\n--- DATASET SPLIT RESULT "
-        "(per trial, no leakage) ---"
-    )
+    print("\n--- DATASET SPLIT RESULT (per trial, no leakage) ---")
 
     for name, mask, y in [
         ("Train", train_mask, y_train),
@@ -164,9 +143,7 @@ def prepare_and_split_data(
 
     def _scale(arr):
         n, t, c = arr.shape
-        return scaler.transform(
-            arr.reshape(-1, c)
-        ).reshape(n, t, c)
+        return scaler.transform(arr.reshape(-1, c)).reshape(n, t, c)
 
     X_train = _scale(X_train)
     X_val = _scale(X_val)
@@ -195,15 +172,11 @@ def prepare_and_split_data(
         f"{split_path.resolve()}"
     )
 
-    print(
-        f"[SUCCESS] Scaler saved to: "
-        f"{scaler_path.resolve()}"
-    )
+    print(f"[SUCCESS] Scaler saved to: {scaler_path.resolve()}")
 
 
 if __name__ == "__main__":
     from config import create_experiment_dir
+
     experiment_dir = create_experiment_dir()
-    prepare_and_split_data(
-        experiment_dir=experiment_dir
-    )
+    prepare_and_split_data(experiment_dir=experiment_dir)

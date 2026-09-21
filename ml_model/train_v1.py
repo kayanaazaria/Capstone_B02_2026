@@ -1,36 +1,41 @@
-from datetime import datetime
+import argparse
 import csv
+from datetime import datetime
 import json
 import random
-import argparse
 
-import numpy as np
-import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
 from augment import AugmentedCSIDataset
-
 from config import (
     DATA_PATH,
-    RANDOM_SEED,
+    MODEL_TRAIN_SEED,
     TRAINING_CONFIG,
     create_base_config,
     create_experiment_dir,
     save_config,
 )
 from model import CNN1D_GRU_FallDetector
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset  # <-- Pastikan ada kata 'import' di sini
 
 
 def set_seed(seed):
+    """Set random seed for reproducibility.
+
+    If seed is None, skip setting fixed seed for natural randomness.
+    """
+    if seed is None:
+        print(
+            "[INFO] MODEL_TRAIN_SEED is None. Running with natural randomness."
+        )
+        return
+
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
 
 
 def train_model(experiment_dir=None):
@@ -43,16 +48,21 @@ def train_model(experiment_dir=None):
         exist_ok=True,
     )
 
-    best_model_path = (experiment_dir / "best_model.pt")
-    config_path = (experiment_dir / "config.json")
-    training_log_path = (experiment_dir / "training_log.csv")
+    best_model_path = experiment_dir / "best_model.pt"
+    config_path = experiment_dir / "config.json"
+    training_log_path = experiment_dir / "training_log.csv"
 
     # 2. Reproducibility
-    set_seed(RANDOM_SEED)
+    current_train_seed = MODEL_TRAIN_SEED
+    if current_train_seed is None:
+        current_train_seed = random.randint(1, 100000)
+
+    set_seed(current_train_seed)
+    print(f"[INFO] Model dilatih menggunakan TRAINING SEED nomor: {current_train_seed}")
 
     # 3. Create Experiment Configuration
     config = create_base_config(experiment_dir)
-    config["training"]["random_seed"] = (RANDOM_SEED)
+    config["training"]["random_seed"] = current_train_seed
     save_config(config, experiment_dir)
 
     # 4. Device Configuration
@@ -67,8 +77,7 @@ def train_model(experiment_dir=None):
 
     if not split_path.exists():
         raise FileNotFoundError(
-            f"File {split_path} not found. "
-            f"Run split_v1.py first."
+            f"File {split_path} not found. " f"Run split_v1.py first."
         )
 
     data = np.load(split_path)
@@ -82,13 +91,10 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Training data shape: {X_train.shape}")
     print(f"[INFO] Validation data shape: {X_val.shape}")
 
-        # 6. Convert to PyTorch Dataset
+    # 6. Convert to PyTorch Dataset
     augment_flag = TRAINING_CONFIG["augmentation"]
 
-    print(
-        f"[INFO] Data augmentation: "
-        f"{'ON' if augment_flag else 'OFF'}"
-    )
+    print(f"[INFO] Data augmentation: {'ON' if augment_flag else 'OFF'}")
 
     train_dataset = AugmentedCSIDataset(
         X_train,
@@ -123,41 +129,41 @@ def train_model(experiment_dir=None):
     if n_pos == 0:
         raise ValueError("No fall samples found in the training set.")
 
-    pos_weight_val = (n_neg / n_pos)
+    # Ambil multiplier dari TRAINING_CONFIG
+    multiplier = TRAINING_CONFIG.get("pos_weight_multiplier", 1.0)
+    base_pos_weight = n_neg / n_pos
+    pos_weight_val = base_pos_weight * multiplier
 
     pos_weight = torch.tensor(
         [pos_weight_val],
         dtype=torch.float32,
     ).to(device)
 
-    print(f"[INFO] Pos weight for Fall class: {pos_weight_val:.2f}")
-    config["training"]["pos_weight"] = (float(pos_weight_val))
+    print(f"[INFO] Base Pos Weight (n_neg/n_pos): {base_pos_weight:.2f}")
+    print(f"[INFO] Multiplier: {multiplier}")
+    print(f"[INFO] Final Pos Weight used: {pos_weight_val:.2f}")
+
+    # Simpan multiplier dan angka pasti pos_weight ke config snapshot
+    config["training"]["pos_weight_multiplier"] = float(multiplier)
+    config["training"]["pos_weight"] = float(round(pos_weight_val, 4))
     save_config(config, experiment_dir)
 
     # 8. Initialize Model, Loss, Optimizer
     model = CNN1D_GRU_FallDetector().to(device)
 
-    criterion = nn.BCEWithLogitsLoss(
-        pos_weight=pos_weight
-    )
+    criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
-        lr=TRAINING_CONFIG[
-            "learning_rate"
-        ],
-        weight_decay=TRAINING_CONFIG[
-            "weight_decay"
-        ],
+        lr=TRAINING_CONFIG["learning_rate"],
+        weight_decay=TRAINING_CONFIG["weight_decay"],
     )
 
     epochs = TRAINING_CONFIG["epochs"]
 
-    scheduler = (
-        torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer,
-            T_max=epochs,
-        )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer,
+        T_max=epochs,
     )
 
     threshold = TRAINING_CONFIG["classification_threshold"]
@@ -211,22 +217,13 @@ def train_model(experiment_dir=None):
             loss.backward()
             optimizer.step()
 
-            train_loss += (
-                loss.item() * X_b.size(0)
-            )
+            train_loss += loss.item() * X_b.size(0)
 
             probs = torch.sigmoid(logits)
 
-            preds = (
-                (probs >= threshold)
-                .float()
-            )
+            preds = (probs >= threshold).float()
 
-            train_correct += (
-                (preds == y_b)
-                .sum()
-                .item()
-            )
+            train_correct += (preds == y_b).sum().item()
 
             train_total += y_b.size(0)
 
@@ -252,23 +249,13 @@ def train_model(experiment_dir=None):
                     y_b,
                 )
 
-                val_loss += (
-                    loss.item()
-                    * X_b.size(0)
-                )
+                val_loss += loss.item() * X_b.size(0)
 
                 probs = torch.sigmoid(logits)
 
-                preds = (
-                    (probs >= threshold)
-                    .float()
-                )
+                preds = (probs >= threshold).float()
 
-                val_correct += (
-                    (preds == y_b)
-                    .sum()
-                    .item()
-                )
+                val_correct += (preds == y_b).sum().item()
 
                 val_total += y_b.size(0)
 
@@ -326,6 +313,7 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Training log saved to: {training_log_path.resolve()}")
 
     return experiment_dir
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

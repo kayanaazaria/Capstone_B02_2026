@@ -76,6 +76,7 @@ TRAINING_CONFIG = {
 
     "augmentation": False,
     "classification_threshold": 0.5,
+    "pos_weight_multiplier": 1.0,  
 }
 
 
@@ -83,7 +84,11 @@ TRAINING_CONFIG = {
 # REPRODUCIBILITY
 # ============================================================
 
-RANDOM_SEED = 42
+# Kunci pembagian data agar distribusi train/val/test konsisten
+DATA_SPLIT_SEED = 42  
+
+# Biarkan inisialisasi bobot PyTorch acak (atau atur via loop)
+MODEL_TRAIN_SEED = 2026
 
 
 # ============================================================
@@ -204,13 +209,12 @@ def create_base_config(experiment_dir):
 
         "training": {
             **deepcopy(TRAINING_CONFIG),
-            "random_seed": RANDOM_SEED,
+            "random_seed": MODEL_TRAIN_SEED,
             "pos_weight": None,
         },
-
         "split": {
             **deepcopy(SPLIT_CONFIG),
-            "random_state": RANDOM_SEED,
+            "random_state": DATA_SPLIT_SEED,
         },
 
         "results": {
