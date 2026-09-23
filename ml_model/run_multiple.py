@@ -44,4 +44,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Ubah angka 25 di bawah ini jika ingin jumlah run yang berbeda
-    run_multiple_experiments(num_runs=5, use_augment=args.augment)
+    run_multiple_experiments(num_runs=25, use_augment=args.augment)

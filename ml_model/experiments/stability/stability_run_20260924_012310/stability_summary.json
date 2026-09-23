@@ -1,0 +1,22 @@
+{
+    "run_timestamp": "20260924_012310",
+    "total_experiments": 50,
+    "augmentation_summary": {
+        "on_count": 25,
+        "off_count": 25
+    },
+    "metrics_summary": {
+        "mean_accuracy": 0.7299,
+        "std_accuracy": 0.0374,
+        "mean_fall_recall": 0.7752,
+        "min_fall_recall": 0.7121,
+        "mean_non_fall_recall": 0.7053,
+        "min_non_fall_recall": 0.5785,
+        "mean_fnr": 0.2248,
+        "max_fnr": 0.2879
+    },
+    "safety_checks": {
+        "status_fall_recall": "[LULUS] Terburuk pun Fall Recall tetap di atas 70%!",
+        "status_fnr": "[PERINGATAN] Ada run dengan FNR melampaui 15%."
+    }
+}

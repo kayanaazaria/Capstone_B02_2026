@@ -1,21 +1,3 @@
-"""
-Grid search buat pos_weight di BCEWithLogitsLoss.
-
-File ini TIDAK mengubah model.py, config.py, atau train_v1.py sama
-sekali. Dia cuma melatih beberapa model dengan arsitektur original
-kamu (unidirectional GRU + last-timestep, persis seperti
-CNN1D_GRU_FallDetector yang sudah ada), masing-masing pakai
-pengali pos_weight yang berbeda, lalu bandingin performanya di
-VALIDATION set (bukan test set, biar test set tetap "bersih"
-buat evaluasi akhir).
-
-Cara pakai:
-    python tune_pos_weight.py
-
-Butuh v1_split.npz sudah ada di salah satu folder experiments/
-(hasil dari split_v1.py / run_experiment.py sebelumnya).
-"""
-
 import copy
 import csv
 from pathlib import Path
@@ -41,23 +23,17 @@ from train_v1 import set_seed
 # ============================================================
 # GRID YANG DICOBA
 # ============================================================
-# Dikali ke pos_weight otomatis (n_neg / n_pos).
-# Multiplier diperhalus dengan interval 0.05 untuk pencarian presisi.
 POS_WEIGHT_MULTIPLIERS = [
     1.0,
+    1.1,
     1.3,
+    1.4,
     1.5,
 ]
 
-# Berapa seed dilatih per kandidat. Ini kunci buat misahin efek
-# asli dari pos_weight vs noise training (random init, urutan
-# batch). Val set kamu kecil (55 sample fall), jadi 1 seed doang
-# gampang menyesatkan, seperti yang kelihatan di hasil sebelumnya.
 SEEDS_PER_CANDIDATE = [42, 12345, 2026]
 
-# Berapa epoch per kandidat. Nggak perlu sebanyak training utama
-# (30), karena ini cuma buat bandingin arah, bukan model final.
-GRID_EPOCHS = 20
+GRID_EPOCHS = 30
 
 
 def load_split_data():
@@ -119,7 +95,6 @@ def train_one_candidate(
         [pos_weight_val], dtype=torch.float32
     ).to(device)
 
-    # Model arsitektur ORIGINAL, tidak diubah sama sekali
     model = CNN1D_GRU_FallDetector().to(device)
 
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
@@ -223,8 +198,8 @@ def main():
     print(f"[INFO] Seed per kandidat: {SEEDS_PER_CANDIDATE}")
     print(f"[INFO] Epoch per run: {GRID_EPOCHS}\n")
 
-    all_runs = []       # tiap kombinasi multiplier x seed
-    averaged_results = []  # rata-rata per multiplier
+    all_runs = []       
+    averaged_results = []  
 
     for multiplier in POS_WEIGHT_MULTIPLIERS:
         print(f"=== Multiplier={multiplier} ===")

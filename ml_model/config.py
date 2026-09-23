@@ -88,7 +88,7 @@ TRAINING_CONFIG = {
 DATA_SPLIT_SEED = 42  
 
 # Biarkan inisialisasi bobot PyTorch acak (atau atur via loop)
-MODEL_TRAIN_SEED = 2026
+MODEL_TRAIN_SEED = None
 
 
 # ============================================================
