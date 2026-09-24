@@ -76,7 +76,9 @@ TRAINING_CONFIG = {
 
     "augmentation": False,
     "classification_threshold": 0.5,
-    "pos_weight_multiplier": 1.0,  
+    "pos_weight_multiplier": 1.0,
+
+    "fall_oversample_factor": 1.0,
 }
 
 
@@ -88,8 +90,7 @@ TRAINING_CONFIG = {
 DATA_SPLIT_SEED = 42  
 
 # Biarkan inisialisasi bobot PyTorch acak (atau atur via loop)
-MODEL_TRAIN_SEED = None
-
+MODEL_TRAIN_SEED = 12345
 
 # ============================================================
 # PREPROCESSING SNAPSHOT

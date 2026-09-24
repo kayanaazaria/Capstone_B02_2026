@@ -17,7 +17,7 @@ from model import CNN1D_GRU_FallDetector
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset  # <-- Pastikan ada kata 'import' di sini
+from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler  # <-- Pastikan ada kata 'import' di sini
 
 
 def set_seed(seed):
@@ -36,6 +36,32 @@ def set_seed(seed):
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def make_balanced_sampler(y, fall_oversample_factor=1.0):
+    """
+    Buat WeightedRandomSampler yang mengoversampling window fall.
+
+    num_samples sengaja dijaga sama dengan len(y) (bukan diperbesar),
+    supaya window non-fall tidak kehilangan eksposur secara drastis
+    dalam satu epoch. fall_oversample_factor=1.0 berarti sampling
+    proporsional seperti biasa (tidak ada oversampling).
+    """
+    y = np.asarray(y)
+    n_fall = int((y == 1).sum())
+    n_non_fall = int((y == 0).sum())
+
+    weight_fall = fall_oversample_factor / n_fall
+    weight_non_fall = 1.0 / n_non_fall
+
+    sample_weights = np.where(y == 1, weight_fall, weight_non_fall)
+    sample_weights = torch.as_tensor(sample_weights, dtype=torch.double)
+
+    return WeightedRandomSampler(
+        weights=sample_weights,
+        num_samples=len(y),
+        replacement=True,
+    )
 
 
 def train_model(experiment_dir=None):
@@ -110,11 +136,25 @@ def train_model(experiment_dir=None):
 
     batch_size = TRAINING_CONFIG["batch_size"]
 
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=True,
-    )
+    # Oversampling window fall (netral kalau fall_oversample_factor == 1.0,
+    # supaya tidak menumpuk dengan pos_weight_multiplier secara default)
+    fall_oversample_factor = TRAINING_CONFIG.get("fall_oversample_factor", 1.0)
+
+    if fall_oversample_factor != 1.0:
+        sampler = make_balanced_sampler(y_train, fall_oversample_factor)
+        train_loader = DataLoader(
+            train_dataset,
+            batch_size=batch_size,
+            sampler=sampler,  # tidak boleh dipakai bareng shuffle=True
+        )
+        print(f"[INFO] Fall oversample factor: {fall_oversample_factor} (sampler aktif)")
+    else:
+        train_loader = DataLoader(
+            train_dataset,
+            batch_size=batch_size,
+            shuffle=True,
+        )
+        print("[INFO] Fall oversample factor: 1.0 (sampler tidak aktif, pakai shuffle biasa)")
 
     val_loader = DataLoader(
         val_dataset,
@@ -143,9 +183,10 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Multiplier: {multiplier}")
     print(f"[INFO] Final Pos Weight used: {pos_weight_val:.2f}")
 
-    # Simpan multiplier dan angka pasti pos_weight ke config snapshot
+    # Simpan multiplier, pos_weight, dan fall_oversample_factor ke config snapshot
     config["training"]["pos_weight_multiplier"] = float(multiplier)
     config["training"]["pos_weight"] = float(round(pos_weight_val, 4))
+    config["training"]["fall_oversample_factor"] = float(fall_oversample_factor)
     save_config(config, experiment_dir)
 
     # 8. Initialize Model, Loss, Optimizer

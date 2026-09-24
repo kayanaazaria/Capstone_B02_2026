@@ -1,5 +1,5 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 import matplotlib
 
@@ -28,10 +28,10 @@ def evaluate_model(experiment_dir=None):
     if experiment_dir is None:
         experiment_dir = find_latest_experiment()
 
-    model_path = (experiment_dir / "best_model.pt")
-    config_path = (experiment_dir / "config.json")
-    evaluation_path = (experiment_dir / "evaluation.json")
-    confusion_matrix_path = (experiment_dir / "confusion_matrix.png")
+    model_path = experiment_dir / "best_model.pt"
+    config_path = experiment_dir / "config.json"
+    evaluation_path = experiment_dir / "evaluation.json"
+    confusion_matrix_path = experiment_dir / "confusion_matrix.png"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -51,18 +51,28 @@ def evaluate_model(experiment_dir=None):
 
     threshold = config["training"].get(
         "classification_threshold",
-        TRAINING_CONFIG[
-            "classification_threshold"
-        ],
+        TRAINING_CONFIG["classification_threshold"],
     )
+
+    # --- AMBIL SEED DAN STATUS AUGMENTATION ---
+    train_seed = config.get("training", {}).get("random_seed", "N/A")
+
+    aug_config = config.get("training", {}).get("augmentation", False)
+    if isinstance(aug_config, bool):
+        augmentation_status = "ON" if aug_config else "OFF"
+    elif isinstance(aug_config, dict):
+        augmentation_status = (
+            "ON" if aug_config.get("enabled", True) else "OFF"
+        )
+    else:
+        augmentation_status = "OFF"
 
     # 3. Load Test Set Data
     split_path = experiment_dir / "v1_split.npz"
 
     if not split_path.exists():
         raise FileNotFoundError(
-            f"File {split_path} not found. "
-            f"Run split_v1.py first."
+            f"File {split_path} not found. Run split_v1.py first."
         )
 
     data = np.load(split_path)
@@ -71,6 +81,7 @@ def evaluate_model(experiment_dir=None):
     y_test = data["y_test"]
 
     print(f"[INFO] Test data shape: {X_test.shape}")
+    print(f"[INFO] Seed: {train_seed} | Augmentation: {augmentation_status}")
 
     test_dataset = TensorDataset(
         torch.tensor(
@@ -85,9 +96,7 @@ def evaluate_model(experiment_dir=None):
 
     test_loader = DataLoader(
         test_dataset,
-        batch_size=config["training"][
-            "batch_size"
-        ],
+        batch_size=config["training"]["batch_size"],
         shuffle=False,
     )
 
@@ -119,21 +128,12 @@ def evaluate_model(experiment_dir=None):
 
             probs = torch.sigmoid(logits)
 
-            preds = (
-                (probs >= threshold)
-                .float()
-                .cpu()
-                .numpy()
-            )
+            preds = (probs >= threshold).float().cpu().numpy()
 
-            all_probs.extend(
-                probs.cpu().numpy()
-            )
+            all_probs.extend(probs.cpu().numpy())
 
             all_preds.extend(preds)
-            all_targets.extend(
-                y_b.numpy()
-            )
+            all_targets.extend(y_b.numpy())
 
     all_probs = np.array(all_probs)
     all_preds = np.array(all_preds)
@@ -163,10 +163,17 @@ def evaluate_model(experiment_dir=None):
         output_dict=True,
     )
 
-    # 7. Save Evaluation JSON
+    # 7. Save Evaluation JSON 
     evaluation = {
         "experiment_name": experiment_dir.name,
-
+        "seed": train_seed,
+        "augmentation": augmentation_status,
+        "pos_weight_multiplier": config.get("training", {}).get(
+            "pos_weight_multiplier", "N/A"
+        ),
+        "fall_oversample_factor": config.get("training", {}).get(
+            "fall_oversample_factor", "N/A"
+        ),
         "test_data": {
             "source": str(split_path),
             "windows": int(len(y_test)),
@@ -174,7 +181,6 @@ def evaluate_model(experiment_dir=None):
             "evaluation_unit": "window",
         },
         "classification_threshold": float(threshold),
-
         "metrics": {
             "accuracy": float(acc),
             "non_fall_precision": float(report["Non-Fall (0)"]["precision"]),
@@ -184,7 +190,6 @@ def evaluate_model(experiment_dir=None):
             "fall_recall": float(report["Fall (1)"]["recall"]),
             "fall_f1": float(report["Fall (1)"]["f1-score"]),
         },
-
         "confusion_matrix": {
             "true_negative": int(tn),
             "false_positive": int(fp),
@@ -206,13 +211,12 @@ def evaluate_model(experiment_dir=None):
 
     # 8. Print Results
     print("\n" + "=" * 55)
-
     print("      1D-CNN + GRU MODEL EVALUATION (v1 TEST SET)")
-
     print("=" * 55)
-
+    print(f"TRAIN SEED          : {train_seed}")
+    print(f"AUGMENTATION STATUS : {augmentation_status}")
     print(
-        f"\nOVERALL ACCURACY: "
+        f"OVERALL ACCURACY    : "
         f"{acc * 100:.2f}% "
         f"({np.sum(all_preds == all_targets)} "
         f"/ {len(all_targets)} correct)"
@@ -239,9 +243,7 @@ def evaluate_model(experiment_dir=None):
     )
 
     # 9. Plot & Save Image
-    fig, ax = plt.subplots(
-        figsize=(6, 5)
-    )
+    fig, ax = plt.subplots(figsize=(6, 5))
 
     im = ax.imshow(
         cm,
@@ -256,11 +258,7 @@ def evaluate_model(experiment_dir=None):
                 format(cm[i, j], "d"),
                 ha="center",
                 va="center",
-                color=(
-                    "white"
-                    if cm[i, j] > cm.max() / 2
-                    else "black"
-                ),
+                color="white" if cm[i, j] > cm.max() / 2 else "black",
                 fontsize=14,
                 fontweight="bold",
             )
@@ -276,9 +274,9 @@ def evaluate_model(experiment_dir=None):
     ax.set_yticklabels(target_names)
 
     plt.title(
-        f"Confusion Matrix - v1 CNN-GRU\n"
-        f"(Accuracy: {acc * 100:.2f}%)",
-        fontsize=11,
+        f"Confusion Matrix - CNN-GRU\n"
+        f"Seed: {train_seed} | Augment: {augmentation_status} | Acc: {acc * 100:.2f}%",
+        fontsize=10,
         pad=12,
         fontweight="bold",
     )
@@ -305,9 +303,12 @@ def evaluate_model(experiment_dir=None):
     plt.close()
 
     print(f"\n[SUCCESS] Evaluation saved to: {evaluation_path.resolve()}")
-    print(f"[SUCCESS] Confusion Matrix saved to: {confusion_matrix_path.resolve()}")
+    print(
+        f"[SUCCESS] Confusion Matrix saved to: {confusion_matrix_path.resolve()}"
+    )
 
     return evaluation
+
 
 if __name__ == "__main__":
     evaluate_model()
