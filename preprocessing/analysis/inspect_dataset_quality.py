@@ -453,6 +453,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Measure CSI acquisition quality without modifying source CSVs."
     )
     parser.add_argument("dataset", nargs="?", default="dataset_opi", type=Path)
+    parser.add_argument("--output", type=Path, default=None, help="Diagnostics CSV filename or path.")
     parser.add_argument("--large-gap-ms", type=float, default=DEFAULT_LARGE_GAP_MS)
     parser.add_argument(
         "--gap-median-multiplier", type=float, default=DEFAULT_GAP_MEDIAN_MULTIPLIER
@@ -474,10 +475,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: no CSV files found under: {root}", file=sys.stderr)
         return 2
     results = [inspect_trial(path, root, args.large_gap_ms, args.gap_median_multiplier) for path in paths]
-    write_diagnostics_csv(DIAGNOSTICS_PATH, root, results)
+    if args.output is None:
+        if root.name == "dataset_opi":
+            output_path = DIAGNOSTICS_PATH.parent / "opi_dataset_quality.csv"
+        else:
+            output_path = DIAGNOSTICS_PATH.parent / f"{root.name}_quality.csv"
+    else:
+        output_path = args.output
+        if output_path.parent == Path("."):
+            output_path = DIAGNOSTICS_PATH.parent / output_path
+
+    write_diagnostics_csv(output_path, root, results)
     print_summary(root, results, args.large_gap_ms, args.gap_median_multiplier)
     print()
-    print(f"Diagnostics CSV: {DIAGNOSTICS_PATH}")
+    print(f"Diagnostics CSV: {output_path}")
     return 0
 
 
