@@ -77,15 +77,15 @@ class CNN1D_GRU_FallDetector(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x input shape: (Batch, 150, 56)
+        # x input shape: (Batch, Timesteps, Channels)
 
-        # Transpose to (Batch, 56, 150) for Conv1d
+        # Transpose to (Batch, Channels, Timesteps) for Conv1d
         x = x.transpose(1, 2)
 
-        # Extract features via CNN
+        # Extract temporal features via CNN
         x = self.conv_block(x)
 
-        # Transpose back to (Batch, 37, 128) for GRU
+        # Transpose to (Batch, ReducedTimesteps, Features) for GRU
         x = x.transpose(1, 2)
 
         # Sequence modeling via GRU

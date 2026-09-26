@@ -7,8 +7,10 @@ from sklearn.preprocessing import StandardScaler
 
 from config import (
     DATA_PATH,
-    RANDOM_SEED,
+    SPLIT_SEED,
     SPLIT_CONFIG,
+    PREPROCESSING_CONFIG,
+    MODEL_CONFIG,
 )
 
 
@@ -43,18 +45,21 @@ def load_v1_data(data_path: Path):
 
     if X.ndim != 3:
         raise ValueError(
-            f"Expected 3D input (N, 150, 56), got {X.shape}"
+            f"Expected 3D input (N, T, C), got {X.shape}"
         )
 
-    if X.shape[1] != 150:
+    expected_timesteps = PREPROCESSING_CONFIG["target_samples"]
+    expected_channels = MODEL_CONFIG["in_channels"]
+
+    if X.shape[1] != expected_timesteps:
         raise ValueError(
-            f"Expected 150 timesteps, got {X.shape[1]}"
+            f"Expected {expected_timesteps} timesteps, got {X.shape[1]}"
         )
 
-    if X.shape[2] != 56:
+    if X.shape[2] != expected_channels:
         raise ValueError(
-            f"Expected 56 CSI channels, got {X.shape[2]}"
-        )
+            f"Expected {expected_channels} CSI channels, got {X.shape[2]}"
+    )
 
     if np.isnan(X).any() or np.isinf(X).any():
         raise ValueError("V1 data contains NaN or Inf values.")
@@ -114,7 +119,7 @@ def prepare_and_split_data(
             unique_trials,
             trial_labels,
             test_size=(val_size + test_size),
-            random_state=RANDOM_SEED,
+            random_state=SPLIT_SEED,
             stratify=trial_labels,
         )
     )
@@ -122,7 +127,7 @@ def prepare_and_split_data(
     val_trials, test_trials = train_test_split(
         temp_trials,
         test_size=test_size / (val_size + test_size),
-        random_state=RANDOM_SEED,
+        random_state=SPLIT_SEED,
         stratify=temp_lbl,
     )
 

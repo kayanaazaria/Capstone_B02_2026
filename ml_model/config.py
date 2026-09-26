@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "opi_v1"
+    / "v1_2sec"
     / "shared_filtered"
     / "filtered_windows.npz"
 )
@@ -83,7 +83,13 @@ TRAINING_CONFIG = {
 # REPRODUCIBILITY
 # ============================================================
 
-RANDOM_SEED = 42
+# Controls which trials belong to train / validation / test.
+# Keep fixed when comparing preprocessing or model experiments.
+SPLIT_SEED = 42
+
+# Controls model initialization, DataLoader shuffling, dropout, etc.
+# Can later be varied for multi-seed evaluation.
+TRAINING_SEED = 42
 
 
 # ============================================================
@@ -187,9 +193,12 @@ def create_base_config(experiment_dir):
 
         "data": {
             "source": str(DATA_PATH),
-            "input_shape": [150, 56],
-            "num_channels": 56,
-            "num_timesteps": 150,
+            "input_shape": [
+                PREPROCESSING_CONFIG["target_samples"],
+                MODEL_CONFIG["in_channels"],
+            ],
+            "num_channels": MODEL_CONFIG["in_channels"],
+            "num_timesteps": PREPROCESSING_CONFIG["target_samples"],
             "binary_classification": True,
             "label_rule": "fall_* -> 1, everything else -> 0",
         },
@@ -204,13 +213,13 @@ def create_base_config(experiment_dir):
 
         "training": {
             **deepcopy(TRAINING_CONFIG),
-            "random_seed": RANDOM_SEED,
+            "random_seed": TRAINING_SEED,
             "pos_weight": None,
         },
 
         "split": {
             **deepcopy(SPLIT_CONFIG),
-            "random_state": RANDOM_SEED,
+            "random_state": SPLIT_SEED,
         },
 
         "results": {

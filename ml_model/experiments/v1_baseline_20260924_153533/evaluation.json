@@ -1,0 +1,29 @@
+{
+    "experiment_name": "v1_baseline_20260924_153533",
+    "test_data": {
+        "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\experiments\\v1_baseline_20260924_153533\\v1_split.npz",
+        "windows": 153,
+        "shape": [
+            153,
+            150,
+            56
+        ],
+        "evaluation_unit": "window"
+    },
+    "classification_threshold": 0.5,
+    "metrics": {
+        "accuracy": 0.7581699346405228,
+        "non_fall_precision": 0.8444444444444444,
+        "non_fall_recall": 0.7676767676767676,
+        "non_fall_f1": 0.8042328042328042,
+        "fall_precision": 0.6349206349206349,
+        "fall_recall": 0.7407407407407407,
+        "fall_f1": 0.6837606837606838
+    },
+    "confusion_matrix": {
+        "true_negative": 76,
+        "false_positive": 23,
+        "false_negative": 14,
+        "true_positive": 40
+    }
+}

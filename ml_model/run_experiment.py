@@ -1,4 +1,8 @@
-from config import create_experiment_dir
+from config import (
+    create_experiment_dir,
+    SPLIT_SEED,
+    TRAINING_SEED,
+)
 from split_v1 import prepare_and_split_data
 from train_v1 import train_model
 from evaluate_v1 import evaluate_model
@@ -7,6 +11,9 @@ def run_experiment():
     print("=" * 60)
     print("           V1 CNN-GRU EXPERIMENT")
     print("=" * 60)
+
+    print(f"[INFO] Split seed:    {SPLIT_SEED}")
+    print(f"[INFO] Training seed: {TRAINING_SEED}")
 
     # 1. Create one experiment directory
     experiment_dir = create_experiment_dir()

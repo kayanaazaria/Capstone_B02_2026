@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from config import (
     DATA_PATH,
-    RANDOM_SEED,
+    TRAINING_SEED,
     TRAINING_CONFIG,
     create_base_config,
     create_experiment_dir,
@@ -46,11 +46,11 @@ def train_model(experiment_dir=None):
     training_log_path = (experiment_dir / "training_log.csv")
 
     # 2. Reproducibility
-    set_seed(RANDOM_SEED)
+    set_seed(TRAINING_SEED)
 
     # 3. Create Experiment Configuration
     config = create_base_config(experiment_dir)
-    config["training"]["random_seed"] = (RANDOM_SEED)
+    config["training"]["random_seed"] = (TRAINING_SEED)
     save_config(config, experiment_dir)
 
     # 4. Device Configuration
