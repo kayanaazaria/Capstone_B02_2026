@@ -40,7 +40,7 @@ from sklearn.preprocessing import StandardScaler
 
 
 # ── Locked pipeline config ──────────────────────────────────
-WINDOW_SEC     = 1.5
+WINDOW_SEC     = 2
 STRIDE_SEC     = 0.25
 TARGET_SAMPLES = 150
 BUTTER_ORDER   = 4
