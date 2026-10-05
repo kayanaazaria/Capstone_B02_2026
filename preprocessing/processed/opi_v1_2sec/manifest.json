@@ -1,0 +1,38 @@
+{
+  "pipeline_version": "v1",
+  "active_phase_selection": false,
+  "window_selection": "all_sliding_windows",
+  "git_commit": "3de7e5f84258c4f1cfb88197b109691caaa1c1e4",
+  "git_dirty_at_run_time": true,
+  "n_windows": 990,
+  "window_shape": [
+    150,
+    12
+  ],
+  "filtered_window_shape": [
+    150,
+    56
+  ],
+  "class_counts": {
+    "bend": 90,
+    "fall_backward": 90,
+    "fall_forward": 90,
+    "fall_sideways": 90,
+    "fall_sitting": 90,
+    "sit_down": 90,
+    "sit_stand": 90,
+    "squat_down": 90,
+    "squat_stand": 90,
+    "static": 90,
+    "walk": 90
+  },
+  "butter_cutoff_hz": 20.0,
+  "butter_order": 4,
+  "dc_ema_tau_sec": 3.0,
+  "expected_trial_sec": 4.0,
+  "window_sec": 2,
+  "stride_sec": 0.25,
+  "pca_explained_variance": 0.9878458927205974,
+  "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- correct for a final production artifact once a version is locked, but NOT valid for evaluation (leaks test-trial statistics into the fit). For evaluation, use quick_check.py against shared_filtered/, which fits PCA/scaler fresh per fold.",
+  "temporal_context_note": "No active-phase/event-based selection. All valid sliding windows from the filtered trial are retained so each 1.5s sequence preserves its temporal context for downstream CNN + GRU evaluation."
+}

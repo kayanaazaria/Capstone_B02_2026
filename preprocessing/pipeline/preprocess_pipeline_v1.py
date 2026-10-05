@@ -41,8 +41,8 @@ from sklearn.preprocessing import StandardScaler
 
 # ── Locked pipeline config ──────────────────────────────────
 WINDOW_SEC     = 2
-STRIDE_SEC     = 0.25
-TARGET_SAMPLES = 150
+STRIDE_SEC     = 2
+TARGET_SAMPLES = 200
 BUTTER_ORDER   = 4
 BUTTER_CUTOFF  = 20.0
 DC_EMA_TAU_SEC = 3.0

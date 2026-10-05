@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "v1_2sec"
+    / "opi_v2_2win_200"
     / "shared_filtered"
     / "filtered_windows.npz"
 )
@@ -27,7 +27,7 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # EXPERIMENT
 # ============================================================
 
-EXPERIMENT_PREFIX = "v1_baseline"
+EXPERIMENT_PREFIX = "v2_baseline"
 
 
 # ============================================================
@@ -106,9 +106,9 @@ PREPROCESSING_CONFIG = {
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,
     "butterworth_cutoff_hz": 20.0,
-    "window_sec": 1.5,
-    "stride_sec": 0.25,
-    "target_samples": 150,
+    "window_sec": 2,
+    "stride_sec": 2,
+    "target_samples": 200,
     "quality_gate": {
         "max_duration_sec": 6.0,
         "min_real_samples_per_sec": 30,
