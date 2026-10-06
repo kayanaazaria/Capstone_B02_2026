@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "opi_v2_2win_200"
+    / "now_opi_2win_025_200"
     / "shared_filtered"
     / "filtered_windows.npz"
 )
@@ -27,7 +27,7 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # EXPERIMENT
 # ============================================================
 
-EXPERIMENT_PREFIX = "v2_baseline"
+EXPERIMENT_PREFIX = "now_opi_2win_025_200_baseline"
 
 
 # ============================================================
@@ -107,7 +107,7 @@ PREPROCESSING_CONFIG = {
     "butterworth_order": 4,
     "butterworth_cutoff_hz": 20.0,
     "window_sec": 2,
-    "stride_sec": 2,
+    "stride_sec": 0.25,
     "target_samples": 200,
     "quality_gate": {
         "max_duration_sec": 6.0,
