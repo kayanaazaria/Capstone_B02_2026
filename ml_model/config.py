@@ -46,18 +46,20 @@ SPLIT_CONFIG = {
 
 MODEL_CONFIG = {
     "type": "CNN1D_GRU",
-    "in_channels": 56,
+    "in_channels": 12,  # Reduced from 56 by Feature Selection
+    "use_feature_selection": "manual_variance",  # Using the tournament winner!
+    "k_features": 12,
 
     "conv_channels": [64, 128],
     "kernel_sizes": [5, 3],
     "pooling": [2, 2],
 
-    "gru_hidden_size": 64,
-    "gru_num_layers": 1,
-    "bidirectional": False,
+    "gru_hidden_size": 128,
+    "gru_num_layers": 2,
+    "bidirectional": True,
 
-    "fc_hidden_size": 32,
-    "dropout_rate": 0.3,
+    "fc_hidden_size": 64,
+    "dropout_rate": 0.4,
 }
 
 
@@ -67,7 +69,7 @@ MODEL_CONFIG = {
 
 TRAINING_CONFIG = {
     "batch_size": 64,
-    "epochs": 30,
+    "epochs": 50,
     "optimizer": "AdamW",
     "learning_rate": 1e-3,
     "weight_decay": 1e-4,
@@ -83,7 +85,7 @@ TRAINING_CONFIG = {
 # REPRODUCIBILITY
 # ============================================================
 
-RANDOM_SEED = 42
+RANDOM_SEED = 456
 
 
 # ============================================================

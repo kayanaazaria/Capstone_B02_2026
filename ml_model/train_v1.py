@@ -74,6 +74,13 @@ def train_model(experiment_dir=None):
     X_train = data["X_train"]
     y_train = data["y_train"]
 
+    # 5.5 Apply Data Augmentation
+    try:
+        from augment_utils import augment_train_data
+        X_train, y_train = augment_train_data(X_train, y_train, target_ratio=1.0)
+    except ImportError:
+        print("[WARN] augment_utils.py not found. Training without augmentation.")
+
     X_val = data["X_val"]
     y_val = data["y_val"]
 

@@ -1,0 +1,29 @@
+{
+    "experiment_name": "v1_baseline_20260921_195034",
+    "test_data": {
+        "source": "C:\\Users\\ASUS\\Documents\\Kode\\capstone-2\\Capstone_B02_2026\\ml_model\\experiments\\v1_baseline_20260921_195034\\v1_split.npz",
+        "windows": 187,
+        "shape": [
+            187,
+            150,
+            56
+        ],
+        "evaluation_unit": "window"
+    },
+    "classification_threshold": 0.5,
+    "metrics": {
+        "accuracy": 0.8288770053475936,
+        "non_fall_precision": 0.989010989010989,
+        "non_fall_recall": 0.743801652892562,
+        "non_fall_f1": 0.8490566037735849,
+        "fall_precision": 0.6770833333333334,
+        "fall_recall": 0.9848484848484849,
+        "fall_f1": 0.8024691358024691
+    },
+    "confusion_matrix": {
+        "true_negative": 90,
+        "false_positive": 31,
+        "false_negative": 1,
+        "true_positive": 65
+    }
+}

@@ -62,10 +62,12 @@ class CNN1D_GRU_FallDetector(nn.Module):
             else 0.0,
         )
 
+        gru_out_size = gru_hidden_size * 2 if model_config["bidirectional"] else gru_hidden_size
+
         # 3. Classifier Fully Connected
         self.fc = nn.Sequential(
             nn.Linear(
-                gru_hidden_size,
+                gru_out_size,
                 fc_hidden_size,
             ),
             nn.ReLU(),

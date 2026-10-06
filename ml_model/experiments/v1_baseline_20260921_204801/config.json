@@ -1,0 +1,83 @@
+{
+    "experiment_name": "v1_baseline_20260921_204801",
+    "created_at": "2026-09-21T20:48:10",
+    "data": {
+        "source": "C:\\Users\\ASUS\\Documents\\Kode\\capstone-2\\Capstone_B02_2026\\ml_model\\..\\preprocessing\\processed\\v1\\shared_filtered\\filtered_windows.npz",
+        "input_shape": [
+            150,
+            56
+        ],
+        "num_channels": 56,
+        "num_timesteps": 150,
+        "binary_classification": true,
+        "label_rule": "fall_* -> 1, everything else -> 0"
+    },
+    "preprocessing": {
+        "version": "v1",
+        "target_fs_hz": 100,
+        "dc_ema_tau_sec": 3.0,
+        "butterworth_order": 4,
+        "butterworth_cutoff_hz": 20.0,
+        "window_sec": 1.5,
+        "stride_sec": 0.25,
+        "target_samples": 150,
+        "quality_gate": {
+            "max_duration_sec": 6.0,
+            "min_real_samples_per_sec": 30
+        },
+        "active_phase_detection": false,
+        "pca": false
+    },
+    "representation": {
+        "type": "filtered_csi",
+        "pca_components": null
+    },
+    "normalization": {
+        "type": "StandardScaler",
+        "fit_on": "training_set_only",
+        "per_channel": true
+    },
+    "model": {
+        "type": "CNN1D_GRU",
+        "in_channels": 56,
+        "conv_channels": [
+            64,
+            128
+        ],
+        "kernel_sizes": [
+            5,
+            3
+        ],
+        "pooling": [
+            2,
+            2
+        ],
+        "gru_hidden_size": 128,
+        "gru_num_layers": 2,
+        "bidirectional": true,
+        "fc_hidden_size": 64,
+        "dropout_rate": 0.4
+    },
+    "training": {
+        "batch_size": 64,
+        "epochs": 50,
+        "optimizer": "AdamW",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "loss": "BCEWithLogitsLoss",
+        "scheduler": "CosineAnnealingLR",
+        "augmentation": false,
+        "classification_threshold": 0.5,
+        "random_seed": 8080,
+        "pos_weight": 1.0
+    },
+    "split": {
+        "val_size": 0.15,
+        "test_size": 0.15,
+        "random_state": 8080
+    },
+    "results": {
+        "best_epoch": 30,
+        "best_val_loss": 0.4554830869251394
+    }
+}

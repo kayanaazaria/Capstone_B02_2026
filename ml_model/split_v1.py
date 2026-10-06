@@ -9,6 +9,7 @@ from config import (
     DATA_PATH,
     RANDOM_SEED,
     SPLIT_CONFIG,
+    MODEL_CONFIG,
 )
 
 
@@ -154,6 +155,38 @@ def prepare_and_split_data(
             f"{name:5s}: {mask.sum():5d} windows from {n_trial:3d} trials | "
             f"Fall: {int(y.sum())}, Non-Fall: {int((y == 0).sum())}"
         )
+
+    # ========================================================
+    # NEW: FEATURE SELECTION (Using Tournament Winner: Manual Variance)
+    # ========================================================
+    if MODEL_CONFIG.get("use_feature_selection") == "manual_variance":
+        import sys
+        sys.path.append(str(Path(__file__).resolve().parent.parent))
+        from preprocessing.feature_selection.p2_methods.manual_variance import ManualVarianceSelector
+        
+        k_feats = MODEL_CONFIG["k_features"]
+        print(f"\n[INFO] Applying Feature Selection (Manual Variance, k={k_feats})...")
+        
+        selector = ManualVarianceSelector(k=k_feats)
+        selector.fit(X_train, y_train)
+        
+        # Save the selected indices so C++ firmware knows which channels to keep!
+        np.save(experiment_dir / "selected_channels.npy", selector.selected_idx)
+        with open(experiment_dir / "selected_channels.txt", "w") as f:
+            f.write(",".join(map(str, selector.selected_idx)))
+        print(f"[INFO] Selected Channel Indices: {selector.selected_idx}")
+        
+        def _select(arr):
+            n, t, c = arr.shape
+            res = []
+            for i in range(n):
+                res.append(selector.transform(arr[i]))
+            return np.array(res)
+
+        X_train = _select(X_train)
+        X_val   = _select(X_val)
+        X_test  = _select(X_test)
+        print(f"[INFO] New X_train shape after selection: {X_train.shape}")
 
     # StandardScaler: fit ONLY on X_train, per subcarrier/channel
     # (reshape to 2D first so normalization per-channel is consistent across timesteps)
