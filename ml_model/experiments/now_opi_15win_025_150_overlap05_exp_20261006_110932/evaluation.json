@@ -1,0 +1,29 @@
+{
+    "experiment_name": "now_opi_15win_025_150_exp_20261006_110932",
+    "test_data": {
+        "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\experiments\\now_opi_15win_025_150_exp_20261006_110932\\v1_split.npz",
+        "windows": 174,
+        "shape": [
+            174,
+            150,
+            56
+        ],
+        "evaluation_unit": "window"
+    },
+    "classification_threshold": 0.5,
+    "metrics": {
+        "accuracy": 0.7931034482758621,
+        "non_fall_precision": 0.9611650485436893,
+        "non_fall_recall": 0.7557251908396947,
+        "non_fall_f1": 0.8461538461538461,
+        "fall_precision": 0.5492957746478874,
+        "fall_recall": 0.9069767441860465,
+        "fall_f1": 0.6842105263157895
+    },
+    "confusion_matrix": {
+        "true_negative": 99,
+        "false_positive": 32,
+        "false_negative": 4,
+        "true_positive": 39
+    }
+}

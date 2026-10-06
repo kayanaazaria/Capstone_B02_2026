@@ -3,9 +3,11 @@
 
 The original activity label is preserved in ``y``. A new ``y_binary`` array is
 created for model training. Non-fall recordings always receive 0. For a fall
-recording, a window receives 1 when it contains the midpoint of the manually
-annotated fall interval. This avoids labeling a window positive when it only
-touches a small boundary of the event.
+recording, labels are assigned from its overlap with the manual interval:
+
+    overlap >= --min-fall-overlap-sec  ->  1 (fall)
+    overlap == 0                       ->  0 (non-fall)
+    partial overlap below the minimum  -> -1 (ambiguous; excluded in training)
 """
 
 import argparse
@@ -80,7 +82,22 @@ def main():
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--window-sec", type=float, default=2.0)
     parser.add_argument("--stride-sec", type=float, default=0.25)
+    parser.add_argument(
+        "--min-fall-overlap-sec",
+        type=float,
+        default=0.5,
+        help=(
+            "minimum overlap with the annotated fall interval for a positive "
+            "label; smaller non-zero overlaps are marked -1 (default: 0.5)"
+        ),
+    )
     args = parser.parse_args()
+
+    if not 0 < args.min_fall_overlap_sec <= args.window_sec:
+        raise ValueError(
+            "--min-fall-overlap-sec must be greater than 0 and no larger "
+            "than --window-sec"
+        )
 
     annotations = read_annotations(args.annotations)
     id_to_source = trial_sources(args.data_root)
@@ -132,15 +149,16 @@ def main():
             if source not in annotations:
                 raise ValueError(f"No manual annotation for fall trial {source}")
             event_start, event_end = annotations[source]
-            event_midpoint = (event_start + event_end) / 2.0
-            binary[indices] = (
-                (starts[indices] <= event_midpoint)
-                & (event_midpoint < ends[indices])
-            ).astype(np.int64)
             overlaps[indices] = np.maximum(
                 0.0,
                 np.minimum(ends[indices], event_end)
                 - np.maximum(starts[indices], event_start),
+            )
+            trial_overlaps = overlaps[indices]
+            binary[indices] = np.where(
+                trial_overlaps >= args.min_fall_overlap_sec,
+                1,
+                np.where(trial_overlaps <= 1e-9, 0, -1),
             )
 
     used_fall_sources = set(sources[np.char.startswith(activities, "fall_")])
@@ -159,16 +177,21 @@ def main():
         window_start_sec=starts,
         window_end_sec=ends,
         event_overlap_sec=overlaps,
-        label_rule=np.array("fall midpoint inside window"),
+        label_rule=np.array(
+            f"fall overlap >= {args.min_fall_overlap_sec:.3f}s; "
+            "zero overlap -> non-fall; partial boundary overlap -> excluded"
+        ),
+        min_fall_overlap_sec=np.array(args.min_fall_overlap_sec),
     )
 
     fall_source_mask = np.char.startswith(activities, "fall_")
     print(f"Saved: {args.output}")
     print(f"Windows: {n}")
-    print(f"Positive fall windows: {int(binary.sum())}")
+    print(f"Positive fall windows: {int(np.sum(binary == 1))}")
     print(f"Negative windows: {int((binary == 0).sum())}")
+    print(f"Ambiguous boundary windows excluded: {int((binary == -1).sum())}")
     print(
-        "Relabeled quiet/boundary windows from fall recordings as non-fall: "
+        "Zero-overlap windows from fall recordings labeled non-fall: "
         f"{int(np.sum(fall_source_mask & (binary == 0)))}"
     )
 

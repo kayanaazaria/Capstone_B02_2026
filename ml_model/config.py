@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "now_opi_15win_025_150"
+    / "now_opi_2win_025_200"
     / "manual_labels"
     / "filtered_windows.npz"
 )
@@ -27,7 +27,7 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # EXPERIMENT
 # ============================================================
 
-EXPERIMENT_PREFIX = "now_opi_15win_025_150_exp"
+EXPERIMENT_PREFIX = "now_opi_2win_025_200_overlap05_exp"
 
 # ============================================================
 # DATA SPLIT
@@ -105,9 +105,9 @@ PREPROCESSING_CONFIG = {
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,
     "butterworth_cutoff_hz": 20.0,
-    "window_sec": 1.5,
+    "window_sec": 2,
     "stride_sec": 0.25,
-    "target_samples": 150,
+    "target_samples": 200,
     "quality_gate": {
         "max_duration_sec": 6.0,
         "min_real_samples_per_sec": 30,
@@ -200,8 +200,8 @@ def create_base_config(experiment_dir):
             "num_timesteps": PREPROCESSING_CONFIG["target_samples"],
             "binary_classification": True,
             "label_rule": (
-                "manual fall interval: positive when annotated fall midpoint "
-                "is inside the window; all other windows -> 0"
+                "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> "
+                "0; partial overlap below 0.5s -> ambiguous/excluded"
             ),
         },
 

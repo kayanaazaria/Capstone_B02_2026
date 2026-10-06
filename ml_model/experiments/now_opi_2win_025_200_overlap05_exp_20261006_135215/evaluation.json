@@ -1,0 +1,29 @@
+{
+    "experiment_name": "now_opi_2win_025_200_overlap05_exp_20261006_135215",
+    "test_data": {
+        "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\experiments\\now_opi_2win_025_200_overlap05_exp_20261006_135215\\v1_split.npz",
+        "windows": 143,
+        "shape": [
+            143,
+            200,
+            56
+        ],
+        "evaluation_unit": "window"
+    },
+    "classification_threshold": 0.5,
+    "metrics": {
+        "accuracy": 0.7342657342657343,
+        "non_fall_precision": 0.918918918918919,
+        "non_fall_recall": 0.68,
+        "non_fall_f1": 0.7816091954022989,
+        "fall_precision": 0.5362318840579711,
+        "fall_recall": 0.8604651162790697,
+        "fall_f1": 0.6607142857142857
+    },
+    "confusion_matrix": {
+        "true_negative": 68,
+        "false_positive": 32,
+        "false_negative": 6,
+        "true_positive": 37
+    }
+}

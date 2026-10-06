@@ -74,13 +74,29 @@ def load_v1_data(data_path: Path):
     if (
         len(X) != len(activity_labels)
         or len(X) != len(trial_ids)
+        or len(X) != len(y_binary)
     ):
         raise ValueError(
-            "X, y, and trial_id must have the same number of windows."
+            "X, y, y_binary, and trial_id must have the same number of windows."
         )
 
-    if not np.isin(y_binary, [0, 1]).all():
-        raise ValueError("Binary labels must contain only 0 and 1.")
+    if not np.isin(y_binary, [-1, 0, 1]).all():
+        raise ValueError("Manual binary labels may contain only -1, 0, and 1.")
+
+    ambiguous_count = int(np.sum(y_binary == -1))
+    if ambiguous_count:
+        keep = y_binary != -1
+        X = X[keep]
+        activity_labels = activity_labels[keep]
+        trial_ids = trial_ids[keep]
+        y_binary = y_binary[keep]
+        print(
+            f"[INFO] Excluded {ambiguous_count} ambiguous boundary windows "
+            "(y_binary=-1)"
+        )
+
+    if not len(X):
+        raise ValueError("No labeled windows remain after excluding ambiguous data.")
 
     print(f"[INFO] Loaded {len(X)} windows")
     print(f"[INFO] Window shape: {X.shape}")
