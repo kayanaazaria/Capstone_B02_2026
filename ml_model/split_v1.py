@@ -43,6 +43,13 @@ def load_v1_data(data_path: Path):
     activity_labels = data["y"]
     trial_ids = data["trial_id"]
 
+    if "y_binary" in data.files:
+        y_binary = data["y_binary"].astype(np.int64)
+        label_source = "manual per-window y_binary"
+    else:
+        y_binary = to_binary(activity_labels)
+        label_source = "activity folder fallback"
+
     if X.ndim != 3:
         raise ValueError(
             f"Expected 3D input (N, T, C), got {X.shape}"
@@ -72,11 +79,13 @@ def load_v1_data(data_path: Path):
             "X, y, and trial_id must have the same number of windows."
         )
 
-    y_binary = to_binary(activity_labels)
+    if not np.isin(y_binary, [0, 1]).all():
+        raise ValueError("Binary labels must contain only 0 and 1.")
 
     print(f"[INFO] Loaded {len(X)} windows")
     print(f"[INFO] Window shape: {X.shape}")
     print(f"[INFO] Unique trials: {len(np.unique(trial_ids))}")
+    print(f"[INFO] Label source: {label_source}")
 
     print("\n--- V1 PREPROCESSING OUTPUT CHECK ---")
     print(f"X shape              : {X.shape}")
@@ -102,12 +111,14 @@ def prepare_and_split_data(
         data_path
     )
 
-    # Each trial is homogeneous: all windows from 1 trial share 1 label
+    # Keep every window from one trial in the same split. A manually labeled
+    # fall trial can contain both fall and non-fall windows, so stratify the
+    # trial as fall when any of its retained windows is positive.
     unique_trials = np.unique(trial_ids)
 
     trial_labels = np.array(
         [
-            y_binary[trial_ids == trial][0]
+            y_binary[trial_ids == trial].max()
             for trial in unique_trials
         ]
     )
