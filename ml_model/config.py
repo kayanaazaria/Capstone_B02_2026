@@ -15,8 +15,8 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "v1"
-    / "shared_filtered"
+    / "now_opi_2win_025_200"
+    / "manual_labels"
     / "filtered_windows.npz"
 )
 
@@ -102,9 +102,9 @@ PREPROCESSING_CONFIG = {
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,
     "butterworth_cutoff_hz": 20.0,
-    "window_sec": 1.5,
+    "window_sec": 2.0,
     "stride_sec": 0.25,
-    "target_samples": 150,
+    "target_samples": 200,
     "quality_gate": {
         "max_duration_sec": 6.0,
         "min_real_samples_per_sec": 30,
@@ -189,11 +189,11 @@ def create_base_config(experiment_dir):
 
         "data": {
             "source": str(DATA_PATH),
-            "input_shape": [150, 56],
-            "num_channels": 56,
-            "num_timesteps": 150,
+            "input_shape": [200, MODEL_CONFIG["in_channels"]],
+            "num_channels": MODEL_CONFIG["in_channels"],
+            "num_timesteps": 200,
             "binary_classification": True,
-            "label_rule": "fall_* -> 1, everything else -> 0",
+            "label_rule": "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> 0; partial -> excluded",
         },
 
         "preprocessing": deepcopy(PREPROCESSING_CONFIG),

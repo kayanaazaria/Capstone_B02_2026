@@ -10,6 +10,7 @@ from config import (
     RANDOM_SEED,
     SPLIT_CONFIG,
     MODEL_CONFIG,
+    PREPROCESSING_CONFIG,
 )
 
 
@@ -42,14 +43,16 @@ def load_v1_data(data_path: Path):
     activity_labels = data["y"]
     trial_ids = data["trial_id"]
 
+    target_samples = PREPROCESSING_CONFIG["target_samples"]
+
     if X.ndim != 3:
         raise ValueError(
-            f"Expected 3D input (N, 150, 56), got {X.shape}"
+            f"Expected 3D input (N, {target_samples}, 56), got {X.shape}"
         )
 
-    if X.shape[1] != 150:
+    if X.shape[1] != target_samples:
         raise ValueError(
-            f"Expected 150 timesteps, got {X.shape[1]}"
+            f"Expected {target_samples} timesteps, got {X.shape[1]}"
         )
 
     if X.shape[2] != 56:

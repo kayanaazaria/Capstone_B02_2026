@@ -74,30 +74,23 @@ def train_model(experiment_dir=None):
     X_train = data["X_train"]
     y_train = data["y_train"]
 
-    # 5.5 Apply Data Augmentation
+    # 5.5 Create PyTorch Datasets
     try:
-        from augment_utils import augment_train_data
-        X_train, y_train = augment_train_data(X_train, y_train, target_ratio=1.0)
+        from augment import AugmentedCSIDataset
+        train_dataset = AugmentedCSIDataset(X_train, y_train, augment=True)
+        print("[INFO] Using AugmentedCSIDataset for training.")
     except ImportError:
-        print("[WARN] augment_utils.py not found. Training without augmentation.")
+        print("[WARN] augment.py not found. Training without augmentation.")
+        train_dataset = TensorDataset(
+            torch.tensor(X_train, dtype=torch.float32),
+            torch.tensor(y_train, dtype=torch.float32),
+        )
 
     X_val = data["X_val"]
     y_val = data["y_val"]
-
+    
     print(f"[INFO] Training data shape: {X_train.shape}")
     print(f"[INFO] Validation data shape: {X_val.shape}")
-
-    # 6. Convert to PyTorch Tensor
-    train_dataset = TensorDataset(
-        torch.tensor(
-            X_train,
-            dtype=torch.float32,
-        ),
-        torch.tensor(
-            y_train,
-            dtype=torch.float32,
-        ),
-    )
 
     val_dataset = TensorDataset(
         torch.tensor(
