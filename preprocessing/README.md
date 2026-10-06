@@ -226,6 +226,30 @@ Logistic regression tests whether the reduced representation is **linearly** sep
 
 ---
 
+## Part 6 — Similarity-based labeling
+
+Plain v1 labels all 11 windows of a 4 s fall recording as fall, although the fall itself lasts about 1 s and the rest is pre-fall standing or post-fall lying. The optional similarity stage (`similarity/`) compares parts of each recording with cosine similarity on the per-subcarrier temporal std of the filtered CSI, localizes the fall segment, and keeps only the windows that cover it. Static and ADL recordings keep all their windows. The default `--labeling all_windows` is unchanged v1.
+
+```bash
+# 1. Calibrate the thresholds on the dataset (writes similarity_results/calibration/thresholds.json)
+python preprocessing/similarity/calibrate_threshold.py --data ./datasets --out ./preprocessing/similarity_results/calibration
+
+# 2. Run the pipeline with similarity labeling (reports go to similarity_results/localization, relabel, review)
+python preprocessing/pipeline/preprocess_pipeline_v1.py --data ./datasets --out ./preprocessing/processed/v1_sim --k 12 --labeling similarity
+```
+
+- `processed/v1_sim/shared_filtered/filtered_windows.npz` has the usual `X`, `y`, `trial_id` plus `trial_class`, `window_role`, `window_start_sec` and `source_file`. The window counts before and after relabeling are in `similarity_results/relabel/window_counts_before_after.csv`, and trials to look at by hand are in `similarity_results/review/manual_review.csv`.
+- To train on it, set `PREPROCESSING_VERSION = "v1_sim"` in `ml_model/config.py` (default `"v1"`). `split_v1.py`, `quick_check.py` and `run_comparison.py` stratify trials on `trial_class` when it is present.
+- `--sim-v1-equivalent` runs the similarity stage but keeps every window with its folder label. Its arrays must equal plain v1, so it is a sanity check and an ablation baseline. Give it its own output and report folders, otherwise it overwrites the `similarity_results/{localization,relabel,review}` reports of the real run:
+
+  ```bash
+  python preprocessing/pipeline/preprocess_pipeline_v1.py --data ./datasets --out <tmp> --k 12 --labeling similarity --sim-v1-equivalent --sim-report-dir <tmp_reports>
+  ```
+- Re-run the calibration whenever data is added or processing parameters change: the pipeline stops on a stale config hash and warns when the dataset fingerprint differs.
+- Method, threshold choice (including the check of the 0.7 starting value) and results: `similarity_results/SIMILARITY_REPORT.md`. Design: `similarity_results/SIMILARITY_DESIGN.md`.
+
+---
+
 ## Open items / not yet done
 
 - **Hampel filter** — deferred to v1.1, to be quick-checked against this baseline

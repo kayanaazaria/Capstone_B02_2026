@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {"id": 1, "severity": "NIT", "title": "thr dict contract undefined", "location": "sections 7, 8, 11", "fix": "List the thr keys: T_coarse, threshold_method, T_fine, static_energy_flag_dex, config_hash, data_fingerprint, exclude_classes; used by load_thresholds, calibrate and tests."},
+    {"id": 2, "severity": "NIT", "title": "validate_config needs WINDOW_SEC but config.py must not import v1", "location": "sections 8, 9", "fix": "Change the signature to validate_config(cfg, v1_constants) and check max_fall_duration_sec <= v1_constants['WINDOW_SEC']."},
+    {"id": 3, "severity": "NIT", "title": "unittest discover fails without tests/__init__.py; v1 import path for test_pipeline_compat unstated", "location": "sections 8, 11", "fix": "Add an empty preprocessing/similarity/tests/__init__.py. test_pipeline_compat inserts preprocessing/pipeline into sys.path before importing v1."},
+    {"id": 4, "severity": "NIT", "title": "Short-segment expansion ambiguous", "location": "section 5 step 6", "fix": "onset' = max(0, min(onset, t_peak - d/2)); offset' = min(T/fs, max(offset, t_peak + d/2))."},
+    {"id": 5, "severity": "NIT", "title": "Offset hold rule at end of curve unspecified", "location": "section 5 step 5", "fix": "A below-level run that reaches the last center counts as held: offset = t_{j-1}. Add a test fixture."},
+    {"id": 6, "severity": "NIT", "title": "Calibrate cannot exclude fall_* although pipeline --exclude-classes can, causing a permanent fingerprint WARN", "location": "sections 6, 9", "fix": "Either allow fall_* in calibrate --exclude-classes (static still refused, >= 3 fall trials required) or document that the WARN is expected in that case."}
+  ],
+  "reviewDoc": "d:\\CAPSTONE\\github\\Capstone_B02_2026/preprocessing/similarity_results/design-review.md"
+}

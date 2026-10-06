@@ -41,14 +41,16 @@ REGISTRY = {
 }
 
 
-def trial_level_kfold(trial_ids, y, n_folds=5, seed=42):
+def trial_level_kfold(trial_ids, y, n_folds=5, seed=42, strat=None):
     """Yields (train_mask, test_mask) for n_folds trial-level folds, stratified
     by class so every fold gets a proportional share of each class's trials.
     Same split reused across every method (see main loop) -- paired comparison,
-    not independently-noisy single splits per method."""
+    not independently-noisy single splits per method. strat (optional, per
+    window): stratify trials on strat[trial_ids == tid][0] instead of y."""
     rng = np.random.RandomState(seed)
     unique_trials = np.unique(trial_ids)
-    trial_labels = {tid: y[trial_ids == tid][0] for tid in unique_trials}
+    lab = y if strat is None else strat
+    trial_labels = {tid: lab[trial_ids == tid][0] for tid in unique_trials}
     by_class = {}
     for tid, lbl in trial_labels.items():
         by_class.setdefault(lbl, []).append(tid)
@@ -68,12 +70,14 @@ def trial_level_kfold(trial_ids, y, n_folds=5, seed=42):
         yield train_mask, test_mask
 
 
-def trial_level_split(trial_ids, y, test_size=0.3, seed=42):
+def trial_level_split(trial_ids, y, test_size=0.3, seed=42, strat=None):
     """Same logic as quick_check.py -- kept identical on purpose so results
-    are directly comparable to your main pipeline's quick-check numbers."""
+    are directly comparable to your main pipeline's quick-check numbers.
+    strat: optional per-window stratification array (see trial_level_kfold)."""
     rng = np.random.RandomState(seed)
     unique_trials = np.unique(trial_ids)
-    trial_labels = {tid: y[trial_ids == tid][0] for tid in unique_trials}
+    lab = y if strat is None else strat
+    trial_labels = {tid: lab[trial_ids == tid][0] for tid in unique_trials}
     by_class = {}
     for tid, lbl in trial_labels.items():
         by_class.setdefault(lbl, []).append(tid)
@@ -147,7 +151,10 @@ def main():
               f"{len(set(y))} classes -- folds will be very thin. This is fine "
               f"for a pilot mechanism check, NOT for a real winner decision.\n")
 
-    fold_masks = list(trial_level_kfold(trial_ids, y, n_folds=args.n_folds))
+    # Similarity-relabeled data: stratify folds on the recording's folder class
+    strat = to_binary(npz["trial_class"]) if "trial_class" in npz.files else None
+
+    fold_masks = list(trial_level_kfold(trial_ids, y, n_folds=args.n_folds, strat=strat))
 
     per_method_folds = {name: [] for name in REGISTRY}
     for fold_i, (train_mask, test_mask) in enumerate(fold_masks):

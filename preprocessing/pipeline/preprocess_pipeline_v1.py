@@ -21,6 +21,12 @@ NOTE:
 Usage:
     python preprocess_pipeline_v1.py --data ./dataset --out ./processed/v1
 
+    Optional similarity-based labeling (see preprocessing/similarity/ and
+    similarity_results/SIMILARITY_DESIGN.md); the default
+    --labeling all_windows is the plain v1 behavior described above:
+    python preprocess_pipeline_v1.py --data ./dataset \
+        --out ./processed/v1_sim --labeling similarity
+
 Expected input layout:
     dataset/
       walk/csi_walk_001_143201.csv
@@ -30,6 +36,8 @@ Expected input layout:
 
 import argparse
 import json
+import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -293,6 +301,42 @@ def butterworth_lpf(
 
 
 # ── Step 6: windowing ───────────────────────────────────────
+def window_start_indices(
+    n_samples: int,
+    fs: float,
+    window_sec=WINDOW_SEC,
+    stride_sec=STRIDE_SEC
+):
+    """
+    Start sample index of every sliding window on the uniform grid.
+
+    Single implementation of the v1 window grid (shared with the
+    similarity relabeler). Returns (starts ndarray[int64], win_len);
+    starts is empty when win_len < 2 or n_samples < win_len.
+    """
+    win_len = int(
+        window_sec * fs
+    )
+
+    stride_len = int(
+        stride_sec * fs
+    )
+
+    if win_len < 2 or n_samples < win_len:
+        return np.zeros(0, dtype=np.int64), win_len
+
+    starts = np.array(
+        range(
+            0,
+            n_samples - win_len + 1,
+            stride_len
+        ),
+        dtype=np.int64
+    )
+
+    return starts, win_len
+
+
 def make_windows(
     signal: np.ndarray,
     fs: float,
@@ -307,24 +351,19 @@ def make_windows(
 
     Each window is resampled to exactly [target_samples, 56].
     """
-    win_len = int(
-        window_sec * fs
-    )
-
-    stride_len = int(
-        stride_sec * fs
+    starts, win_len = window_start_indices(
+        len(signal),
+        fs,
+        window_sec=window_sec,
+        stride_sec=stride_sec
     )
 
     windows = []
 
-    if win_len < 2 or len(signal) < win_len:
+    if len(starts) == 0:
         return windows, 0, 0
 
-    for start in range(
-        0,
-        len(signal) - win_len + 1,
-        stride_len
-    ):
+    for start in starts:
         chunk = signal[
             start:start + win_len
         ]
@@ -370,8 +409,38 @@ def make_windows(
 def process_trial(
     path: Path,
     activity: str,
-    verbose=False
+    verbose=False,
+    return_meta=False
 ):
+    """
+    Run one trial through the v1 cleaning chain and window it.
+
+    Default: returns the list of [150, 56] windows (as always).
+    return_meta=True: returns (windows, meta) where meta holds
+    status (TOO_FEW_ROWS / INTERP_FAILED / REJECTED_DURATION /
+    REJECTED_SAMPLE_RATE / NO_WINDOWS / ERROR / OK), fs, interp
+    (amplitude A after interpolation, before DC removal), filtered
+    (the array passed to make_windows), window_starts, win_len, diag,
+    and error_stage on ERROR.
+    """
+    meta = {
+        "status": None,
+        "fs": None,
+        "interp": None,
+        "filtered": None,
+        "window_starts": np.zeros(0, dtype=np.int64),
+        "win_len": 0,
+        "diag": {},
+    }
+
+    def _done(windows, status):
+        meta["status"] = status
+
+        if return_meta:
+            return windows, meta
+
+        return windows
+
     stage = "load"
 
     try:
@@ -382,7 +451,7 @@ def process_trial(
                 f"    [WARN] {path.name}: "
                 f"too few valid rows ({len(df)}), skipping"
             )
-            return []
+            return _done([], "TOO_FEW_ROWS")
 
         if verbose:
             print(
@@ -401,7 +470,12 @@ def process_trial(
                 f"    [WARN] {path.name}: "
                 f"interpolation failed, skipping"
             )
-            return []
+            return _done([], "INTERP_FAILED")
+
+        # Amplitude A (before DC removal reassigns `signal`)
+        meta["interp"] = signal.copy()
+        meta["fs"] = fs
+        meta["diag"] = diag
 
         stage = "quality gate"
 
@@ -432,7 +506,7 @@ def process_trial(
                 f"(seen in real logs following high "
                 f"packet-loss periods). Skipping."
             )
-            return []
+            return _done([], "REJECTED_DURATION")
 
         if real_rate < 30:
             print(
@@ -444,7 +518,7 @@ def process_trial(
                 f"would be fabricated by interpolation "
                 f"rather than measured. Skipping."
             )
-            return []
+            return _done([], "REJECTED_SAMPLE_RATE")
 
         stage = "DC removal"
 
@@ -503,9 +577,18 @@ def process_trial(
         # Every valid sliding window from the filtered trial is kept.
         stage = "windowing"
 
+        meta["filtered"] = signal
+
         windows, kept, dropped = make_windows(
             signal,
             fs
+        )
+
+        meta["window_starts"], meta["win_len"] = (
+            window_start_indices(
+                len(signal),
+                fs
+            )
         )
 
         if not windows:
@@ -531,14 +614,526 @@ def process_trial(
                 f"(no active-phase filtering)"
             )
 
-        return windows
+        return _done(
+            windows,
+            "OK" if windows else "NO_WINDOWS"
+        )
 
     except Exception as e:
         print(
             f"    [ERROR] {path.name} "
             f"failed at stage '{stage}': {e}"
         )
-        return []
+        meta["error_stage"] = stage
+        return _done([], "ERROR")
+
+
+# ── Similarity-based labeling (--labeling similarity) ──────
+# Only used when --labeling similarity is given. The similarity package is
+# imported lazily so the default all_windows path is untouched.
+SIM_REVIEW_OK_STATUSES = ("OK", "STATIC_OK", "ADL_REPORT_ONLY")
+
+LOC_COLUMNS = [
+    "trial_id", "file", "activity", "fs", "duration",
+    "s_half", "s_overlap_min", "s_thirds_min", "s_coarse", "T_coarse",
+    "coarse_changed", "energy_log_ratio", "r_peak", "t_peak", "onset",
+    "offset", "onset_sim", "s_ref_min", "T_fine", "sim_confirmed",
+    "status", "flags", "n_windows", "n_fall", "n_prefall", "n_postfall",
+    "n_ambiguous", "n_full", "n_kept", "excluded",
+]
+CURVE_COLUMNS = [
+    "trial_id", "file", "activity", "t_sec", "r_E_dex", "s_ref", "s_adj",
+]
+WINDOW_COLUMNS = [
+    "trial_id", "file", "activity", "window_idx", "start_sec", "end_sec",
+    "coverage", "contains_peak", "role", "final_label", "kept",
+]
+WINDOW_COUNT_COLUMNS = [
+    "class", "n_trials", "n_trials_gated", "n_trials_kept",
+    "n_trials_excluded", "windows_before", "windows_after", "n_fall",
+    "n_prefall", "n_postfall", "n_ambiguous", "n_full", "n_dropped",
+]
+REVIEW_COLUMNS = [
+    "trial_id", "file", "activity", "status", "flags", "reason",
+    "excluded", "plot_path",
+]
+ROLE_NAMES = ("fall", "prefall", "postfall", "ambiguous", "full")
+
+
+def _v1_constants():
+    """v1 processing constants passed to the similarity config hash."""
+    return {
+        "DC_EMA_TAU_SEC": DC_EMA_TAU_SEC,
+        "BUTTER_ORDER": BUTTER_ORDER,
+        "BUTTER_CUTOFF": BUTTER_CUTOFF,
+        "WINDOW_SEC": WINDOW_SEC,
+        "STRIDE_SEC": STRIDE_SEC,
+    }
+
+
+def _similarity_setup(args):
+    """Validate the similarity config and load the thresholds before any
+    processing. Fatal problems print [ERROR] and exit(1); nothing is
+    written."""
+    preprocessing_dir = Path(__file__).resolve().parents[1]
+
+    if str(preprocessing_dir) not in sys.path:
+        sys.path.insert(0, str(preprocessing_dir))
+
+    from similarity.config import (
+        SIMILARITY_CONFIG,
+        THRESHOLDS_PATH,
+        V1_EQUIVALENT,
+        validate_config,
+    )
+    from similarity.relabel import load_thresholds
+
+    cfg = dict(SIMILARITY_CONFIG)
+
+    if args.sim_v1_equivalent:
+        cfg.update(V1_EQUIVALENT)
+
+    v1c = _v1_constants()
+
+    report_dir = Path(args.sim_report_dir)
+
+    # Default: the calibration output of calibrate_threshold.py
+    # (= <default sim-report-dir>/calibration/thresholds.json), also when
+    # the reports go to another --sim-report-dir.
+    thr_path = (
+        Path(args.thresholds)
+        if args.thresholds
+        else THRESHOLDS_PATH
+    )
+
+    try:
+        validate_config(cfg, v1c)
+    except ValueError as e:
+        print(f"[ERROR] invalid SIMILARITY_CONFIG: {e}")
+        sys.exit(1)
+
+    try:
+        thr = load_thresholds(thr_path, cfg, v1c)
+    except (FileNotFoundError, ValueError) as e:
+        print(f"[ERROR] {e}")
+        sys.exit(1)
+
+    with open(thr_path, "r", encoding="utf-8") as f:
+        recommended_method = json.load(f)["recommended"]["method"]
+
+    resolved_method = (
+        recommended_method
+        if cfg["threshold_method"] == "auto"
+        else cfg["threshold_method"]
+    )
+
+    report_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    print(
+        f"[INFO] similarity labeling: "
+        f"threshold_method={cfg['threshold_method']} "
+        f"({resolved_method}), "
+        f"T_coarse={thr['T_coarse']:.5f}, "
+        f"T_fine={thr['T_fine']:.5f}, "
+        f"static_energy_flag_dex="
+        f"{thr['static_energy_flag_dex']:.5f}, "
+        f"v1_equivalent={bool(args.sim_v1_equivalent)}"
+    )
+    print(f"[INFO] thresholds: {thr_path}")
+    print(f"[INFO] similarity reports: {report_dir}")
+
+    return {
+        "cfg": cfg,
+        "thr": thr,
+        "thr_path": thr_path,
+        "resolved_method": resolved_method,
+        "report_dir": report_dir,
+        "v1_equivalent": bool(args.sim_v1_equivalent),
+    }
+
+
+def _role_counts(window_rows, kept_only=False):
+    counts = Counter(
+        r["role"]
+        for r in window_rows
+        if r["kept"] or not kept_only
+    )
+    return {role: int(counts.get(role, 0)) for role in ROLE_NAMES}
+
+
+def _window_count_rows(records, per_class_counts):
+    """Rows of relabel/window_counts_before_after.csv: one per processed
+    class plus ALL_FALL, ALL_NONFALL and TOTAL. Role counts are over all v1
+    windows (kept and dropped); windows_before is the v1 count per folder."""
+
+    def _row(name, recs, before):
+        window_rows = [w for r in recs for w in r["res"].window_rows]
+        roles = _role_counts(window_rows)
+        after = sum(len(r["res"].labels) for r in recs)
+        return {
+            "class": name,
+            "n_trials": len(recs),
+            "n_trials_gated": sum(1 for r in recs if r["gated"]),
+            "n_trials_kept": sum(1 for r in recs if r["res"].labels),
+            "n_trials_excluded": sum(1 for r in recs if r["res"].excluded),
+            "windows_before": int(before),
+            "windows_after": int(after),
+            **{f"n_{role}": roles[role] for role in ROLE_NAMES},
+            "n_dropped": int(before - after),
+        }
+
+    rows = []
+
+    for cls, before in per_class_counts.items():
+        recs = [r for r in records if r["activity"] == cls]
+        rows.append(_row(cls, recs, before))
+
+    for name, pick in (
+        ("ALL_FALL", lambda c: c.startswith("fall_")),
+        ("ALL_NONFALL", lambda c: not c.startswith("fall_")),
+        ("TOTAL", lambda c: True),
+    ):
+        classes = [c for c in per_class_counts if pick(c)]
+        recs = [r for r in records if r["activity"] in classes]
+        before = sum(per_class_counts[c] for c in classes)
+        rows.append(_row(name, recs, before))
+
+    return rows
+
+
+def _similarity_by_class(records, classes):
+    """Per-class descriptive similarity statistics (the ADL report-only
+    block of relabel_summary.json), over gated trials."""
+
+    def _med(values):
+        a = np.asarray(values, dtype=np.float64)
+        a = a[np.isfinite(a)]
+        return float(np.median(a)) if len(a) else None
+
+    def _min(values):
+        a = np.asarray(values, dtype=np.float64)
+        a = a[np.isfinite(a)]
+        return float(np.min(a)) if len(a) else None
+
+    out = {}
+
+    for cls in classes:
+        rows = [
+            r["res"].report_row
+            for r in records
+            if r["activity"] == cls and r["gated"]
+        ]
+        computed = [
+            row for row in rows
+            if row["coarse_changed"] is not None
+        ]
+        n = len(computed)
+        out[cls] = {
+            "n_trials": len(rows),
+            "n_trials_similarity": n,
+            "median_s_coarse": _med([row["s_coarse"] for row in computed]),
+            "min_s_coarse": _min([row["s_coarse"] for row in computed]),
+            "share_coarse_changed": (
+                sum(1 for row in computed if row["coarse_changed"]) / n
+                if n else None
+            ),
+            "share_segment_found": (
+                sum(1 for row in computed if np.isfinite(row["onset"])) / n
+                if n else None
+            ),
+            "median_r_peak": _med([row["r_peak"] for row in computed]),
+            "median_onset": _med([row["onset"] for row in computed]),
+            "median_offset": _med([row["offset"] for row in computed]),
+        }
+
+    return out
+
+
+def _plot_wanted(rec, policy, in_review):
+    if policy == "none" or not rec["res"].curve_rows:
+        return False
+    if policy == "all":
+        return True
+    # "falls_and_flagged"
+    return rec["activity"].startswith("fall_") or in_review
+
+
+def _similarity_reports(sim, records, per_class_counts):
+    """After the trial loop: fingerprint + exclusion checks, then every
+    localization/, relabel/ and review/ report. Runs BEFORE the npz is
+    saved; writer exceptions propagate (fatal)."""
+    from similarity import reporting
+    from similarity.config import data_fingerprint
+    from similarity.relabel import REASONS
+
+    cfg, thr = sim["cfg"], sim["thr"]
+    report_dir = sim["report_dir"]
+    classes = list(per_class_counts)
+
+    # ── Data fingerprint ─────────────────────────────────────
+    excl = set(thr["exclude_classes"])
+    gated_keys = [
+        f"{r['activity']}/{r['file']}"
+        for r in records
+        if r["gated"] and r["activity"] not in excl
+    ]
+    fp_recomputed = data_fingerprint(gated_keys, thr["exclude_classes"])
+    fp_stored = thr["data_fingerprint"]
+    fp_match = None if fp_stored is None else (fp_stored == fp_recomputed)
+
+    if fp_match is False:
+        print(
+            f"[WARN] calibration data differs from current dataset "
+            f"(fingerprint {fp_stored}!={fp_recomputed}) -- "
+            f"consider re-running calibrate_threshold.py"
+        )
+
+    # ── Fall exclusion share ─────────────────────────────────
+    gated_falls = [
+        r for r in records
+        if r["gated"] and r["activity"].startswith("fall_")
+    ]
+    n_fall_excl = sum(1 for r in gated_falls if r["res"].excluded)
+    excluded_frac = (
+        n_fall_excl / len(gated_falls) if gated_falls else 0.0
+    )
+
+    if excluded_frac > cfg["max_fall_exclusion_frac"]:
+        print(
+            f"[WARN] {n_fall_excl}/{len(gated_falls)} fall trials were "
+            f"excluded (> max_fall_exclusion_frac) -- inspect "
+            f"review/manual_review.csv / localization plots before training"
+        )
+
+    # ── Review set + plots ───────────────────────────────────
+    review = []
+    plot_paths = {}
+
+    for r in records:
+        res = r["res"]
+        is_fall_or_static = (
+            r["activity"].startswith("fall_")
+            or r["activity"] == "static"
+        )
+        in_review = (
+            res.status not in SIM_REVIEW_OK_STATUSES
+            or (is_fall_or_static and bool(res.flags))
+        )
+
+        if _plot_wanted(r, cfg["plot_localization"], in_review):
+            rel = (
+                Path("localization") / "plots"
+                / r["activity"] / f"{Path(r['file']).stem}.png"
+            )
+            row = res.report_row
+            curves = {
+                "t": [c["t_sec"] for c in res.curve_rows],
+                "r_E": [c["r_E_dex"] for c in res.curve_rows],
+                "s_ref": [c["s_ref"] for c in res.curve_rows],
+                "s_adj": [c["s_adj"] for c in res.curve_rows],
+            }
+            loc = {
+                "onset": row["onset"],
+                "peak": row["t_peak"],
+                "offset": row["offset"],
+            }
+            title = (
+                f"{r['file']} | {res.status}"
+                + (f" [{';'.join(res.flags)}]" if res.flags else "")
+                + f" | s_coarse={row['s_coarse']:.3f} "
+                f"(T={row['T_coarse']:.3f}) | "
+                f"kept {row['n_kept']}/{row['n_windows']}"
+            )
+            if reporting.plot_localization(
+                report_dir / rel, curves, loc, res.window_rows, title,
+                T_fine=thr["T_fine"], energy_floor=cfg["energy_floor_dex"],
+            ):
+                plot_paths[r["file"]] = rel.as_posix()
+
+        if in_review:
+            review.append({
+                "trial_id": res.report_row["trial_id"],
+                "file": r["file"],
+                "activity": r["activity"],
+                "status": res.status,
+                "flags": ";".join(res.flags),
+                "reason": REASONS.get(res.status, ""),
+                "excluded": res.excluded,
+                "plot_path": None,     # filled below
+            })
+
+    for row in review:
+        row["plot_path"] = plot_paths.get(row["file"], "")
+
+    # ── Per-trial / per-window / curve CSVs ─────────────────
+    loc_dir = report_dir / "localization"
+    relabel_dir = report_dir / "relabel"
+
+    reporting.write_csv(
+        [r["res"].report_row for r in records],
+        loc_dir / "localization_per_trial.csv",
+        columns=LOC_COLUMNS,
+    )
+    reporting.write_csv(
+        [c for r in records for c in r["res"].curve_rows],
+        loc_dir / "curves.csv",
+        columns=CURVE_COLUMNS,
+    )
+    reporting.write_csv(
+        [w for r in records for w in r["res"].window_rows],
+        relabel_dir / "window_labels.csv",
+        columns=WINDOW_COLUMNS,
+    )
+
+    count_rows = _window_count_rows(records, per_class_counts)
+    reporting.write_csv(
+        count_rows,
+        relabel_dir / "window_counts_before_after.csv",
+        columns=WINDOW_COUNT_COLUMNS,
+    )
+    reporting.write_csv(
+        review,
+        report_dir / "review" / "manual_review.csv",
+        columns=REVIEW_COLUMNS,
+    )
+
+    # ── relabel_summary.json ─────────────────────────────────
+    status_counts = {}
+    for cls in classes:
+        status_counts[cls] = dict(Counter(
+            r["res"].status for r in records if r["activity"] == cls
+        ))
+    status_counts_total = dict(Counter(r["res"].status for r in records))
+
+    final_labels = [lab for r in records for lab in r["res"].labels]
+    n_fall_after = sum(1 for lab in final_labels if lab.startswith("fall_"))
+    n_fall_before = sum(
+        n for c, n in per_class_counts.items() if c.startswith("fall_")
+    )
+    total_before = sum(per_class_counts.values())
+
+    def _trial_entry(r):
+        return {
+            "trial_id": r["res"].report_row["trial_id"],
+            "file": r["file"],
+            "activity": r["activity"],
+            "status": r["res"].status,
+            "flags": ";".join(r["res"].flags),
+        }
+
+    summary = {
+        "labeling": "similarity",
+        "similarity_version": cfg["version"],
+        "v1_equivalent": sim["v1_equivalent"],
+        "threshold_method": thr["threshold_method"],
+        "threshold_method_resolved": sim["resolved_method"],
+        "T_coarse": thr["T_coarse"],
+        "T_fine": thr["T_fine"],
+        "static_energy_flag_dex": thr["static_energy_flag_dex"],
+        "thresholds_path": str(sim["thr_path"]),
+        "config_hash": thr["config_hash"],
+        "data_fingerprint_stored": fp_stored,
+        "data_fingerprint_recomputed": fp_recomputed,
+        "fingerprint_match": fp_match,
+        "policies": {
+            k: cfg[k] for k in (
+                "prefall_policy", "postfall_policy", "ambiguous_policy",
+                "fall_review_policy", "partial_policy", "static_flag_policy",
+            )
+        },
+        "n_trials": len(records),
+        "n_trials_gated": sum(1 for r in records if r["gated"]),
+        "windows_before": int(total_before),
+        "windows_after": len(final_labels),
+        "binary_counts": {
+            "before": {
+                "fall": int(n_fall_before),
+                "nonfall": int(total_before - n_fall_before),
+            },
+            "after": {
+                "fall": int(n_fall_after),
+                "nonfall": int(len(final_labels) - n_fall_after),
+            },
+        },
+        "windows_by_class_before": dict(per_class_counts),
+        "windows_by_class_after": {
+            cls: sum(
+                len(r["res"].labels)
+                for r in records if r["activity"] == cls
+            )
+            for cls in classes
+        },
+        "windows_by_class_role_before": {
+            cls: _role_counts([
+                w for r in records if r["activity"] == cls
+                for w in r["res"].window_rows
+            ])
+            for cls in classes
+        },
+        "windows_by_class_role_after": {
+            cls: _role_counts([
+                w for r in records if r["activity"] == cls
+                for w in r["res"].window_rows
+            ], kept_only=True)
+            for cls in classes
+        },
+        "final_label_counts": dict(Counter(final_labels)),
+        "status_counts": status_counts,
+        "status_counts_total": status_counts_total,
+        "n_fall_trials_gated": len(gated_falls),
+        "n_fall_trials_excluded": n_fall_excl,
+        "excluded_frac": float(excluded_frac),
+        "excluded_trials": [
+            _trial_entry(r) for r in records if r["res"].excluded
+        ],
+        "flagged_trials": [
+            _trial_entry(r) for r in records
+            if r["gated"]
+            and (r["activity"].startswith("fall_")
+                 or r["activity"] == "static")
+            and (r["res"].status not in ("OK", "STATIC_OK")
+                 or r["res"].flags)
+        ],
+        "similarity_by_class": _similarity_by_class(records, classes),
+    }
+
+    reporting.write_json(summary, relabel_dir / "relabel_summary.json")
+
+    print(
+        f"[SAVED] similarity reports under {report_dir} "
+        f"(localization/, relabel/, review/; "
+        f"{len(plot_paths)} localization plot(s))"
+    )
+    print(
+        f"[INFO] windows before -> after similarity relabeling: "
+        f"{total_before} -> {len(final_labels)} "
+        f"(fall {n_fall_before} -> {n_fall_after}); "
+        f"fall trials excluded {n_fall_excl}/{len(gated_falls)} "
+        f"(excluded_frac={excluded_frac:.3f})"
+    )
+
+    return {
+        "fingerprint": {
+            "stored": fp_stored,
+            "recomputed": fp_recomputed,
+            "match": fp_match,
+        },
+        "counts": {
+            "n_trials": len(records),
+            "n_trials_gated": summary["n_trials_gated"],
+            "windows_before": int(total_before),
+            "windows_after": len(final_labels),
+            "fall_windows_before": int(n_fall_before),
+            "fall_windows_after": int(n_fall_after),
+            "n_fall_trials_gated": len(gated_falls),
+            "n_fall_trials_excluded": n_fall_excl,
+            "excluded_frac": float(excluded_frac),
+            "status_counts": status_counts_total,
+        },
+    }
 
 
 def main():
@@ -581,7 +1176,63 @@ def main():
         )
     )
 
+    ap.add_argument(
+        "--labeling",
+        choices=["all_windows", "similarity"],
+        default="all_windows",
+        help=(
+            "all_windows (default): every window gets the folder "
+            "label, as in plain v1. similarity: localize the fall "
+            "with cosine similarity and relabel/drop windows "
+            "(needs calibrate_threshold.py output)"
+        )
+    )
+
+    ap.add_argument(
+        "--sim-report-dir",
+        default=str(
+            Path(__file__).resolve().parents[1]
+            / "similarity_results"
+        ),
+        help=(
+            "similarity mode: folder for localization/, relabel/ "
+            "and review/ reports (default: "
+            "preprocessing/similarity_results)"
+        )
+    )
+
+    ap.add_argument(
+        "--thresholds",
+        default=None,
+        help=(
+            "similarity mode: thresholds.json from "
+            "calibrate_threshold.py (default: "
+            "preprocessing/similarity_results/calibration/"
+            "thresholds.json)"
+        )
+    )
+
+    ap.add_argument(
+        "--sim-v1-equivalent",
+        action="store_true",
+        help=(
+            "similarity mode: apply the V1_EQUIVALENT policy "
+            "overrides (keep every window with the folder label) "
+            "-- ablation that must reproduce plain v1 arrays"
+        )
+    )
+
     args = ap.parse_args()
+
+    sim = None
+
+    if args.labeling == "similarity":
+        sim = _similarity_setup(args)
+    elif args.sim_v1_equivalent:
+        print(
+            "[WARN] --sim-v1-equivalent is ignored "
+            "with --labeling all_windows"
+        )
 
     data_root = Path(
         args.data
@@ -600,6 +1251,13 @@ def main():
     all_labels = []
     all_trial_ids = []
     per_class_counts = {}
+
+    # Similarity mode only: aligned per-window metadata + per-trial results
+    all_trial_class = []
+    all_window_role = []
+    all_window_start_sec = []
+    all_source_file = []
+    sim_records = []
 
     trial_counter = 0
 
@@ -628,6 +1286,7 @@ def main():
         )
 
         n_windows = 0
+        n_kept = 0
 
         for csv_path in csvs:
             if args.verbose:
@@ -635,28 +1294,79 @@ def main():
                     f"    {csv_path.name}:"
                 )
 
-            windows = process_trial(
-                csv_path,
-                activity,
-                verbose=args.verbose
-            )
+            if sim is None:
+                windows = process_trial(
+                    csv_path,
+                    activity,
+                    verbose=args.verbose
+                )
 
-            n_windows += len(
-                windows
-            )
+                n_windows += len(
+                    windows
+                )
 
-            all_windows.extend(
-                windows
-            )
+                all_windows.extend(
+                    windows
+                )
 
-            all_labels.extend(
-                [activity] * len(windows)
-            )
+                all_labels.extend(
+                    [activity] * len(windows)
+                )
 
-            # Same trial -> same trial_id
-            all_trial_ids.extend(
-                [trial_counter] * len(windows)
-            )
+                # Same trial -> same trial_id
+                all_trial_ids.extend(
+                    [trial_counter] * len(windows)
+                )
+
+            else:
+                from similarity.relabel import relabel_trial
+
+                windows, meta = process_trial(
+                    csv_path,
+                    activity,
+                    verbose=args.verbose,
+                    return_meta=True
+                )
+
+                # v1 window count per folder (before relabeling)
+                n_windows += len(
+                    windows
+                )
+
+                res = relabel_trial(
+                    activity,
+                    meta,
+                    windows,
+                    sim["cfg"],
+                    sim["thr"],
+                    source_file=csv_path.name,
+                    trial_id=trial_counter
+                )
+
+                k = len(res.windows)
+                n_kept += k
+
+                all_windows.extend(res.windows)
+                all_labels.extend(res.labels)
+
+                # Same trial -> same trial_id (v1 counter)
+                all_trial_ids.extend(
+                    [trial_counter] * k
+                )
+
+                all_trial_class.extend([activity] * k)
+                all_window_role.extend(res.roles)
+                all_window_start_sec.extend(res.start_sec)
+                all_source_file.extend([csv_path.name] * k)
+
+                sim_records.append({
+                    "activity": activity,
+                    "file": csv_path.name,
+                    "gated": meta["status"] == "OK",
+                    "res": res,
+                })
+
+                del meta
 
             trial_counter += 1
 
@@ -664,8 +1374,24 @@ def main():
             activity
         ] = n_windows
 
-        print(
-            f"    -> {n_windows} windows"
+        if sim is None:
+            print(
+                f"    -> {n_windows} windows"
+            )
+        else:
+            print(
+                f"    -> {n_windows} windows "
+                f"({n_kept} kept after similarity relabeling)"
+            )
+
+    sim_info = None
+
+    if sim is not None:
+        # Reports are written BEFORE the npz (section 9).
+        sim_info = _similarity_reports(
+            sim,
+            sim_records,
+            per_class_counts
         )
 
     if not all_windows:
@@ -674,6 +1400,16 @@ def main():
             "check dataset path/contents"
         )
         return
+
+    if sim is not None and not any(
+        str(lab).startswith("fall_")
+        for lab in all_labels
+    ):
+        print(
+            "[ERROR] no fall windows after similarity relabeling "
+            "-- check thresholds/review list"
+        )
+        sys.exit(1)
 
     X = np.stack(
         all_windows
@@ -694,10 +1430,29 @@ def main():
         f"{X.shape[1:]}"
     )
 
-    print(
-        "Class balance:",
-        per_class_counts
-    )
+    if sim is None:
+        print(
+            "Class balance:",
+            per_class_counts
+        )
+    else:
+        # Final labels after relabeling (may include relabel names)
+        final_class_counts = {
+            str(k): int(v)
+            for k, v in zip(
+                *np.unique(y, return_counts=True)
+            )
+        }
+
+        print(
+            "Class balance:",
+            final_class_counts
+        )
+
+        print(
+            "Class balance by folder (before relabeling):",
+            per_class_counts
+        )
 
     # ── Shared checkpoint, BEFORE feature selection ─────────
     shared_dir = (
@@ -710,12 +1465,29 @@ def main():
         exist_ok=True
     )
 
-    np.savez(
-        shared_dir / "filtered_windows.npz",
-        X=X,
-        y=y,
-        trial_id=trial_ids
-    )
+    if sim is None:
+        np.savez(
+            shared_dir / "filtered_windows.npz",
+            X=X,
+            y=y,
+            trial_id=trial_ids
+        )
+    else:
+        # Same X/y/trial_id as v1 plus 4 aligned (N,) metadata arrays
+        # (plain unicode/float, load without pickling).
+        np.savez(
+            shared_dir / "filtered_windows.npz",
+            X=X,
+            y=y,
+            trial_id=trial_ids,
+            trial_class=np.array(all_trial_class),
+            window_role=np.array(all_window_role),
+            window_start_sec=np.array(
+                all_window_start_sec,
+                dtype=np.float64
+            ),
+            source_file=np.array(all_source_file)
+        )
 
     print(
         f"[SAVED] "
@@ -828,76 +1600,128 @@ def main():
         )
         git_dirty = None
 
+    manifest = {
+        "pipeline_version": "v1",
+
+        "active_phase_selection": False,
+
+        "window_selection": (
+            "all_sliding_windows"
+        ),
+
+        "git_commit": git_commit,
+
+        "git_dirty_at_run_time": git_dirty,
+
+        "n_windows": int(N),
+
+        "window_shape": [
+            TARGET_SAMPLES,
+            args.k
+        ],
+
+        "filtered_window_shape": [
+            TARGET_SAMPLES,
+            56
+        ],
+
+        "class_counts":
+            per_class_counts,
+
+        "butter_cutoff_hz":
+            BUTTER_CUTOFF,
+
+        "butter_order":
+            BUTTER_ORDER,
+
+        "dc_ema_tau_sec":
+            DC_EMA_TAU_SEC,
+
+        "expected_trial_sec":
+            EXPECTED_TRIAL_SEC,
+
+        "window_sec":
+            WINDOW_SEC,
+
+        "stride_sec":
+            STRIDE_SEC,
+
+        "pca_explained_variance":
+            float(explained[-1]),
+
+        "pca_scaler_fit_scope":
+            "FULL DATASET, no train/test split -- "
+            "correct for a final production artifact "
+            "once a version is locked, but NOT valid "
+            "for evaluation (leaks test-trial "
+            "statistics into the fit). For evaluation, "
+            "use quick_check.py against shared_filtered/, "
+            "which fits PCA/scaler fresh per fold.",
+
+        "temporal_context_note":
+            "No active-phase/event-based selection. "
+            "All valid sliding windows from the "
+            "filtered trial are retained so each "
+            "1.5s sequence preserves its temporal "
+            "context for downstream CNN + GRU evaluation.",
+    }
+
+    if sim is not None:
+        thr = sim["thr"]
+
+        manifest.update({
+            "pipeline_version": "v1_sim",
+
+            "active_phase_selection": True,
+
+            "window_selection": "similarity_localized",
+
+            "class_counts": final_class_counts,
+
+            "class_counts_by_folder": per_class_counts,
+
+            "labeling": "similarity",
+
+            "similarity_config": {
+                **sim["cfg"],
+                "v1_equivalent": sim["v1_equivalent"],
+            },
+
+            "thresholds": {
+                "path": str(sim["thr_path"]),
+                "threshold_method": thr["threshold_method"],
+                "threshold_method_resolved": sim["resolved_method"],
+                "T_coarse": thr["T_coarse"],
+                "T_fine": thr["T_fine"],
+                "static_energy_flag_dex":
+                    thr["static_energy_flag_dex"],
+                "exclude_classes": thr["exclude_classes"],
+            },
+
+            "config_hash": thr["config_hash"],
+
+            "data_fingerprint": sim_info["fingerprint"],
+
+            "counts": sim_info["counts"],
+
+            "similarity_reports": str(sim["report_dir"]),
+
+            "temporal_context_note":
+                "Similarity-based labeling: windows come from the "
+                "same v1 sliding-window grid; fall trials keep only "
+                "windows covering the localized fall segment "
+                "(other roles per the similarity_config policies), "
+                "static/ADL trials keep all windows. Per-window "
+                "role/start/source are in shared_filtered/"
+                "filtered_windows.npz; reports in similarity_reports.",
+        })
+
     with open(
         out_root / "manifest.json",
         "w"
     ) as f:
         json.dump(
-            {
-                "pipeline_version": "v1",
-
-                "active_phase_selection": False,
-
-                "window_selection": (
-                    "all_sliding_windows"
-                ),
-
-                "git_commit": git_commit,
-
-                "git_dirty_at_run_time": git_dirty,
-
-                "n_windows": int(N),
-
-                "window_shape": [
-                    TARGET_SAMPLES,
-                    args.k
-                ],
-
-                "filtered_window_shape": [
-                    TARGET_SAMPLES,
-                    56
-                ],
-
-                "class_counts":
-                    per_class_counts,
-
-                "butter_cutoff_hz":
-                    BUTTER_CUTOFF,
-
-                "butter_order":
-                    BUTTER_ORDER,
-
-                "dc_ema_tau_sec":
-                    DC_EMA_TAU_SEC,
-
-                "expected_trial_sec":
-                    EXPECTED_TRIAL_SEC,
-
-                "window_sec":
-                    WINDOW_SEC,
-
-                "stride_sec":
-                    STRIDE_SEC,
-
-                "pca_explained_variance":
-                    float(explained[-1]),
-
-                "pca_scaler_fit_scope":
-                    "FULL DATASET, no train/test split -- "
-                    "correct for a final production artifact "
-                    "once a version is locked, but NOT valid "
-                    "for evaluation (leaks test-trial "
-                    "statistics into the fit). For evaluation, "
-                    "use quick_check.py against shared_filtered/, "
-                    "which fits PCA/scaler fresh per fold.",
-
-                "temporal_context_note":
-                    "No active-phase/event-based selection. "
-                    "All valid sliding windows from the "
-                    "filtered trial are retained so each "
-                    "1.5s sequence preserves its temporal "
-                    "context for downstream CNN + GRU evaluation.",
-            },
+            manifest,
             f,
             indent=2
         )

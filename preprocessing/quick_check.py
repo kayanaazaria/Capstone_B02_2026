@@ -44,14 +44,17 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, recall_score, accuracy_score
 
 
-def trial_level_kfold(trial_ids, y, n_folds=5, seed=42):
+def trial_level_kfold(trial_ids, y, n_folds=5, seed=42, strat=None):
     """Yields (train_mask, test_mask) for n_folds trial-level folds, stratified
     by class. Same logic as run_comparison.py's version, kept identical on
     purpose so ablation-series results and feature-selection results are
-    directly comparable."""
+    directly comparable. strat (optional, per window): stratify trials on
+    strat[trial_ids == tid][0] instead of y (e.g. the folder class of
+    similarity-relabeled trials, which may mix labels)."""
     rng = np.random.RandomState(seed)
     unique_trials = np.unique(trial_ids)
-    trial_labels = {tid: y[trial_ids == tid][0] for tid in unique_trials}
+    lab = y if strat is None else strat
+    trial_labels = {tid: lab[trial_ids == tid][0] for tid in unique_trials}
     by_class = {}
     for tid, lbl in trial_labels.items():
         by_class.setdefault(lbl, []).append(tid)
@@ -145,8 +148,11 @@ def main():
     subclass_predicted_fall = {}  # {subclass: [n_predicted_fall, n_total]} accumulated across folds
     fall_subtype_predicted_fall = {}  # {fall_* subtype: [n_predicted_fall, n_total]}
 
+    # Similarity-relabeled data: stratify folds on the recording's folder class
+    strat = to_binary(npz["trial_class"]) if "trial_class" in npz.files else None
+
     for fold_i, (train_mask, test_mask) in enumerate(
-            trial_level_kfold(trial_ids, y_merged, n_folds=args.n_folds)):
+            trial_level_kfold(trial_ids, y_merged, n_folds=args.n_folds, strat=strat)):
         X_tr_raw, X_te_raw = X[train_mask], X[test_mask]
         y_tr, y_te = y_merged[train_mask], y_merged[test_mask]
         y_te_subclass = y_subclass[test_mask]

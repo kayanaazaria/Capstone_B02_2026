@@ -1,0 +1,656 @@
+{
+  "labeling": "similarity",
+  "similarity_version": "sim_v1",
+  "v1_equivalent": false,
+  "threshold_method": "auto",
+  "threshold_method_resolved": "youden",
+  "T_coarse": 0.058757359211972476,
+  "T_fine": -0.30381213368670534,
+  "static_energy_flag_dex": 0.5624237741493605,
+  "thresholds_path": "D:\\CAPSTONE\\github\\Capstone_B02_2026\\preprocessing\\similarity_results\\calibration\\thresholds.json",
+  "config_hash": "b87f56c3c378",
+  "data_fingerprint_stored": "c8cdcf1f587a",
+  "data_fingerprint_recomputed": "c8cdcf1f587a",
+  "fingerprint_match": true,
+  "policies": {
+    "prefall_policy": "drop",
+    "postfall_policy": "drop",
+    "ambiguous_policy": "drop",
+    "fall_review_policy": "exclude",
+    "partial_policy": "use_segment",
+    "static_flag_policy": "keep"
+  },
+  "n_trials": 110,
+  "n_trials_gated": 110,
+  "windows_before": 1210,
+  "windows_after": 964,
+  "binary_counts": {
+    "before": {
+      "fall": 440,
+      "nonfall": 770
+    },
+    "after": {
+      "fall": 194,
+      "nonfall": 770
+    }
+  },
+  "windows_by_class_before": {
+    "bend": 110,
+    "fall_backward": 110,
+    "fall_forward": 110,
+    "fall_sideways": 110,
+    "fall_sitting": 110,
+    "sit_down": 110,
+    "sit_stand": 110,
+    "squat_down": 110,
+    "squat_stand": 110,
+    "static": 110,
+    "walk": 110
+  },
+  "windows_by_class_after": {
+    "bend": 110,
+    "fall_backward": 51,
+    "fall_forward": 51,
+    "fall_sideways": 52,
+    "fall_sitting": 40,
+    "sit_down": 110,
+    "sit_stand": 110,
+    "squat_down": 110,
+    "squat_stand": 110,
+    "static": 110,
+    "walk": 110
+  },
+  "windows_by_class_role_before": {
+    "bend": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "fall_backward": {
+      "fall": 51,
+      "prefall": 0,
+      "postfall": 42,
+      "ambiguous": 17,
+      "full": 0
+    },
+    "fall_forward": {
+      "fall": 51,
+      "prefall": 0,
+      "postfall": 38,
+      "ambiguous": 21,
+      "full": 0
+    },
+    "fall_sideways": {
+      "fall": 52,
+      "prefall": 4,
+      "postfall": 31,
+      "ambiguous": 23,
+      "full": 0
+    },
+    "fall_sitting": {
+      "fall": 45,
+      "prefall": 2,
+      "postfall": 41,
+      "ambiguous": 22,
+      "full": 0
+    },
+    "sit_down": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "sit_stand": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "squat_down": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "squat_stand": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "static": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "walk": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    }
+  },
+  "windows_by_class_role_after": {
+    "bend": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "fall_backward": {
+      "fall": 51,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 0
+    },
+    "fall_forward": {
+      "fall": 51,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 0
+    },
+    "fall_sideways": {
+      "fall": 52,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 0
+    },
+    "fall_sitting": {
+      "fall": 40,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 0
+    },
+    "sit_down": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "sit_stand": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "squat_down": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "squat_stand": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "static": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    },
+    "walk": {
+      "fall": 0,
+      "prefall": 0,
+      "postfall": 0,
+      "ambiguous": 0,
+      "full": 110
+    }
+  },
+  "final_label_counts": {
+    "bend": 110,
+    "fall_backward": 51,
+    "fall_forward": 51,
+    "fall_sideways": 52,
+    "fall_sitting": 40,
+    "sit_down": 110,
+    "sit_stand": 110,
+    "squat_down": 110,
+    "squat_stand": 110,
+    "static": 110,
+    "walk": 110
+  },
+  "status_counts": {
+    "bend": {
+      "ADL_REPORT_ONLY": 10
+    },
+    "fall_backward": {
+      "OK": 1,
+      "PARTIAL_COARSE_ONLY": 7,
+      "PARTIAL_FINE_ONLY": 2
+    },
+    "fall_forward": {
+      "OK": 5,
+      "PARTIAL_COARSE_ONLY": 4,
+      "PARTIAL_FINE_ONLY": 1
+    },
+    "fall_sideways": {
+      "OK": 5,
+      "PARTIAL_FINE_ONLY": 2,
+      "PARTIAL_COARSE_ONLY": 3
+    },
+    "fall_sitting": {
+      "OK": 4,
+      "REVIEW_NO_EVENT": 1,
+      "PARTIAL_FINE_ONLY": 2,
+      "PARTIAL_COARSE_ONLY": 3
+    },
+    "sit_down": {
+      "ADL_REPORT_ONLY": 10
+    },
+    "sit_stand": {
+      "ADL_REPORT_ONLY": 10
+    },
+    "squat_down": {
+      "ADL_REPORT_ONLY": 10
+    },
+    "squat_stand": {
+      "ADL_REPORT_ONLY": 10
+    },
+    "static": {
+      "STATIC_OK": 9,
+      "STATIC_FLAGGED": 1
+    },
+    "walk": {
+      "ADL_REPORT_ONLY": 10
+    }
+  },
+  "status_counts_total": {
+    "ADL_REPORT_ONLY": 60,
+    "OK": 15,
+    "PARTIAL_COARSE_ONLY": 17,
+    "PARTIAL_FINE_ONLY": 7,
+    "REVIEW_NO_EVENT": 1,
+    "STATIC_OK": 9,
+    "STATIC_FLAGGED": 1
+  },
+  "n_fall_trials_gated": 40,
+  "n_fall_trials_excluded": 1,
+  "excluded_frac": 0.025,
+  "excluded_trials": [
+    {
+      "trial_id": 42,
+      "file": "csi_fall_sitting_003_150036.csv",
+      "activity": "fall_sitting",
+      "status": "REVIEW_NO_EVENT",
+      "flags": "BASELINE_CONTAMINATED"
+    }
+  ],
+  "flagged_trials": [
+    {
+      "trial_id": 11,
+      "file": "csi_fall_backward_002_144644.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": "ONSET_AT_SEARCH_START"
+    },
+    {
+      "trial_id": 12,
+      "file": "csi_fall_backward_003_144702.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 13,
+      "file": "csi_fall_backward_004_144729.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 14,
+      "file": "csi_fall_backward_005_144742.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "ONSET_AT_SEARCH_START;RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 15,
+      "file": "csi_fall_backward_006_144759.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 16,
+      "file": "csi_fall_backward_007_144815.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 17,
+      "file": "csi_fall_backward_008_144832.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 18,
+      "file": "csi_fall_backward_009_144853.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 19,
+      "file": "csi_fall_backward_010_144923.csv",
+      "activity": "fall_backward",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 20,
+      "file": "csi_fall_forward_001_144042.csv",
+      "activity": "fall_forward",
+      "status": "OK",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 22,
+      "file": "csi_fall_forward_003_144119.csv",
+      "activity": "fall_forward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 23,
+      "file": "csi_fall_forward_004_144143.csv",
+      "activity": "fall_forward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 25,
+      "file": "csi_fall_forward_006_144232.csv",
+      "activity": "fall_forward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 26,
+      "file": "csi_fall_forward_007_144258.csv",
+      "activity": "fall_forward",
+      "status": "OK",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 27,
+      "file": "csi_fall_forward_008_144316.csv",
+      "activity": "fall_forward",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 28,
+      "file": "csi_fall_forward_009_144332.csv",
+      "activity": "fall_forward",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "BASELINE_CONTAMINATED;RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 31,
+      "file": "csi_fall_sideways_002_145135.csv",
+      "activity": "fall_sideways",
+      "status": "OK",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 32,
+      "file": "csi_fall_sideways_003_145203.csv",
+      "activity": "fall_sideways",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "BASELINE_CONTAMINATED;RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 33,
+      "file": "csi_fall_sideways_004_145226.csv",
+      "activity": "fall_sideways",
+      "status": "OK",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 34,
+      "file": "csi_fall_sideways_005_145245.csv",
+      "activity": "fall_sideways",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 35,
+      "file": "csi_fall_sideways_006_145308.csv",
+      "activity": "fall_sideways",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 36,
+      "file": "csi_fall_sideways_007_145326.csv",
+      "activity": "fall_sideways",
+      "status": "OK",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 38,
+      "file": "csi_fall_sideways_009_145450.csv",
+      "activity": "fall_sideways",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 39,
+      "file": "csi_fall_sideways_010_145509.csv",
+      "activity": "fall_sideways",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "BASELINE_CONTAMINATED;RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 41,
+      "file": "csi_fall_sitting_002_150010.csv",
+      "activity": "fall_sitting",
+      "status": "OK",
+      "flags": "ONSET_AT_SEARCH_START"
+    },
+    {
+      "trial_id": 42,
+      "file": "csi_fall_sitting_003_150036.csv",
+      "activity": "fall_sitting",
+      "status": "REVIEW_NO_EVENT",
+      "flags": "BASELINE_CONTAMINATED"
+    },
+    {
+      "trial_id": 43,
+      "file": "csi_fall_sitting_004_150106.csv",
+      "activity": "fall_sitting",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 44,
+      "file": "csi_fall_sitting_005_150127.csv",
+      "activity": "fall_sitting",
+      "status": "PARTIAL_FINE_ONLY",
+      "flags": "ONSET_AT_SEARCH_START;RESCUE_SIM;RESCUE_ENERGY"
+    },
+    {
+      "trial_id": 46,
+      "file": "csi_fall_sitting_007_150242.csv",
+      "activity": "fall_sitting",
+      "status": "OK",
+      "flags": "ONSET_AT_SEARCH_START"
+    },
+    {
+      "trial_id": 47,
+      "file": "csi_fall_sitting_008_150310.csv",
+      "activity": "fall_sitting",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": "ONSET_AT_SEARCH_START"
+    },
+    {
+      "trial_id": 48,
+      "file": "csi_fall_sitting_009_150339.csv",
+      "activity": "fall_sitting",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": ""
+    },
+    {
+      "trial_id": 49,
+      "file": "csi_fall_sitting_010_150404.csv",
+      "activity": "fall_sitting",
+      "status": "PARTIAL_COARSE_ONLY",
+      "flags": "ONSET_AT_SEARCH_START"
+    },
+    {
+      "trial_id": 96,
+      "file": "csi_static_008_142102.csv",
+      "activity": "static",
+      "status": "STATIC_FLAGGED",
+      "flags": "ENERGY_EVENT"
+    }
+  ],
+  "similarity_by_class": {
+    "bend": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": 0.25369037370458963,
+      "min_s_coarse": -0.6962234046203016,
+      "share_coarse_changed": 0.4,
+      "share_segment_found": 1.0,
+      "median_r_peak": 1.1623908486411474,
+      "median_onset": 2.079000000000023,
+      "median_offset": 3.267000000000036
+    },
+    "fall_backward": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.300463944884186,
+      "min_s_coarse": -0.5855583601399155,
+      "share_coarse_changed": 0.8,
+      "share_segment_found": 1.0,
+      "median_r_peak": 0.9265500528400542,
+      "median_onset": 0.8160000000000098,
+      "median_offset": 1.5345000000000169
+    },
+    "fall_forward": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.1881583454564696,
+      "min_s_coarse": -0.6281569704206369,
+      "share_coarse_changed": 0.9,
+      "share_segment_found": 1.0,
+      "median_r_peak": 1.0364370946521662,
+      "median_onset": 0.8910000000000098,
+      "median_offset": 1.732500000000019
+    },
+    "fall_sideways": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.14950183263503064,
+      "min_s_coarse": -0.6078824805598252,
+      "share_coarse_changed": 0.8,
+      "share_segment_found": 1.0,
+      "median_r_peak": 0.9943381384733447,
+      "median_onset": 1.089000000000012,
+      "median_offset": 1.9305000000000212
+    },
+    "fall_sitting": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.2536423656685933,
+      "min_s_coarse": -0.6083196717908902,
+      "share_coarse_changed": 0.7,
+      "share_segment_found": 1.0,
+      "median_r_peak": 0.6721684782796256,
+      "median_onset": 0.7455000000000049,
+      "median_offset": 1.6830000000000185
+    },
+    "sit_down": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.2595859103378287,
+      "min_s_coarse": -0.5743778443368383,
+      "share_coarse_changed": 0.9,
+      "share_segment_found": 1.0,
+      "median_r_peak": 1.0530991535746286,
+      "median_onset": 1.5345000000000169,
+      "median_offset": 2.5740000000000283
+    },
+    "sit_stand": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.19330078380752885,
+      "min_s_coarse": -0.5716813061495014,
+      "share_coarse_changed": 0.7,
+      "share_segment_found": 1.0,
+      "median_r_peak": 0.8099439257920762,
+      "median_onset": 1.558500000000018,
+      "median_offset": 2.055000000000022
+    },
+    "squat_down": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.09462805795828427,
+      "min_s_coarse": -0.6312801165074309,
+      "share_coarse_changed": 0.7,
+      "share_segment_found": 0.9,
+      "median_r_peak": 0.899767138350064,
+      "median_onset": 0.7920000000000087,
+      "median_offset": 1.6830000000000185
+    },
+    "squat_stand": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.11198621712377124,
+      "min_s_coarse": -0.5996046933500961,
+      "share_coarse_changed": 0.8,
+      "share_segment_found": 1.0,
+      "median_r_peak": 0.7419121132326001,
+      "median_onset": 0.6,
+      "median_offset": 1.5453000000000037
+    },
+    "static": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": 0.36772299536315706,
+      "min_s_coarse": 0.08534001042379043,
+      "share_coarse_changed": 0.0,
+      "share_segment_found": 0.6,
+      "median_r_peak": 0.31511487632106167,
+      "median_onset": 2.251500000000026,
+      "median_offset": 2.5755000000000265
+    },
+    "walk": {
+      "n_trials": 10,
+      "n_trials_similarity": 10,
+      "median_s_coarse": -0.2467440375479517,
+      "min_s_coarse": -0.6322525295918925,
+      "share_coarse_changed": 0.9,
+      "share_segment_found": 0.7,
+      "median_r_peak": 0.43558193540506235,
+      "median_onset": 1.7310000000000207,
+      "median_offset": 2.376000000000026
+    }
+  }
+}

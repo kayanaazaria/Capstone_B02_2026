@@ -1,0 +1,15 @@
+class,n_trials,n_trials_gated,n_trials_kept,n_trials_excluded,windows_before,windows_after,n_fall,n_prefall,n_postfall,n_ambiguous,n_full,n_dropped
+bend,10,10,10,0,110,110,0,0,0,0,110,0
+fall_backward,10,10,10,0,110,51,51,0,42,17,0,59
+fall_forward,10,10,10,0,110,51,51,0,38,21,0,59
+fall_sideways,10,10,10,0,110,52,52,4,31,23,0,58
+fall_sitting,10,10,9,1,110,40,45,2,41,22,0,70
+sit_down,10,10,10,0,110,110,0,0,0,0,110,0
+sit_stand,10,10,10,0,110,110,0,0,0,0,110,0
+squat_down,10,10,10,0,110,110,0,0,0,0,110,0
+squat_stand,10,10,10,0,110,110,0,0,0,0,110,0
+static,10,10,10,0,110,110,0,0,0,0,110,0
+walk,10,10,10,0,110,110,0,0,0,0,110,0
+ALL_FALL,40,40,39,1,440,194,199,6,152,83,0,246
+ALL_NONFALL,70,70,70,0,770,770,0,0,0,0,770,0
+TOTAL,110,110,109,1,1210,964,199,6,152,83,770,246

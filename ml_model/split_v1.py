@@ -82,11 +82,29 @@ def prepare_and_split_data(
 
     X, y_binary, trial_ids = load_v1_data(data_path)
 
-    # Each trial is homogeneous: all windows from 1 trial share 1 label
+    # Stratify trials on their recording class. Plain v1 trials are
+    # homogeneous (every window has the folder label), so y_binary works.
+    # Similarity-relabeled data (v1_sim) may mix labels inside a trial and
+    # stores the folder label per window as trial_class.
+    data = np.load(data_path, allow_pickle=True)
+
+    if "trial_class" in data.files:
+        trial_class = data["trial_class"]
+
+        if len(trial_class) != len(X):
+            raise ValueError(
+                f"trial_class has {len(trial_class)} entries but X has "
+                f"{len(X)} windows."
+            )
+
+        strat = to_binary(trial_class)
+    else:
+        strat = y_binary
+
     unique_trials = np.unique(trial_ids)
 
     trial_labels = np.array(
-        [y_binary[trial_ids == trial][0] for trial in unique_trials]
+        [strat[trial_ids == trial][0] for trial in unique_trials]
     )
 
     print(f"[INFO] Total {len(unique_trials)} unique trials")

@@ -1,0 +1,34 @@
+trial_id,file,activity,status,flags,reason,excluded,plot_path
+11,csi_fall_backward_002_144644.csv,fall_backward,PARTIAL_COARSE_ONLY,ONSET_AT_SEARCH_START,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_002_144644.png
+12,csi_fall_backward_003_144702.csv,fall_backward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_003_144702.png
+13,csi_fall_backward_004_144729.csv,fall_backward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_004_144729.png
+14,csi_fall_backward_005_144742.csv,fall_backward,PARTIAL_FINE_ONLY,ONSET_AT_SEARCH_START;RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_backward/csi_fall_backward_005_144742.png
+15,csi_fall_backward_006_144759.csv,fall_backward,PARTIAL_COARSE_ONLY,BASELINE_CONTAMINATED,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_006_144759.png
+16,csi_fall_backward_007_144815.csv,fall_backward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_007_144815.png
+17,csi_fall_backward_008_144832.csv,fall_backward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_008_144832.png
+18,csi_fall_backward_009_144853.csv,fall_backward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_backward/csi_fall_backward_009_144853.png
+19,csi_fall_backward_010_144923.csv,fall_backward,PARTIAL_FINE_ONLY,RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_backward/csi_fall_backward_010_144923.png
+20,csi_fall_forward_001_144042.csv,fall_forward,OK,BASELINE_CONTAMINATED,coarse change and similarity-confirmed fine event,False,localization/plots/fall_forward/csi_fall_forward_001_144042.png
+22,csi_fall_forward_003_144119.csv,fall_forward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_forward/csi_fall_forward_003_144119.png
+23,csi_fall_forward_004_144143.csv,fall_forward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_forward/csi_fall_forward_004_144143.png
+25,csi_fall_forward_006_144232.csv,fall_forward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_forward/csi_fall_forward_006_144232.png
+26,csi_fall_forward_007_144258.csv,fall_forward,OK,BASELINE_CONTAMINATED,coarse change and similarity-confirmed fine event,False,localization/plots/fall_forward/csi_fall_forward_007_144258.png
+27,csi_fall_forward_008_144316.csv,fall_forward,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_forward/csi_fall_forward_008_144316.png
+28,csi_fall_forward_009_144332.csv,fall_forward,PARTIAL_FINE_ONLY,BASELINE_CONTAMINATED;RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_forward/csi_fall_forward_009_144332.png
+31,csi_fall_sideways_002_145135.csv,fall_sideways,OK,BASELINE_CONTAMINATED,coarse change and similarity-confirmed fine event,False,localization/plots/fall_sideways/csi_fall_sideways_002_145135.png
+32,csi_fall_sideways_003_145203.csv,fall_sideways,PARTIAL_FINE_ONLY,BASELINE_CONTAMINATED;RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_sideways/csi_fall_sideways_003_145203.png
+33,csi_fall_sideways_004_145226.csv,fall_sideways,OK,BASELINE_CONTAMINATED,coarse change and similarity-confirmed fine event,False,localization/plots/fall_sideways/csi_fall_sideways_004_145226.png
+34,csi_fall_sideways_005_145245.csv,fall_sideways,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sideways/csi_fall_sideways_005_145245.png
+35,csi_fall_sideways_006_145308.csv,fall_sideways,PARTIAL_COARSE_ONLY,BASELINE_CONTAMINATED,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sideways/csi_fall_sideways_006_145308.png
+36,csi_fall_sideways_007_145326.csv,fall_sideways,OK,BASELINE_CONTAMINATED,coarse change and similarity-confirmed fine event,False,localization/plots/fall_sideways/csi_fall_sideways_007_145326.png
+38,csi_fall_sideways_009_145450.csv,fall_sideways,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sideways/csi_fall_sideways_009_145450.png
+39,csi_fall_sideways_010_145509.csv,fall_sideways,PARTIAL_FINE_ONLY,BASELINE_CONTAMINATED;RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_sideways/csi_fall_sideways_010_145509.png
+41,csi_fall_sitting_002_150010.csv,fall_sitting,OK,ONSET_AT_SEARCH_START,coarse change and similarity-confirmed fine event,False,localization/plots/fall_sitting/csi_fall_sitting_002_150010.png
+42,csi_fall_sitting_003_150036.csv,fall_sitting,REVIEW_NO_EVENT,BASELINE_CONTAMINATED,no localized event: coarse unchanged and fine event weak/unconfirmed,True,localization/plots/fall_sitting/csi_fall_sitting_003_150036.png
+43,csi_fall_sitting_004_150106.csv,fall_sitting,PARTIAL_FINE_ONLY,RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_sitting/csi_fall_sitting_004_150106.png
+44,csi_fall_sitting_005_150127.csv,fall_sitting,PARTIAL_FINE_ONLY,ONSET_AT_SEARCH_START;RESCUE_SIM;RESCUE_ENERGY,coarse unchanged but fine event rescued (similarity and/or energy),False,localization/plots/fall_sitting/csi_fall_sitting_005_150127.png
+46,csi_fall_sitting_007_150242.csv,fall_sitting,OK,ONSET_AT_SEARCH_START,coarse change and similarity-confirmed fine event,False,localization/plots/fall_sitting/csi_fall_sitting_007_150242.png
+47,csi_fall_sitting_008_150310.csv,fall_sitting,PARTIAL_COARSE_ONLY,ONSET_AT_SEARCH_START,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sitting/csi_fall_sitting_008_150310.png
+48,csi_fall_sitting_009_150339.csv,fall_sitting,PARTIAL_COARSE_ONLY,,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sitting/csi_fall_sitting_009_150339.png
+49,csi_fall_sitting_010_150404.csv,fall_sitting,PARTIAL_COARSE_ONLY,ONSET_AT_SEARCH_START,coarse change but fine event not similarity-confirmed,False,localization/plots/fall_sitting/csi_fall_sitting_010_150404.png
+96,csi_static_008_142102.csv,static,STATIC_FLAGGED,ENERGY_EVENT,static recording shows change (low coarse similarity and/or energy event),False,localization/plots/static/csi_static_008_142102.png

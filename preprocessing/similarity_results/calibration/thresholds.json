@@ -1,0 +1,91 @@
+{
+  "version": "sim_v1",
+  "config_hash": "b87f56c3c378",
+  "descriptor": "temporal_std",
+  "coarse_statistic": "overlap_min",
+  "candidates": {
+    "fixed": 0.7,
+    "static_p5": 0.0891194019682309,
+    "youden": 0.058757359211972476,
+    "static_mean_k_std": -0.11561477548012383
+  },
+  "loo": {
+    "fixed": {
+      "tpr": 1.0,
+      "fpr": 0.8
+    },
+    "static_p5": {
+      "tpr": 0.8,
+      "fpr": 0.2
+    },
+    "youden": {
+      "tpr": 0.8,
+      "fpr": 0.0
+    },
+    "static_mean_k_std": {
+      "tpr": 0.6,
+      "fpr": 0.0
+    }
+  },
+  "recommended": {
+    "method": "youden",
+    "T": 0.058757359211972476
+  },
+  "weak": false,
+  "supports_0_7": false,
+  "T_fine": -0.30381213368670534,
+  "static_energy_flag_dex": 0.5624237741493605,
+  "counts": {
+    "static": 10,
+    "fall": 40,
+    "adl": 60,
+    "nan": 0
+  },
+  "predicted_status_counts": {
+    "fall_backward": {
+      "OK": 1,
+      "PARTIAL_COARSE_ONLY": 7,
+      "PARTIAL_FINE_ONLY": 2,
+      "REVIEW_NO_EVENT": 0,
+      "REVIEW_NO_FALL_WINDOW": 0,
+      "REVIEW_TOO_SHORT": 0,
+      "ERROR_SIMILARITY": 0
+    },
+    "fall_forward": {
+      "OK": 5,
+      "PARTIAL_COARSE_ONLY": 4,
+      "PARTIAL_FINE_ONLY": 1,
+      "REVIEW_NO_EVENT": 0,
+      "REVIEW_NO_FALL_WINDOW": 0,
+      "REVIEW_TOO_SHORT": 0,
+      "ERROR_SIMILARITY": 0
+    },
+    "fall_sideways": {
+      "OK": 5,
+      "PARTIAL_COARSE_ONLY": 3,
+      "PARTIAL_FINE_ONLY": 2,
+      "REVIEW_NO_EVENT": 0,
+      "REVIEW_NO_FALL_WINDOW": 0,
+      "REVIEW_TOO_SHORT": 0,
+      "ERROR_SIMILARITY": 0
+    },
+    "fall_sitting": {
+      "OK": 4,
+      "PARTIAL_COARSE_ONLY": 3,
+      "PARTIAL_FINE_ONLY": 2,
+      "REVIEW_NO_EVENT": 1,
+      "REVIEW_NO_FALL_WINDOW": 0,
+      "REVIEW_TOO_SHORT": 0,
+      "ERROR_SIMILARITY": 0
+    },
+    "excluded_frac": 0.025
+  },
+  "data_fingerprint": "c8cdcf1f587a",
+  "exclude_classes": [],
+  "caveats": [
+    "Thresholds are calibrated on the same trials they are applied to (10 static, 40 fall); LOO only refits the threshold, descriptor and sub-window parameters were chosen on the same data.",
+    "With ~10 static trials the 5th percentile is essentially the smallest one or two values and FPR moves in steps of about 0.1; bootstrap CIs are wide.",
+    "T_fine and static_energy_flag_dex are in-sample only (no LOO).",
+    "Thresholds are specific to this room and TX/RX placement; re-run calibrate_threshold.py whenever data is added or the setup changes."
+  ]
+}

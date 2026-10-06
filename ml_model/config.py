@@ -10,12 +10,16 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# Preprocessing output folder under preprocessing/processed/.
+# Set to "v1_sim" to train on similarity-relabeled windows.
+PREPROCESSING_VERSION = "v1_sim"
+
 DATA_PATH = (
     BASE_DIR
     / ".."
     / "preprocessing"
     / "processed"
-    / "v1"
+    / PREPROCESSING_VERSION
     / "shared_filtered"
     / "filtered_windows.npz"
 )
@@ -101,7 +105,10 @@ MODEL_TRAIN_SEED = 12345
 # ML experiment documents which preprocessing version it used.
 
 PREPROCESSING_CONFIG = {
-    "version": "v1",
+    "version": PREPROCESSING_VERSION,
+    "labeling": (
+        "similarity" if PREPROCESSING_VERSION == "v1_sim" else "all_windows"
+    ),
     "target_fs_hz": 100,
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,

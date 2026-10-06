@@ -1,0 +1,7 @@
+{
+  "task_id": "task-csi-similarity-labeling",
+  "task_description": "Implement the APPROVED similarity-based preprocessing/labeling design (preprocessing/similarity_results/SIMILARITY_DESIGN.md) for WiFi CSI fall detection: cosine similarity on centered CSI (temporal-std descriptor) between recording parts, data-driven threshold calibration (0.7 vs static_p5 vs Youden vs mean-k*std, ROC/LOO), fine fall localization (energy + similarity curves), and overlap-based relabeling of the 1.5 s windows, integrated into preprocess_pipeline_v1.py behind --labeling similarity (default all_windows unchanged), with the same .npz format for training. Then run calibration + relabeling on all datasets and write SIMILARITY_REPORT.md. No model changes, no commits. Ordered plan: preprocessing/similarity_results/PLAN.md.",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}
