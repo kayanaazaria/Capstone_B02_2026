@@ -1,13 +1,20 @@
+import argparse
 import csv
 from datetime import datetime
 import json
 from pathlib import Path
 import numpy as np
 
-EXPERIMENTS_DIR = Path(__file__).resolve().parent / "experiments"
+from config import (
+    EXPERIMENTS_DIR,
+    EXPERIMENT_PREFIX,
+    MODEL_NAME,
+    get_experiment_model_name,
+)
+from models import MODEL_NAMES
 
 
-def check_model_stability():
+def check_model_stability(model_name=MODEL_NAME):
     recalls = []
     non_fall_recalls = []
     fnrs = []
@@ -18,17 +25,31 @@ def check_model_stability():
     aug_on_count = 0
     aug_off_count = 0
 
-    experiment_folders = sorted(EXPERIMENTS_DIR.glob("v1_baseline_*"))
+    experiment_folders = [
+        d
+        for d in sorted(EXPERIMENTS_DIR.glob(f"{EXPERIMENT_PREFIX}_*"))
+        if d.is_dir() and get_experiment_model_name(d) == model_name
+    ]
 
-    # Folder tujuan: experiments/stability/stability_run_<timestamp>
+    if not any((d / "evaluation.json").exists() for d in experiment_folders):
+        print(
+            f"[INFO] Tidak ada eksperimen dengan evaluation.json untuk model "
+            f"'{model_name}'. Jalankan run_experiment.py --model {model_name} dulu."
+        )
+        return
+
+    # Folder tujuan: experiments/stability/stability_run_<model>_<timestamp>
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    output_dir = EXPERIMENTS_DIR / "stability" / f"stability_run_{timestamp}"
+    output_dir = (
+        EXPERIMENTS_DIR / "stability" / f"stability_run_{model_name}_{timestamp}"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    print(f"[INFO] Model: {model_name}")
     print(
-        f"{'EXPERIMENT NAME':<28} | {'SEED':<6} | {'AUGMENT':<7} | {'ACCURACY':<9} | {'FALL REC':<9} | {'NON-FALL REC':<12} | {'FNR':<7} | {'FN':<3} | {'FP':<3}"
+        f"{'EXPERIMENT NAME':<45} | {'SEED':<6} | {'AUGMENT':<7} | {'ACCURACY':<9} | {'FALL REC':<9} | {'NON-FALL REC':<12} | {'FNR':<7} | {'FN':<3} | {'FP':<3}"
     )
-    print("-" * 118)
+    print("-" * 135)
 
     for exp_dir in experiment_folders:
         eval_file = exp_dir / "evaluation.json"
@@ -87,6 +108,7 @@ def check_model_stability():
 
         row_dict = {
             "experiment_name": exp_dir.name,
+            "model_name": model_name,
             "seed": train_seed,
             "augmentation": augmentation_status,
             "accuracy": round(acc, 4),
@@ -101,10 +123,10 @@ def check_model_stability():
         rows_data.append(row_dict)
 
         print(
-            f"{exp_dir.name:<28} | {str(train_seed):<6} | {augmentation_status:<7} | {acc*100:6.2f}%   | {fall_recall*100:7.2f}%  | {non_fall_recall*100:10.2f}%    | {fnr*100:5.2f}% | {fn:<3} | {fp:<3}"
+            f"{exp_dir.name:<45} | {str(train_seed):<6} | {augmentation_status:<7} | {acc*100:6.2f}%   | {fall_recall*100:7.2f}%  | {non_fall_recall*100:10.2f}%    | {fnr*100:5.2f}% | {fn:<3} | {fp:<3}"
         )
 
-    print("-" * 118)
+    print("-" * 135)
     print(
         f"RATA-RATA ACCURACY      : {np.mean(accuracies)*100:.2f}% (Std: {np.std(accuracies)*100:.2f}%)"
     )
@@ -147,6 +169,7 @@ def check_model_stability():
     # Struktur JSON ringkasan (Lengkap dengan data Augmentasi)
     summary_data = {
         "run_timestamp": timestamp,
+        "model_name": model_name,
         "total_experiments": len(rows_data),
         "augmentation_summary": {
             "on_count": aug_on_count,
@@ -179,4 +202,13 @@ def check_model_stability():
 
 
 if __name__ == "__main__":
-    check_model_stability()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--model",
+        choices=MODEL_NAMES,
+        default=MODEL_NAME,
+        help=f"Model whose experiments are summarized (default: {MODEL_NAME})",
+    )
+    args = parser.parse_args()
+
+    check_model_stability(model_name=args.model)

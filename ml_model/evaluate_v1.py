@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -20,13 +21,15 @@ from config import (
     TRAINING_CONFIG,
     find_latest_experiment,
 )
-from model import CNN1D_GRU_FallDetector
+from models import MODEL_NAMES, count_parameters, get_model
 
 
-def evaluate_model(experiment_dir=None):
+def evaluate_model(experiment_dir=None, model_name=None):
     # 1. Find experiment
     if experiment_dir is None:
-        experiment_dir = find_latest_experiment()
+        experiment_dir = find_latest_experiment(model_name=model_name)
+
+    experiment_dir = Path(experiment_dir)
 
     model_path = experiment_dir / "best_model.pt"
     config_path = experiment_dir / "config.json"
@@ -48,6 +51,17 @@ def evaluate_model(experiment_dir=None):
         encoding="utf-8",
     ) as f:
         config = json.load(f)
+
+    # Architecture recorded at training time (legacy dirs -> 1dcnn_gru)
+    arch = config.get("model_name") or "1dcnn_gru"
+
+    if model_name is not None and model_name != arch:
+        print(
+            f"[WARNING] Requested model '{model_name}' but experiment was "
+            f"trained with '{arch}'. Using '{arch}'."
+        )
+
+    print(f"[INFO] Model: {arch}")
 
     threshold = config["training"].get(
         "classification_threshold",
@@ -104,13 +118,15 @@ def evaluate_model(experiment_dir=None):
     if not model_path.exists():
         raise FileNotFoundError(f"Model checkpoint {model_path} not found.")
 
-    model = CNN1D_GRU_FallDetector().to(device)
+    model = get_model(arch, model_config=config["model"]).to(device)
+    num_parameters = count_parameters(model)
 
     model.load_state_dict(
         torch.load(
             model_path,
             map_location=device,
-        )
+        ),
+        strict=True,
     )
 
     model.eval()
@@ -163,9 +179,13 @@ def evaluate_model(experiment_dir=None):
         output_dict=True,
     )
 
+    fnr = float(fn / (fn + tp)) if (fn + tp) > 0 else 0.0
+
     # 7. Save Evaluation JSON 
     evaluation = {
         "experiment_name": experiment_dir.name,
+        "model_name": arch,
+        "num_parameters": int(num_parameters),
         "seed": train_seed,
         "augmentation": augmentation_status,
         "pos_weight_multiplier": config.get("training", {}).get(
@@ -189,6 +209,8 @@ def evaluate_model(experiment_dir=None):
             "fall_precision": float(report["Fall (1)"]["precision"]),
             "fall_recall": float(report["Fall (1)"]["recall"]),
             "fall_f1": float(report["Fall (1)"]["f1-score"]),
+            "macro_f1": float(report["macro avg"]["f1-score"]),
+            "fnr": fnr,
         },
         "confusion_matrix": {
             "true_negative": int(tn),
@@ -211,7 +233,7 @@ def evaluate_model(experiment_dir=None):
 
     # 8. Print Results
     print("\n" + "=" * 55)
-    print("      1D-CNN + GRU MODEL EVALUATION (v1 TEST SET)")
+    print(f"      {arch} MODEL EVALUATION (v1 TEST SET)")
     print("=" * 55)
     print(f"TRAIN SEED          : {train_seed}")
     print(f"AUGMENTATION STATUS : {augmentation_status}")
@@ -274,7 +296,7 @@ def evaluate_model(experiment_dir=None):
     ax.set_yticklabels(target_names)
 
     plt.title(
-        f"Confusion Matrix - CNN-GRU\n"
+        f"Confusion Matrix - {arch}\n"
         f"Seed: {train_seed} | Augment: {augmentation_status} | Acc: {acc * 100:.2f}%",
         fontsize=10,
         pad=12,
@@ -311,4 +333,21 @@ def evaluate_model(experiment_dir=None):
 
 
 if __name__ == "__main__":
-    evaluate_model()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--experiment-dir",
+        default=None,
+        help="Experiment dir to evaluate (default: latest experiment)",
+    )
+    parser.add_argument(
+        "--model",
+        choices=MODEL_NAMES,
+        default=None,
+        help="Pick the latest experiment of this model when no dir is given",
+    )
+    args = parser.parse_args()
+
+    evaluate_model(
+        experiment_dir=Path(args.experiment_dir) if args.experiment_dir else None,
+        model_name=args.model,
+    )

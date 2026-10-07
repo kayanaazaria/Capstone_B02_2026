@@ -5,15 +5,19 @@ import json
 import random
 
 from augment import AugmentedCSIDataset
+from pathlib import Path
+
 from config import (
     DATA_PATH,
+    MODEL_NAME,
     MODEL_TRAIN_SEED,
     TRAINING_CONFIG,
     create_base_config,
     create_experiment_dir,
+    resolve_model_name,
     save_config,
 )
-from model import CNN1D_GRU_FallDetector
+from models import MODEL_NAMES, count_parameters, get_model
 import numpy as np
 import torch
 import torch.nn as nn
@@ -64,10 +68,12 @@ def make_balanced_sampler(y, fall_oversample_factor=1.0):
     )
 
 
-def train_model(experiment_dir=None):
+def train_model(experiment_dir=None, model_name=None, epochs=None, seed=None):
+    model_name = resolve_model_name(model_name)
+
     # 1. Create or use experiment directory
     if experiment_dir is None:
-        experiment_dir = create_experiment_dir()
+        experiment_dir = create_experiment_dir(model_name=model_name)
 
     experiment_dir.mkdir(
         parents=True,
@@ -79,7 +85,7 @@ def train_model(experiment_dir=None):
     training_log_path = experiment_dir / "training_log.csv"
 
     # 2. Reproducibility
-    current_train_seed = MODEL_TRAIN_SEED
+    current_train_seed = seed if seed is not None else MODEL_TRAIN_SEED
     if current_train_seed is None:
         current_train_seed = random.randint(1, 100000)
 
@@ -87,8 +93,11 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Model dilatih menggunakan TRAINING SEED nomor: {current_train_seed}")
 
     # 3. Create Experiment Configuration
-    config = create_base_config(experiment_dir)
+    epochs = epochs if epochs is not None else TRAINING_CONFIG["epochs"]
+
+    config = create_base_config(experiment_dir, model_name=model_name)
     config["training"]["random_seed"] = current_train_seed
+    config["training"]["epochs"] = epochs
     save_config(config, experiment_dir)
 
     # 4. Device Configuration
@@ -190,7 +199,13 @@ def train_model(experiment_dir=None):
     save_config(config, experiment_dir)
 
     # 8. Initialize Model, Loss, Optimizer
-    model = CNN1D_GRU_FallDetector().to(device)
+    model = get_model(model_name, model_config=config["model"]).to(device)
+
+    num_parameters = count_parameters(model)
+    print(f"[INFO] Model: {model_name} ({type(model).__name__})")
+    print(f"[INFO] Trainable parameters: {num_parameters:,}")
+    config["results"]["num_parameters"] = int(num_parameters)
+    save_config(config, experiment_dir)
 
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
 
@@ -199,8 +214,6 @@ def train_model(experiment_dir=None):
         lr=TRAINING_CONFIG["learning_rate"],
         weight_decay=TRAINING_CONFIG["weight_decay"],
     )
-
-    epochs = TRAINING_CONFIG["epochs"]
 
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
@@ -363,8 +376,29 @@ if __name__ == "__main__":
         action="store_true",
         help="Aktifkan augmentasi data saat training",
     )
+    parser.add_argument(
+        "--model",
+        choices=MODEL_NAMES,
+        default=MODEL_NAME,
+        help=f"Model architecture (default: {MODEL_NAME})",
+    )
+    parser.add_argument(
+        "--epochs",
+        type=int,
+        default=None,
+        help="Override TRAINING_CONFIG['epochs']",
+    )
+    parser.add_argument(
+        "--experiment-dir",
+        default=None,
+        help="Existing experiment dir that already contains v1_split.npz",
+    )
     args = parser.parse_args()
 
     TRAINING_CONFIG["augmentation"] = args.augment
 
-    train_model()
+    train_model(
+        experiment_dir=Path(args.experiment_dir) if args.experiment_dir else None,
+        model_name=args.model,
+        epochs=args.epochs,
+    )

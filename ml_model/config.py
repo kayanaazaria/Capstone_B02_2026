@@ -66,6 +66,103 @@ MODEL_CONFIG = {
 
 
 # ============================================================
+# MODEL SELECTION (see models/ and MODELS.md)
+# ============================================================
+
+# Default architecture used when no --model flag is given.
+MODEL_NAME = "1dcnn_gru"
+
+_CNN_FRONTEND = {
+    "in_channels": 56,
+    "conv_channels": [64, 128],
+    "kernel_sizes": [5, 3],
+    "pooling": [2, 2],
+}
+
+# Per-architecture hyperparameters. "1dcnn_gru" is MODEL_CONFIG itself.
+MODEL_CONFIGS = {
+    "1dcnn_gru": MODEL_CONFIG,
+    "1dcnn_bigru": {
+        "type": "CNN1D_BiGRU",
+        **_CNN_FRONTEND,
+        "rnn_hidden_size": 32,
+        "rnn_num_layers": 1,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "1dcnn_lstm": {
+        "type": "CNN1D_LSTM",
+        **_CNN_FRONTEND,
+        "rnn_hidden_size": 64,
+        "rnn_num_layers": 1,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "1dcnn_bilstm": {
+        "type": "CNN1D_BiLSTM",
+        **_CNN_FRONTEND,
+        "rnn_hidden_size": 32,
+        "rnn_num_layers": 1,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "bilstm_attention": {
+        "type": "BiLSTM_Attention",
+        "in_channels": 56,
+        "rnn_hidden_size": 32,
+        "rnn_num_layers": 1,
+        "attention_hidden_size": 32,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "1dcnn_bigru_attention": {
+        "type": "CNN1D_BiGRU_Attention",
+        **_CNN_FRONTEND,
+        "rnn_hidden_size": 32,
+        "rnn_num_layers": 1,
+        "attention_hidden_size": 32,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "tcn": {
+        "type": "TCN",
+        "in_channels": 56,
+        "tcn_channels": 48,
+        "kernel_size": 3,
+        "dilations": [1, 2, 4, 8, 16],
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "resnet1d": {
+        "type": "ResNet1D",
+        "in_channels": 56,
+        "stem_channels": 32,
+        "stem_kernel_size": 7,
+        "stage_channels": [32, 48, 64],
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "transformer": {
+        "type": "Transformer",
+        "in_channels": 56,
+        "d_model": 64,
+        "nhead": 4,
+        "num_layers": 2,
+        "dim_feedforward": 128,
+        "max_len": 150,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+    "cnn_only": {
+        "type": "CNN1D_Only",
+        **_CNN_FRONTEND,
+        "fc_hidden_size": 32,
+        "dropout_rate": 0.3,
+    },
+}
+
+
+# ============================================================
 # TRAINING
 # ============================================================
 
@@ -141,21 +238,60 @@ NORMALIZATION_CONFIG = {
 }
 
 
-def create_experiment_dir():
-    """Create a new unique experiment directory."""
-    EXPERIMENTS_DIR.mkdir(
+def resolve_model_name(model_name=None):
+    """Return a valid model name (None -> MODEL_NAME)."""
+    name = MODEL_NAME if model_name is None else model_name
+
+    if name not in MODEL_CONFIGS:
+        raise ValueError(
+            f"Unknown model '{name}'. "
+            f"Available models: {', '.join(MODEL_CONFIGS)}"
+        )
+
+    return name
+
+
+def _read_experiment_config(experiment_dir):
+    config_path = Path(experiment_dir) / "config.json"
+
+    if not config_path.exists():
+        return {}
+
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def get_experiment_model_name(experiment_dir):
+    """Model name recorded in config.json (legacy dirs -> '1dcnn_gru')."""
+    return _read_experiment_config(experiment_dir).get(
+        "model_name"
+    ) or "1dcnn_gru"
+
+
+def create_experiment_dir(model_name=None, parent_dir=None):
+    """Create a new unique experiment directory.
+
+    Name: {EXPERIMENT_PREFIX}_{model_name}_{timestamp}
+    """
+    name = resolve_model_name(model_name)
+    root = Path(parent_dir) if parent_dir is not None else EXPERIMENTS_DIR
+
+    root.mkdir(
         parents=True,
         exist_ok=True,
     )
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    base_name = f"{EXPERIMENT_PREFIX}_{timestamp}"
+    base_name = f"{EXPERIMENT_PREFIX}_{name}_{timestamp}"
 
-    experiment_dir = EXPERIMENTS_DIR / base_name
+    experiment_dir = root / base_name
 
     counter = 1
     while experiment_dir.exists():
-        experiment_dir = EXPERIMENTS_DIR / f"{base_name}_{counter:02d}"
+        experiment_dir = root / f"{base_name}_{counter:02d}"
         counter += 1
 
     experiment_dir.mkdir(
@@ -166,25 +302,41 @@ def create_experiment_dir():
     return experiment_dir
 
 
-def find_latest_experiment():
-    """Find the latest v1 baseline experiment."""
+def find_latest_experiment(model_name=None):
+    """Find the latest v1 baseline experiment (optionally of one model)."""
     if not EXPERIMENTS_DIR.exists():
         raise FileNotFoundError(
             "No experiments directory found. Run train_v1.py "
             "or run_experiment.py first."
         )
 
-    experiments = sorted(
-        [
+    experiments = [
+        p
+        for p in EXPERIMENTS_DIR.iterdir()
+        if p.is_dir()
+        and p.name.startswith(f"{EXPERIMENT_PREFIX}_")
+    ]
+
+    if model_name is not None:
+        experiments = [
             p
-            for p in EXPERIMENTS_DIR.iterdir()
-            if p.is_dir()
-            and p.name.startswith(f"{EXPERIMENT_PREFIX}_")
-        ],
-        key=lambda p: p.name,
+            for p in experiments
+            if get_experiment_model_name(p) == model_name
+        ]
+
+    experiments = sorted(
+        experiments,
+        key=lambda p: (
+            _read_experiment_config(p).get("created_at") or "",
+            p.name,
+        ),
     )
 
     if not experiments:
+        if model_name is not None:
+            raise FileNotFoundError(
+                f"No v1 baseline experiment found for model '{model_name}'."
+            )
         raise FileNotFoundError(
             "No v1 baseline experiment found."
         )
@@ -192,10 +344,13 @@ def find_latest_experiment():
     return experiments[-1]
 
 
-def create_base_config(experiment_dir):
+def create_base_config(experiment_dir, model_name=None):
     """Create the configuration snapshot for one experiment."""
+    name = resolve_model_name(model_name)
+
     config = {
         "experiment_name": experiment_dir.name,
+        "model_name": name,
         "created_at": datetime.now().isoformat(timespec="seconds"),
 
         "data": {
@@ -213,7 +368,7 @@ def create_base_config(experiment_dir):
 
         "normalization": deepcopy(NORMALIZATION_CONFIG),
 
-        "model": deepcopy(MODEL_CONFIG),
+        "model": deepcopy(MODEL_CONFIGS[name]),
 
         "training": {
             **deepcopy(TRAINING_CONFIG),
