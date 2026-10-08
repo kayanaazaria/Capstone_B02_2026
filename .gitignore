@@ -80,3 +80,15 @@ opi_deployment/**/benchmarks/*.raw
 *.tar.gz
 .env
 secrets.yaml
+# Extra ignores added for cleanup
+datasets/
+datasets_dari_opi/
+processed/
+*.npz
+!model_weights_c.npz
+
+preprocessing/datasets_baru/
+preprocessing/eda_visualizations/
+preprocessing/feature_selection_results/
+comparison_results/
+experiments/
