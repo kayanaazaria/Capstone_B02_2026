@@ -269,8 +269,13 @@ def butterworth_lpf(
     """CAUSAL Butterworth low-pass filtering using sosfilt."""
     nyq = fs / 2.0
 
+    if cutoff <= 0:
+        raise ValueError("Butterworth cutoff must be greater than 0 Hz")
     if cutoff >= nyq:
-        cutoff = nyq * 0.9
+        raise ValueError(
+            f"Butterworth cutoff {cutoff:g} Hz must be below the "
+            f"Nyquist frequency {nyq:g} Hz"
+        )
 
     sos = butter(
         order,
@@ -370,7 +375,8 @@ def make_windows(
 def process_trial(
     path: Path,
     activity: str,
-    verbose=False
+    verbose=False,
+    butter_cutoff_hz=BUTTER_CUTOFF,
 ):
     stage = "load"
 
@@ -473,7 +479,9 @@ def process_trial(
 
         signal = butterworth_lpf(
             signal,
-            fs
+            fs,
+            cutoff=butter_cutoff_hz,
+            order=BUTTER_ORDER,
         )
 
         post_energy = np.sum(
@@ -566,6 +574,16 @@ def main():
     )
 
     ap.add_argument(
+        "--butter-cutoff-hz",
+        type=float,
+        default=BUTTER_CUTOFF,
+        help=(
+            "causal fourth-order Butterworth low-pass cutoff in Hz "
+            f"(default: {BUTTER_CUTOFF:g})"
+        ),
+    )
+
+    ap.add_argument(
         "--verbose",
         action="store_true",
         help="print per-trial, per-stage diagnostics"
@@ -582,6 +600,9 @@ def main():
     )
 
     args = ap.parse_args()
+
+    if args.butter_cutoff_hz <= 0:
+        ap.error("--butter-cutoff-hz must be greater than 0")
 
     data_root = Path(
         args.data
@@ -638,7 +659,8 @@ def main():
             windows = process_trial(
                 csv_path,
                 activity,
-                verbose=args.verbose
+                verbose=args.verbose,
+                butter_cutoff_hz=args.butter_cutoff_hz,
             )
 
             n_windows += len(
@@ -862,7 +884,7 @@ def main():
                     per_class_counts,
 
                 "butter_cutoff_hz":
-                    BUTTER_CUTOFF,
+                    args.butter_cutoff_hz,
 
                 "butter_order":
                     BUTTER_ORDER,
@@ -925,13 +947,8 @@ def main():
     )
 
     print(
-        "\nFor an evaluation-safe "
-        "(per-fold-fit) sanity check, run:"
-    )
-
-    print(
-        f"  python quick_check.py "
-        f"--data {shared_dir}"
+        "\nApply manual fall annotations to the shared_filtered file, "
+        "then evaluate it with preprocessing/run_comparison.py."
     )
 
 

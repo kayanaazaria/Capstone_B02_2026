@@ -215,6 +215,10 @@ def prepare_fold_data(data: dict, assignment: dict, method: str, k: int) -> dict
         "X_test": scale(X_test),
         "y_test": y_test,
         "test_trial_ids": trial_ids[test_mask],
+        "test_trial_sources": {
+            int(trial): data["trial_sources"][int(trial)]
+            for trial in assignment["test_trials"]
+        },
         "selector_fit_seconds": selector_fit_seconds,
         "representation": representation_metadata(selector, channels),
         "window_counts": {
@@ -268,13 +272,39 @@ def binary_metrics(y_true, probabilities, threshold: float) -> dict:
     }
 
 
-def trial_event_metrics(y, probabilities, trial_ids, threshold: float) -> dict:
+def trial_event_evaluation(
+    y,
+    probabilities,
+    trial_ids,
+    trial_sources,
+    threshold: float,
+) -> tuple[dict, list[dict]]:
     unique_trials = np.unique(trial_ids)
     trial_true = np.array([y[trial_ids == trial].max() for trial in unique_trials])
     trial_probability = np.array(
         [probabilities[trial_ids == trial].max() for trial in unique_trials]
     )
-    return binary_metrics(trial_true, trial_probability, threshold)
+    trial_predictions = (trial_probability >= threshold).astype(np.int64)
+    details = []
+    for index, trial in enumerate(unique_trials):
+        mask = trial_ids == trial
+        source = trial_sources[int(trial)]
+        details.append(
+            {
+                "trial_id": int(trial),
+                "source_csv": source,
+                "activity": Path(source).parts[0] if source else "unknown",
+                "true_label": int(trial_true[index]),
+                "predicted_label": int(trial_predictions[index]),
+                "maximum_window_probability": float(trial_probability[index]),
+                "fall_windows": int(y[mask].sum()),
+                "predicted_fall_windows": int(
+                    (probabilities[mask] >= threshold).sum()
+                ),
+                "retained_windows": int(mask.sum()),
+            }
+        )
+    return binary_metrics(trial_true, trial_probability, threshold), details
 
 
 def train_one_seed(fold_data: dict, seed: int, args, device) -> dict:
@@ -339,6 +369,13 @@ def train_one_seed(fold_data: dict, seed: int, args, device) -> dict:
     training_seconds = time.perf_counter() - started
     model.load_state_dict(best_state)
     probabilities, targets = predict(model, test_loader, device)
+    event_metrics, trial_predictions = trial_event_evaluation(
+        targets,
+        probabilities,
+        fold_data["test_trial_ids"],
+        fold_data["test_trial_sources"],
+        args.threshold,
+    )
     return {
         "seed": seed,
         "best_epoch": best_epoch,
@@ -347,12 +384,8 @@ def train_one_seed(fold_data: dict, seed: int, args, device) -> dict:
         "training_seconds": training_seconds,
         "model_parameters": int(sum(p.numel() for p in model.parameters())),
         "window_metrics": binary_metrics(targets, probabilities, args.threshold),
-        "trial_event_metrics": trial_event_metrics(
-            targets,
-            probabilities,
-            fold_data["test_trial_ids"],
-            args.threshold,
-        ),
+        "trial_event_metrics": event_metrics,
+        "trial_predictions": trial_predictions,
     }
 
 

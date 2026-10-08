@@ -48,8 +48,10 @@ The pipeline's separate PCA and scaler output is fitted on the entire dataset.
 Using it during evaluation would leak held-out data. The current ML path reads
 the 56-channel manual-label file and fits StandardScaler on training data only.
 
-The window duration, stride, sample count, and filter cutoff are constants in
-pipeline/preprocess_pipeline_v1.py. They are not command-line arguments.
+The window duration, stride, and sample count are constants in
+pipeline/preprocess_pipeline_v1.py. The Butterworth cutoff defaults to 20 Hz
+and can be changed with `--butter-cutoff-hz`; the selected value is written to
+the output manifest.
 
 ## Manual window labels
 
@@ -173,6 +175,90 @@ The 56-channel baseline has a larger first convolution than k=12 methods, so
 the comparison includes the real accuracy/runtime/model-size tradeoff rather
 than pretending every representation has the same parameter count.
 
+## Butterworth 10/15/20 Hz experiment
+
+This is a paired preprocessing experiment. Generate all three candidates from
+the same raw OPI data with the current pipeline, including a fresh 20 Hz
+candidate. Only `--butter-cutoff-hz` changes. The fourth-order causal filter,
+EMA, 1.5-second window, 0.25-second stride, 150 samples, 56-channel model
+input, labels, folds, seeds, and CNN–GRU settings remain fixed.
+
+### 1. Generate three separate filtered datasets
+
+Run from the repository root:
+
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_cutoff10 --k 12 --butter-cutoff-hz 10
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_cutoff15 --k 12 --butter-cutoff-hz 15
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_cutoff20 --k 12 --butter-cutoff-hz 20
+
+Confirm each `manifest.json` records the requested `butter_cutoff_hz`, filter
+order 4, 1.5-second window, 0.25-second stride, the same window count, shape,
+and class counts. Keep the manifests with their datasets.
+
+### 2. Reapply identical manual labels
+
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_cutoff10/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_cutoff15/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_cutoff15/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_cutoff20/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_cutoff20/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+
+Each command should report the same counts: total windows, positive fall
+windows, negative windows, ambiguous windows, and zero-overlap windows from
+fall recordings. A difference means the candidates are not paired correctly.
+
+### 3. Record fall-transient preservation
+
+    python preprocessing/pipeline/analyze_butterworth_cutoffs.py --data-root dataset_opi --annotations preprocessing/annotations/fall_intervals.csv --cutoffs 10 15 20 --baseline-cutoff 20 --out preprocessing/cutoff_experiments/opi_15win_10_15_20 --plots
+
+This creates `signal_preservation.json`, a per-trial CSV, and one plot for each
+of the 40 annotated fall recordings. It records event energy, peak RMS,
+contrast, correlation with 20 Hz, normalized error, and peak-time shift. Check
+the minimum and individual trials as well as the median. Reject a cutoff that
+visibly flattens or shifts important fall structure even when its average
+retention looks acceptable.
+
+### 4. Validate folds before training
+
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --check-only
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff15/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --check-only
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff20/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --check-only
+
+The printed train/validation/test trial counts and fall/non-fall test counts
+must match. The final summarizer also checks the exact trial assignments.
+
+### 5. Run the paired CNN–GRU evaluation
+
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --out preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff10.json
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff15/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --out preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff15.json
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_cutoff20/manual_labels/filtered_windows.npz --methods all_56_channels --folds 5 --training-seeds 42 12345 2026 --epochs 30 --out preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff20.json
+
+These commands train 15 models per cutoff: five held-out folds times three
+training seeds. Run all three with the same machine and software environment.
+
+### 6. Verify and create the final report
+
+    python preprocessing/summarize_cutoff_experiment.py --result 10=preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff10.json --result 15=preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff15.json --result 20=preprocessing/cutoff_experiments/opi_15win_10_15_20/model_cutoff20.json --manifest 10=preprocessing/processed/opi_15win_cutoff10/manifest.json --manifest 15=preprocessing/processed/opi_15win_cutoff15/manifest.json --manifest 20=preprocessing/processed/opi_15win_cutoff20/manifest.json --signal-report preprocessing/cutoff_experiments/opi_15win_10_15_20/signal_preservation.json --out-json preprocessing/cutoff_experiments/opi_15win_10_15_20/final_comparison.json --out-markdown preprocessing/cutoff_experiments/opi_15win_10_15_20/final_report.md
+
+The summarizer refuses to compare results if preprocessing invariants, model
+settings, data counts, or grouped fold assignments differ. Its report includes
+accuracy, fall precision, fall recall, fall F1, FP/FN counts, variation across
+folds, every fold's recall/F1, trial-event metrics, fall-subtype recall,
+non-fall activity false-alarm rates, and signal preservation. Each model JSON
+also retains the source, maximum probability, and decision for every held-out
+trial and training seed.
+
+Use this decision order:
+
+1. Reject any cutoff that damages important fall traces.
+2. Reject any cutoff that materially increases false negatives or consistently
+   lowers fall recall across held-out folds.
+3. Compare F1, precision, false positives, and trial-event behavior among the
+   remaining candidates.
+4. Inspect fold variation. A small mean improvement with a worse fold or much
+   larger variation is inconclusive.
+5. Prefer the lowest acceptable cutoff only when its evidence is consistent.
+   Otherwise retain the established 20 Hz baseline. All three settings have
+   essentially the same deployment compute cost because filter order is fixed.
+
 ## Experiment priority
 
 Keep the raw trials, manual overlap rule, 1.5-second window, 0.25-second
@@ -180,9 +266,8 @@ stride, 150 samples, folds, CNN–GRU settings, and seeds fixed while changing
 one preprocessing decision.
 
 1. Run and inspect the new CNN–GRU feature comparison.
-2. Test a modest causal Hampel stage before Butterworth. Check fall traces as
-   well as held-out metrics so denoising does not erase the event.
-3. With the Hampel decision fixed, compare Butterworth cutoffs 10/15/20 Hz.
+2. Keep Hampel out of the current pipeline; its experiment is closed.
+3. Run the paired Butterworth cutoff comparison documented above.
 4. Re-run the seven-representation CNN–GRU comparison on the chosen filtered
    signal.
 5. Sweep k only if a reduced representation beats the 56-channel reference.
@@ -200,11 +285,13 @@ Overlapping windows from one trial must always stay in one data partition.
 | pipeline/preprocess_pipeline_v1.py | Raw trials to filtered windows and legacy PCA artifact |
 | pipeline/apply_fall_annotations.py | Manual intervals to per-window y_binary |
 | pipeline/inspect_trial.py | Visual inspection of signal-processing stages |
+| pipeline/analyze_butterworth_cutoffs.py | Fall-transient metrics and plots for cutoff candidates |
 | run_comparison.py | Paired grouped CNN–GRU comparison |
 | feature_selection/config.py | Shared k, currently 12 |
 | feature_selection/p1_methods/ | MI, RFE, and Random Forest selectors |
 | feature_selection/p2_methods/ | PCA, ICA, and manual-variance selectors |
 | comparison_results/ | Saved feature comparison JSON files |
+| summarize_cutoff_experiment.py | Validate paired cutoff runs and produce the final report |
 
 ## Live Orange Pi handoff
 

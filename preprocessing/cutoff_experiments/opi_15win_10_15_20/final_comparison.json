@@ -1,0 +1,659 @@
+{
+  "validation": {
+    "cutoffs_hz": [
+      10.0,
+      15.0,
+      20.0
+    ],
+    "method": "all_56_channels",
+    "preprocessing_invariants_match": true,
+    "model_configs_match": true,
+    "fold_assignments_match": true,
+    "fold_count": 5,
+    "training_seeds": [
+      42,
+      12345,
+      2026
+    ]
+  },
+  "candidates": {
+    "10.0": {
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\opi_15win_cutoff10\\manifest.json",
+      "model_result": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\cutoff_experiments\\opi_15win_10_15_20\\model_cutoff10.json",
+      "window_metrics": {
+        "accuracy": {
+          "mean": 0.8526896099639464,
+          "std_across_folds": 0.03566514094074246,
+          "fold_means": [
+            0.7925925925925926,
+            0.8651851851851852,
+            0.8495575221238938,
+            0.8746312684365781,
+            0.8814814814814814
+          ],
+          "range_across_folds": 0.0888888888888888
+        },
+        "fall_precision": {
+          "mean": 0.6938134641635568,
+          "std_across_folds": 0.10279576802840922,
+          "fold_means": [
+            0.5472639155595616,
+            0.6610188192466673,
+            0.818536803056927,
+            0.7576477920227921,
+            0.6845999909318362
+          ],
+          "range_across_folds": 0.27127288749736544
+        },
+        "fall_recall": {
+          "mean": 0.7852780617692898,
+          "std_across_folds": 0.16076165891873415,
+          "fold_means": [
+            0.8086419753086419,
+            0.9212121212121213,
+            0.52046783625731,
+            0.7722222222222221,
+            0.9038461538461539
+          ],
+          "range_across_folds": 0.4007442849548113
+        },
+        "fall_f1": {
+          "mean": 0.7201138283422377,
+          "std_across_folds": 0.06975527570335559,
+          "fold_means": [
+            0.6524274160775486,
+            0.7695875800700515,
+            0.6359802944349416,
+            0.7635970571590266,
+            0.7789767939696204
+          ],
+          "range_across_folds": 0.14299649953467874
+        },
+        "total_true_negative": 2231,
+        "total_false_positive": 316,
+        "total_false_negative": 182,
+        "total_true_positive": 652
+      },
+      "trial_event_metrics": {
+        "accuracy": {
+          "mean": 0.7939393939393941,
+          "std_across_folds": 0.09065621394940358,
+          "fold_means": [
+            0.6515151515151515,
+            0.8030303030303031,
+            0.7727272727272728,
+            0.8636363636363636,
+            0.8787878787878788
+          ],
+          "range_across_folds": 0.2272727272727273
+        },
+        "fall_precision": {
+          "mean": 0.6741469967940555,
+          "std_across_folds": 0.09768022903078633,
+          "fold_means": [
+            0.5141277023629964,
+            0.6495726495726495,
+            0.7242063492063493,
+            0.7272727272727272,
+            0.7555555555555555
+          ],
+          "range_across_folds": 0.2414278531925591
+        },
+        "fall_recall": {
+          "mean": 0.9166666666666667,
+          "std_across_folds": 0.1640418307085794,
+          "fold_means": [
+            0.9583333333333334,
+            1.0,
+            0.625,
+            1.0,
+            1.0
+          ],
+          "range_across_folds": 0.375
+        },
+        "fall_f1": {
+          "mean": 0.764951303379221,
+          "std_across_folds": 0.09236960684538686,
+          "fold_means": [
+            0.6674396135265702,
+            0.7873015873015875,
+            0.6686507936507936,
+            0.8421052631578948,
+            0.8592592592592593
+          ],
+          "range_across_folds": 0.19181964573268906
+        },
+        "total_true_negative": 152,
+        "total_false_positive": 58,
+        "total_false_negative": 10,
+        "total_true_positive": 110
+      },
+      "trial_activity_summary": {
+        "bend": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 9,
+          "predicted_fall": 21,
+          "false_alarm_rate": 0.7,
+          "errors": 21
+        },
+        "fall_backward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 26,
+          "predicted_fall": 26,
+          "fall_recall": 0.8666666666666667,
+          "errors": 4
+        },
+        "fall_forward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sideways": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sitting": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 24,
+          "predicted_fall": 24,
+          "fall_recall": 0.8,
+          "errors": 6
+        },
+        "sit_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 25,
+          "predicted_fall": 5,
+          "false_alarm_rate": 0.16666666666666666,
+          "errors": 5
+        },
+        "sit_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 29,
+          "predicted_fall": 1,
+          "false_alarm_rate": 0.03333333333333333,
+          "errors": 1
+        },
+        "squat_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 25,
+          "predicted_fall": 5,
+          "false_alarm_rate": 0.16666666666666666,
+          "errors": 5
+        },
+        "squat_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 27,
+          "predicted_fall": 3,
+          "false_alarm_rate": 0.1,
+          "errors": 3
+        },
+        "static": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 28,
+          "predicted_fall": 2,
+          "false_alarm_rate": 0.06666666666666667,
+          "errors": 2
+        },
+        "walk": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 9,
+          "predicted_fall": 21,
+          "false_alarm_rate": 0.7,
+          "errors": 21
+        }
+      }
+    },
+    "15.0": {
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\opi_15win_cutoff15\\manifest.json",
+      "model_result": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\cutoff_experiments\\opi_15win_10_15_20\\model_cutoff15.json",
+      "window_metrics": {
+        "accuracy": {
+          "mean": 0.806498852835136,
+          "std_across_folds": 0.07591164699149516,
+          "fold_means": [
+            0.7807407407407406,
+            0.8770370370370371,
+            0.8451327433628318,
+            0.8436578171091446,
+            0.6859259259259259
+          ],
+          "range_across_folds": 0.19111111111111112
+        },
+        "fall_precision": {
+          "mean": 0.6220478429133899,
+          "std_across_folds": 0.13971513306458447,
+          "fold_means": [
+            0.5326198408390189,
+            0.6835296002563487,
+            0.7756715152185536,
+            0.6911300505050505,
+            0.4272882077479778
+          ],
+          "range_across_folds": 0.3483833074705758
+        },
+        "fall_recall": {
+          "mean": 0.7557409452146294,
+          "std_across_folds": 0.13363299646857443,
+          "fold_means": [
+            0.8148148148148148,
+            0.9272727272727272,
+            0.5614035087719298,
+            0.7444444444444445,
+            0.7307692307692308
+          ],
+          "range_across_folds": 0.36586921850079746
+        },
+        "fall_f1": {
+          "mean": 0.6644163406635982,
+          "std_across_folds": 0.09639747165872437,
+          "fold_means": [
+            0.6416418313129754,
+            0.7869048492855745,
+            0.6489967056004792,
+            0.7167605393411846,
+            0.5277777777777778
+          ],
+          "range_across_folds": 0.2591270715077967
+        },
+        "total_true_negative": 2098,
+        "total_false_positive": 449,
+        "total_false_negative": 205,
+        "total_true_positive": 629
+      },
+      "trial_event_metrics": {
+        "accuracy": {
+          "mean": 0.7393939393939395,
+          "std_across_folds": 0.0768108597311308,
+          "fold_means": [
+            0.6969696969696969,
+            0.787878787878788,
+            0.7424242424242425,
+            0.8333333333333334,
+            0.6363636363636364
+          ],
+          "range_across_folds": 0.19696969696969702
+        },
+        "fall_precision": {
+          "mean": 0.608123423417541,
+          "std_across_folds": 0.07508710056427167,
+          "fold_means": [
+            0.5524671407024347,
+            0.6324786324786325,
+            0.6515151515151515,
+            0.6940170940170941,
+            0.5101390983743924
+          ],
+          "range_across_folds": 0.18387799564270169
+        },
+        "fall_recall": {
+          "mean": 0.9416666666666668,
+          "std_across_folds": 0.1304372986874877,
+          "fold_means": [
+            1.0,
+            1.0,
+            0.7083333333333334,
+            1.0,
+            1.0
+          ],
+          "range_across_folds": 0.29166666666666663
+        },
+        "fall_f1": {
+          "mean": 0.7298257220362483,
+          "std_across_folds": 0.06373508713928733,
+          "fold_means": [
+            0.7097258297258296,
+            0.7746031746031746,
+            0.6754385964912281,
+            0.816931216931217,
+            0.6724297924297925
+          ],
+          "range_across_folds": 0.14450142450142445
+        },
+        "total_true_negative": 131,
+        "total_false_positive": 79,
+        "total_false_negative": 7,
+        "total_true_positive": 113
+      },
+      "trial_activity_summary": {
+        "bend": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 8,
+          "predicted_fall": 22,
+          "false_alarm_rate": 0.7333333333333333,
+          "errors": 22
+        },
+        "fall_backward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 29,
+          "predicted_fall": 29,
+          "fall_recall": 0.9666666666666667,
+          "errors": 1
+        },
+        "fall_forward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sideways": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sitting": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 24,
+          "predicted_fall": 24,
+          "fall_recall": 0.8,
+          "errors": 6
+        },
+        "sit_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 21,
+          "predicted_fall": 9,
+          "false_alarm_rate": 0.3,
+          "errors": 9
+        },
+        "sit_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 28,
+          "predicted_fall": 2,
+          "false_alarm_rate": 0.06666666666666667,
+          "errors": 2
+        },
+        "squat_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 23,
+          "predicted_fall": 7,
+          "false_alarm_rate": 0.23333333333333334,
+          "errors": 7
+        },
+        "squat_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 23,
+          "predicted_fall": 7,
+          "false_alarm_rate": 0.23333333333333334,
+          "errors": 7
+        },
+        "static": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 20,
+          "predicted_fall": 10,
+          "false_alarm_rate": 0.3333333333333333,
+          "errors": 10
+        },
+        "walk": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 8,
+          "predicted_fall": 22,
+          "false_alarm_rate": 0.7333333333333333,
+          "errors": 22
+        }
+      }
+    },
+    "20.0": {
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\opi_15win_cutoff20\\manifest.json",
+      "model_result": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\cutoff_experiments\\opi_15win_10_15_20\\model_cutoff20.json",
+      "window_metrics": {
+        "accuracy": {
+          "mean": 0.8165414618157982,
+          "std_across_folds": 0.04982236050264927,
+          "fold_means": [
+            0.7748148148148148,
+            0.8281481481481481,
+            0.8525073746312684,
+            0.8716814159292036,
+            0.7555555555555555
+          ],
+          "range_across_folds": 0.11612586037364803
+        },
+        "fall_precision": {
+          "mean": 0.6484689111048401,
+          "std_across_folds": 0.13631593354798352,
+          "fold_means": [
+            0.5291460780307091,
+            0.6044069449642205,
+            0.8275458120659359,
+            0.7545462601914213,
+            0.5266994602719137
+          ],
+          "range_across_folds": 0.3008463517940222
+        },
+        "fall_recall": {
+          "mean": 0.7342314735297192,
+          "std_across_folds": 0.12868679659913018,
+          "fold_means": [
+            0.7098765432098766,
+            0.8606060606060607,
+            0.5263157894736842,
+            0.7666666666666666,
+            0.8076923076923078
+          ],
+          "range_across_folds": 0.3342902711323765
+        },
+        "fall_f1": {
+          "mean": 0.6681276863256306,
+          "std_across_folds": 0.06439829666291881,
+          "fold_means": [
+            0.6017348792939344,
+            0.7076523196477389,
+            0.643072493016502,
+            0.7598258903335218,
+            0.628352849336456
+          ],
+          "range_across_folds": 0.15809101103958734
+        },
+        "total_true_negative": 2150,
+        "total_false_positive": 397,
+        "total_false_negative": 223,
+        "total_true_positive": 611
+      },
+      "trial_event_metrics": {
+        "accuracy": {
+          "mean": 0.7666666666666667,
+          "std_across_folds": 0.06117160375207986,
+          "fold_means": [
+            0.6969696969696969,
+            0.7727272727272728,
+            0.7575757575757575,
+            0.8636363636363636,
+            0.7424242424242425
+          ],
+          "range_across_folds": 0.16666666666666674
+        },
+        "fall_precision": {
+          "mean": 0.6363336989807579,
+          "std_across_folds": 0.0723800338087285,
+          "fold_means": [
+            0.546031746031746,
+            0.6153846153846154,
+            0.6845238095238096,
+            0.7313131313131312,
+            0.6044151926504868
+          ],
+          "range_across_folds": 0.18528138528138527
+        },
+        "fall_recall": {
+          "mean": 0.925,
+          "std_across_folds": 0.16770509831248423,
+          "fold_means": [
+            1.0,
+            1.0,
+            0.625,
+            1.0,
+            1.0
+          ],
+          "range_across_folds": 0.375
+        },
+        "fall_f1": {
+          "mean": 0.7425085914170582,
+          "std_across_folds": 0.07072738723972806,
+          "fold_means": [
+            0.7061923583662715,
+            0.761904761904762,
+            0.6527777777777777,
+            0.8436647173489279,
+            0.7480033416875522
+          ],
+          "range_across_folds": 0.19088693957115022
+        },
+        "total_true_negative": 142,
+        "total_false_positive": 68,
+        "total_false_negative": 9,
+        "total_true_positive": 111
+      },
+      "trial_activity_summary": {
+        "bend": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 9,
+          "predicted_fall": 21,
+          "false_alarm_rate": 0.7,
+          "errors": 21
+        },
+        "fall_backward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 27,
+          "predicted_fall": 27,
+          "fall_recall": 0.9,
+          "errors": 3
+        },
+        "fall_forward": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sideways": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 30,
+          "predicted_fall": 30,
+          "fall_recall": 1.0,
+          "errors": 0
+        },
+        "fall_sitting": {
+          "true_label": 1,
+          "evaluations": 30,
+          "correct": 24,
+          "predicted_fall": 24,
+          "fall_recall": 0.8,
+          "errors": 6
+        },
+        "sit_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 23,
+          "predicted_fall": 7,
+          "false_alarm_rate": 0.23333333333333334,
+          "errors": 7
+        },
+        "sit_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 29,
+          "predicted_fall": 1,
+          "false_alarm_rate": 0.03333333333333333,
+          "errors": 1
+        },
+        "squat_down": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 25,
+          "predicted_fall": 5,
+          "false_alarm_rate": 0.16666666666666666,
+          "errors": 5
+        },
+        "squat_stand": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 24,
+          "predicted_fall": 6,
+          "false_alarm_rate": 0.2,
+          "errors": 6
+        },
+        "static": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 24,
+          "predicted_fall": 6,
+          "false_alarm_rate": 0.2,
+          "errors": 6
+        },
+        "walk": {
+          "true_label": 0,
+          "evaluations": 30,
+          "correct": 8,
+          "predicted_fall": 22,
+          "false_alarm_rate": 0.7333333333333333,
+          "errors": 22
+        }
+      }
+    }
+  },
+  "signal_summary": {
+    "10.0": {
+      "fall_trials": 40,
+      "median_event_energy_vs_baseline_pct": 94.19604573789,
+      "minimum_event_energy_vs_baseline_pct": 85.70234063712917,
+      "median_event_peak_rms_vs_baseline_pct": 98.34624309352247,
+      "minimum_event_peak_rms_vs_baseline_pct": 67.65333913833564,
+      "median_event_correlation_with_baseline": 0.8720813963844548,
+      "median_event_nrmse_vs_baseline_pct": 45.299745574887936,
+      "maximum_absolute_peak_time_shift_sec": 0.4620000000000051
+    },
+    "15.0": {
+      "fall_trials": 40,
+      "median_event_energy_vs_baseline_pct": 97.77148348448561,
+      "minimum_event_energy_vs_baseline_pct": 93.4640313390154,
+      "median_event_peak_rms_vs_baseline_pct": 99.41850741372143,
+      "minimum_event_peak_rms_vs_baseline_pct": 79.16972805720393,
+      "median_event_correlation_with_baseline": 0.9650238852985246,
+      "median_event_nrmse_vs_baseline_pct": 23.383283903548303,
+      "maximum_absolute_peak_time_shift_sec": 0.23100000000000254
+    },
+    "20.0": {
+      "fall_trials": 40,
+      "median_event_energy_vs_baseline_pct": 100.0,
+      "minimum_event_energy_vs_baseline_pct": 99.99999999999999,
+      "median_event_peak_rms_vs_baseline_pct": 100.0,
+      "minimum_event_peak_rms_vs_baseline_pct": 99.99999999999999,
+      "median_event_correlation_with_baseline": 1.0,
+      "median_event_nrmse_vs_baseline_pct": 0.0,
+      "maximum_absolute_peak_time_shift_sec": 0.0
+    }
+  }
+}
