@@ -17,7 +17,10 @@ Two real pipeline changes happened since this workflow was first written, both d
 - Any `processed/<version>/` output generated **before** this change is now stale — the actual numeric values changed. Re-run `preprocess_pipeline_v1.py` on anything you plan to trust going forward.
 - `DC removal: max residual mean` is **no longer forced to ~0** by construction the way the old mean-subtraction was. Small-but-nonzero (we saw ~2–4 on test data) is now the expected healthy range, not a red flag — see Phase 3's updated checklist below.
 - A new failure mode exists that didn't before: a **cold-start ramp artifact** at the start of each trial, if the EMA baseline hadn't converged yet. The warm-start (using each trial's first ~0.5s as the initial baseline) is meant to prevent this — worth specifically checking for on real data, not just trusting it worked because it worked on synthetic data.
-- `quick_check.py`'s `--data` argument changed in a **separate, earlier fix** (the PCA-leakage correction) — it now points at the `shared_filtered/` subfolder, not the top-level `processed/<version>/` folder. If you have this workflow doc open in an old tab, double-check you're not running a stale command from memory.
+- `quick_check.py` was intentionally removed. Preprocessing and feature
+  representations are now evaluated directly with the CNN–GRU through
+  `preprocessing/run_comparison.py`, using manual `y_binary` labels and
+  trial-grouped folds.
 
 ---
 
@@ -44,7 +47,11 @@ Validates the *code*, not real signal quality — catches bugs cheaply before th
 - [ ] Confirm clean shutdown both ways: `Ctrl+C` mid-session, and pressing `Q` — check the continuous CSV has all frames flushed (no data lost), and (on non-Windows) your terminal isn't left in cbreak mode afterward
 - [ ] Generate a handful of synthetic per-trial CSVs matching the real per-trial schema (`seq, timestamp_us, rssi, sc_000...sc_055`)
 - [ ] Run `preprocess_pipeline_v1.py --verbose` against them — confirm no `[ERROR]`s, shape assertion passes, `windows.npz` and `shared_filtered/filtered_windows.npz` both get written
-- [ ] Run `quick_check.py --data <out>/shared_filtered` and `run_comparison.py --data <out>/shared_filtered` (`--n-folds 2` or `3`, thin synthetic data) — confirm both run to completion and produce a ranked summary, even if the actual numbers are meaningless on fake data
+- [ ] Apply manual annotations to produce
+  `<out>/manual_labels/filtered_windows.npz`, then run
+  `python preprocessing/run_comparison.py --data <out>/manual_labels/filtered_windows.npz --check-only`.
+  For a training-path smoke test, use two methods, two folds, one seed, and
+  one epoch; the resulting metrics are mechanically useful only.
 
 **Gate:** don't proceed to real data collection until this phase is clean. Any bug here is far cheaper to fix now than after a real session.
 
@@ -77,10 +84,12 @@ Validates the *code*, not real signal quality — catches bugs cheaply before th
 
 ---
 
-## Phase 4 — Pilot: quick numeric mechanism check
+## Phase 4 — Pilot: CNN–GRU mechanism check
 
-- [ ] `quick_check.py --data ./processed/pilot/shared_filtered --n-folds 3` — confirm it runs, produces `mean ± std`, and the `[WARN]` about thin folds appears (expected — pilot data is intentionally small)
-- [ ] `run_comparison.py --data ./processed/pilot/shared_filtered --n-folds 3` — confirm all 6 methods run and produce a ranked summary
+- [ ] Apply manual interval labels to the pilot windows; confirm ambiguous
+  windows are excluded and whole trials remain grouped.
+- [ ] Run a reduced CNN–GRU smoke comparison, for example:
+  `python preprocessing/run_comparison.py --data preprocessing/processed/pilot/manual_labels/filtered_windows.npz --methods all_56_channels pca --folds 2 --training-seeds 42 --epochs 1`.
 
 **Explicitly do NOT treat any number from this phase as a real result.** This phase only proves the *mechanism* works — same reasoning as Phase 1, just now on real (if thin) signal instead of synthetic.
 
@@ -95,13 +104,19 @@ Validates the *code*, not real signal quality — catches bugs cheaply before th
 
 ---
 
-## Phase 6 — Ablation series (v1.1 → v1.5), quick-check each
+## Phase 6 — Ablation series (v1.1 → v1.5)
 
 For each version:
 
 - [ ] Run `preprocess_pipeline_v1.py` with that version's change (Hampel filter, cutoff, etc.) → `processed/v1_X/`
-- [ ] Run `quick_check.py --data ./processed/v1_X/shared_filtered --n-folds 5 --out ./quick_check_results/v1_X.json`
-- [ ] **Compare against the previous version's mean ± std — check for overlap, not just which mean is higher.** A version only counts as a real improvement if the gap is large relative to both stds. Overlapping ranges = treat as noise, not a win.
+- [ ] Apply the same manual fall intervals and 0.5-second overlap rule to
+  create `processed/v1_X/manual_labels/filtered_windows.npz`.
+- [ ] Compare the candidate with the same CNN–GRU folds and training seeds.
+  Keep the 56-channel representation fixed while testing filters so the
+  preprocessing change is the only experimental variable.
+- [ ] Compare accuracy, fall precision, fall recall, fall F1, confusion
+  counts, and variation across folds. A small mean difference relative to
+  fold variation is not a clear win.
 - [ ] Log every version's result (even losing ones) — this becomes your Ch.4 ablation table
 
 **Candidate for this series, not yet tested:** a causal Butterworth high-pass (via the same `sosfilt` machinery already in use) as an alternative to EMA for DC removal — theoretically sharper cutoff, unproven on real data yet. Worth adding as its own version if time allows, same discipline as any other ablation: test it, don't assume it's better.
@@ -112,19 +127,25 @@ For each version:
 
 ## Phase 7 — Feature-selection bake-off, on real data
 
-- [ ] Run `run_comparison.py --data ./processed/<locked-version>/shared_filtered --n-folds 5`
-- [ ] Review the ranked summary **and the confusion matrices**, not just fall-recall
-- [ ] Eliminate methods that are clearly weak (near-chance) or clearly unstable (large std, like the pilot ICA example) — logistic regression is reliable for this
-- [ ] **Shortlist the top 2–3 methods.** Do not force a single winner from this stage — logistic regression can't reliably rank close contenders, and the real decision belongs to the actual model (Phase 8)
+- [ ] Run
+  `python preprocessing/run_comparison.py --data preprocessing/processed/<locked-version>/manual_labels/filtered_windows.npz`.
+- [ ] This trains the all-56-channel baseline plus all six methods using the
+  CNN–GRU, five paired outer folds, and three seeds by default.
+- [ ] Review accuracy, fall precision, fall recall, fall F1, confusion counts,
+  fold variation, model parameters, and selector/training time.
+- [ ] Shortlist methods only when their CNN–GRU results and deployment costs
+  justify replacing all 56 channels.
 
 ---
 
-## Phase 8 — Handoff to the real model
+## Phase 8 — Lock the CNN–GRU representation
 
-- [ ] Export the shortlisted 2–3 processed datasets (not just one) to P3
-- [ ] P3 runs short/abbreviated training passes on each shortlisted candidate (not full convergence) early in their model work
-- [ ] Final feature-selection method is decided by **actual CNN+GRU validation performance**, not the quick-check ranking
-- [ ] Once decided: refit PCA/StandardScaler (or the winning method) on the **complete** real dataset, re-run `quick_check.py` once more to confirm the locked config still holds
+- [ ] Select the representation from the paired CNN–GRU comparison rather
+  than from a proxy classifier.
+- [ ] If a reduced method wins, refit its selector and StandardScaler on the
+  final allowed training data and save both artifacts with the trained model.
+- [ ] Keep a new, untouched final dataset for assessment because existing
+  fixed test results already informed configuration choices.
 - [ ] Run the sklearn ↔ manual-numpy equivalence check (`docs/interfaces.md` §5) before P1 wires the locked pipeline into OPi inference
 
 ---
@@ -148,7 +169,7 @@ This phase doesn't exist yet as working code — recording it now so the require
 | Replay mode / synthetic tests | Code bugs, before any real data is at risk |
 | `--verbose` pipeline diagnostics | Structural bugs per-trial (bad interpolation, filter misconfiguration, energy increasing) |
 | `inspect_trial.py` | Bugs a *number* wouldn't catch — smoothed-away transients, misaligned interpolation, cold-start drift, visually indistinguishable classes |
-| `quick_check.py` | Whether a pipeline *version* change actually helped (trial-level split, per-fold PCA fit, k-fold, std-aware comparison) |
-| `run_comparison.py` | Which feature-selection *method* is best, fairly (same data, same folds, all 6 at once) — and whether a method is unstable, not just its average score |
-| Real model (Phase 8) | The only thing that can actually confirm what quick-check ranking claimed, for nonlinear separability logistic regression can't see |
+| `run_comparison.py --check-only` | Manual-label validity and paired trial-fold construction, without training |
+| `run_comparison.py` | Direct CNN–GRU comparison of all 56 channels and the six feature methods using the same folds and seeds |
+| Phase 8 | Locking and exporting the winning CNN–GRU representation and its fitted transforms |
 | Phase 9 (future) | Whether the live OPi implementation actually matches what was validated offline, not just in theory |
