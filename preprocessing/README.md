@@ -173,6 +173,49 @@ The 56-channel baseline has a larger first convolution than k=12 methods, so
 the comparison includes the real accuracy/runtime/model-size tradeoff rather
 than pretending every representation has the same parameter count.
 
+## Optional causal Hampel experiment — 2026-10-08
+
+The pipeline now has a modular Hampel stage between causal EMA DC removal and
+the Butterworth filter. It is disabled unless `--hampel` is passed, so the
+established baseline behavior remains the default. The implementation uses
+only observed past samples: at sample `t`, its reference is
+`[t-window, t)`. It therefore has zero look-ahead delay and can be reproduced
+on the Orange Pi by retaining a short history per channel.
+
+The first controlled setting used a 7-sample history and 3.5 scaled-MAD
+threshold. Reproduce both candidates from the repository root:
+
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_hampel_off_20261008 --k 12
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_hampel_w7_n35_causal_20261008 --k 12 --hampel --hampel-window 7 --hampel-n-sigma 3.5 --fall-annotations preprocessing/annotations/fall_intervals.csv
+
+Apply the same labels to each candidate:
+
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_hampel_off_20261008/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_hampel_off_20261008/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_hampel_w7_n35_causal_20261008/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_hampel_w7_n35_causal_20261008/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+
+Run the paired preliminary model screen:
+
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_hampel_off_20261008/manual_labels/filtered_windows.npz --methods all_56_channels --folds 2 --training-seeds 42 --epochs 30 --out preprocessing/comparison_results/hampel_off_w7_n35_paired_2fold_seed42_20261008.json
+    python preprocessing/run_comparison.py --data preprocessing/processed/opi_15win_hampel_w7_n35_causal_20261008/manual_labels/filtered_windows.npz --methods all_56_channels --folds 2 --training-seeds 42 --epochs 30 --out preprocessing/comparison_results/hampel_on_w7_n35_paired_2fold_seed42_20261008.json
+
+The setting failed the fall-preservation gate. It changed 11.813% of cells;
+median/minimum annotated-fall energy retention was 93.39%/62.65%, and 26 of
+40 falls retained under 95%. In the two-fold, one-seed CNN–GRU screen, Hampel
+reduced false positives but raised false negatives from 72 to 102 and lowered
+window fall recall from 0.742 to 0.636. Keep Hampel off and do not promote this
+setting to the full five-fold, three-seed run. See
+`comparison_results/hampel_w7_n35_preliminary_report_20261008.md` for the full
+table and exact artifact paths.
+
+Inspect any candidate on an actual recording before training:
+
+    python preprocessing/pipeline/inspect_hampel.py --file dataset_opi/fall_forward/csi_fall_forward_001_144042.csv --hampel-window 7 --hampel-n-sigma 3.5 --out preprocessing/diagnostics/hampel_candidate.png
+
+The on-candidate directory records aggregate and per-trial changes in
+`diagnostics/hampel_diagnostics.json` and `.csv`. Removing `--hampel` fully
+bypasses the stage; `pipeline/hampel.py` and `pipeline/inspect_hampel.py` are
+independent modules and do not alter the default path.
+
 ## Experiment priority
 
 Keep the raw trials, manual overlap rule, 1.5-second window, 0.25-second
@@ -180,9 +223,9 @@ stride, 150 samples, folds, CNN–GRU settings, and seeds fixed while changing
 one preprocessing decision.
 
 1. Run and inspect the new CNN–GRU feature comparison.
-2. Test a modest causal Hampel stage before Butterworth. Check fall traces as
-   well as held-out metrics so denoising does not erase the event.
-3. With the Hampel decision fixed, compare Butterworth cutoffs 10/15/20 Hz.
+2. Keep Hampel disabled: the 7-sample/3.5-MAD candidate failed the trace and
+   fall-recall screen documented above.
+3. With Hampel disabled, compare Butterworth cutoffs 10/15/20 Hz.
 4. Re-run the seven-representation CNN–GRU comparison on the chosen filtered
    signal.
 5. Sweep k only if a reduced representation beats the 56-channel reference.
@@ -200,6 +243,8 @@ Overlapping windows from one trial must always stay in one data partition.
 | pipeline/preprocess_pipeline_v1.py | Raw trials to filtered windows and legacy PCA artifact |
 | pipeline/apply_fall_annotations.py | Manual intervals to per-window y_binary |
 | pipeline/inspect_trial.py | Visual inspection of signal-processing stages |
+| pipeline/hampel.py | Optional past-only Hampel operation and preservation metrics |
+| pipeline/inspect_hampel.py | Hampel off/on fall-trace plots and JSON report |
 | run_comparison.py | Paired grouped CNN–GRU comparison |
 | feature_selection/config.py | Shared k, currently 12 |
 | feature_selection/p1_methods/ | MI, RFE, and Random Forest selectors |

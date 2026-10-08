@@ -8,7 +8,8 @@ Reads per-activity trial CSVs produced by csi_logger_headless.py
 (columns: seq, timestamp_us, rssi, sc_000 ... sc_055) and produces
 windowed [150, k] arrays ready for the model, following the pipeline order:
 
-    interpolate (real timestamps) -> DC removal -> Butterworth LPF
+    interpolate (real timestamps) -> DC removal -> optional causal Hampel
+    -> Butterworth LPF
     -> windowing (1.5s / 0.25s stride, resampled to 150 samples)
     -> PCA (fit once, all classes combined) -> StandardScaler
 
@@ -29,6 +30,7 @@ Expected input layout:
 """
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -37,6 +39,23 @@ import pandas as pd
 from scipy.signal import butter, sosfilt, lfilter, lfiltic
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
+
+try:
+    from .hampel import (
+        aggregate_hampel_reports,
+        causal_hampel,
+        read_fall_annotations,
+        summarize_hampel,
+        validate_hampel_settings,
+    )
+except ImportError:
+    from hampel import (
+        aggregate_hampel_reports,
+        causal_hampel,
+        read_fall_annotations,
+        summarize_hampel,
+        validate_hampel_settings,
+    )
 
 
 # ── Locked pipeline config ──────────────────────────────────
@@ -48,6 +67,8 @@ BUTTER_CUTOFF  = 20.0
 DC_EMA_TAU_SEC = 3.0
 PCA_K          = 12
 EXPECTED_TRIAL_SEC = 4.0
+HAMPEL_WINDOW_SAMPLES = 7
+HAMPEL_N_SIGMA = 3.5
 
 SC_COLS = [f"sc_{i:03d}" for i in range(56)]
 
@@ -366,12 +387,133 @@ def make_windows(
     )
 
 
+def save_hampel_diagnostics(
+    out_root: Path,
+    settings: dict,
+    reports: list[dict],
+) -> dict:
+    """Save human-readable and complete Hampel preservation diagnostics."""
+    summary = aggregate_hampel_reports(reports)
+    diagnostics_dir = out_root / "diagnostics"
+    diagnostics_dir.mkdir(parents=True, exist_ok=True)
+
+    json_path = diagnostics_dir / "hampel_diagnostics.json"
+    json_path.write_text(
+        json.dumps(
+            {
+                "settings": settings,
+                "summary": summary,
+                "trials": reports,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    fieldnames = [
+        "source_csv",
+        "activity",
+        "sample_rate_hz",
+        "replaced_cells",
+        "replacement_pct",
+        "affected_timepoints",
+        "affected_timepoint_pct",
+        "longest_affected_timepoint_run",
+        "max_consecutive_replacements_one_channel",
+        "energy_retained_pct",
+        "max_abs_correction",
+        "most_replaced_channel",
+        "most_replaced_channel_count",
+        "event_start_sec",
+        "event_end_sec",
+        "event_replacement_pct",
+        "event_affected_timepoints",
+        "event_longest_affected_timepoint_run",
+        "event_energy_retained_pct",
+        "event_rms_retained_pct",
+        "event_contrast_retained_pct",
+    ]
+    csv_path = diagnostics_dir / "hampel_diagnostics.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for report in reports:
+            per_channel = np.asarray(report["per_channel_replacements"])
+            most_replaced_channel = int(np.argmax(per_channel))
+            event = report["event"] or {}
+            writer.writerow(
+                {
+                    "source_csv": report["source_csv"],
+                    "activity": report["activity"],
+                    "sample_rate_hz": report["sample_rate_hz"],
+                    "replaced_cells": report["replaced_cells"],
+                    "replacement_pct": report["replacement_pct"],
+                    "affected_timepoints": report["affected_timepoints"],
+                    "affected_timepoint_pct": report["affected_timepoint_pct"],
+                    "longest_affected_timepoint_run": report[
+                        "longest_affected_timepoint_run"
+                    ],
+                    "max_consecutive_replacements_one_channel": report[
+                        "max_consecutive_replacements_one_channel"
+                    ],
+                    "energy_retained_pct": report["energy_retained_pct"],
+                    "max_abs_correction": report["max_abs_correction"],
+                    "most_replaced_channel": most_replaced_channel,
+                    "most_replaced_channel_count": int(
+                        per_channel[most_replaced_channel]
+                    ),
+                    "event_start_sec": event.get("start_sec"),
+                    "event_end_sec": event.get("end_sec"),
+                    "event_replacement_pct": event.get("replacement_pct"),
+                    "event_affected_timepoints": event.get(
+                        "affected_timepoints"
+                    ),
+                    "event_longest_affected_timepoint_run": event.get(
+                        "longest_affected_timepoint_run"
+                    ),
+                    "event_energy_retained_pct": event.get(
+                        "energy_retained_pct"
+                    ),
+                    "event_rms_retained_pct": event.get("rms_retained_pct"),
+                    "event_contrast_retained_pct": event.get(
+                        "contrast_retained_pct"
+                    ),
+                }
+            )
+
+    print(f"[SAVED] {json_path}")
+    print(f"[SAVED] {csv_path}")
+    print(
+        "[HAMPEL SUMMARY] "
+        f"{summary['replaced_cells']} cells replaced "
+        f"({summary['replacement_pct']:.4f}%) across "
+        f"{summary['trials']} trials"
+    )
+    if summary["fall_trials_with_event_diagnostics"]:
+        print(
+            "[HAMPEL FALL PRESERVATION] median/minimum event energy retained: "
+            f"{summary['median_fall_event_energy_retained_pct']:.2f}% / "
+            f"{summary['minimum_fall_event_energy_retained_pct']:.2f}%; "
+            "median/minimum contrast retained: "
+            f"{summary['median_fall_event_contrast_retained_pct']:.2f}% / "
+            f"{summary['minimum_fall_event_contrast_retained_pct']:.2f}%"
+        )
+    return summary
+
+
 # ── Per-trial pipeline ──────────────────────────────────────
 def process_trial(
     path: Path,
     activity: str,
-    verbose=False
+    verbose=False,
+    hampel_settings=None,
+    event_interval=None,
+    source_csv=None,
+    return_diagnostics=False,
 ):
+    def finish(windows, diagnostics=None):
+        return (windows, diagnostics) if return_diagnostics else windows
+
     stage = "load"
 
     try:
@@ -382,7 +524,7 @@ def process_trial(
                 f"    [WARN] {path.name}: "
                 f"too few valid rows ({len(df)}), skipping"
             )
-            return []
+            return finish([])
 
         if verbose:
             print(
@@ -401,7 +543,7 @@ def process_trial(
                 f"    [WARN] {path.name}: "
                 f"interpolation failed, skipping"
             )
-            return []
+            return finish([])
 
         stage = "quality gate"
 
@@ -432,7 +574,7 @@ def process_trial(
                 f"(seen in real logs following high "
                 f"packet-loss periods). Skipping."
             )
-            return []
+            return finish([])
 
         if real_rate < 30:
             print(
@@ -444,7 +586,7 @@ def process_trial(
                 f"would be fabricated by interpolation "
                 f"rather than measured. Skipping."
             )
-            return []
+            return finish([])
 
         stage = "DC removal"
 
@@ -464,6 +606,53 @@ def process_trial(
                 f"{post_mean:.4f} "
                 f"(should be small)"
             )
+
+        hampel_report = None
+        if hampel_settings and hampel_settings["enabled"]:
+            stage = "causal Hampel filter"
+            before_hampel = signal
+            signal, replaced = causal_hampel(
+                before_hampel,
+                window_samples=hampel_settings["window_samples"],
+                n_sigma=hampel_settings["n_sigma"],
+            )
+            hampel_report = summarize_hampel(
+                before_hampel,
+                signal,
+                replaced,
+                fs,
+                event_interval=event_interval,
+            )
+            hampel_report.update(
+                {
+                    "source_csv": (
+                        str(source_csv)
+                        if source_csv is not None
+                        else path.as_posix()
+                    ),
+                    "activity": activity,
+                    "window_samples": hampel_settings["window_samples"],
+                    "n_sigma": hampel_settings["n_sigma"],
+                    "lookahead_samples": 0,
+                }
+            )
+            if verbose:
+                print(
+                    "      Hampel: "
+                    f"{hampel_report['replaced_cells']} cells replaced "
+                    f"({hampel_report['replacement_pct']:.4f}%), "
+                    "longest affected-time run="
+                    f"{hampel_report['longest_affected_timepoint_run']}"
+                )
+                if hampel_report["event"] is not None:
+                    event = hampel_report["event"]
+                    print(
+                        "      fall interval: "
+                        f"{event['replacement_pct']:.4f}% cells replaced, "
+                        f"energy retained={event['energy_retained_pct']:.2f}%, "
+                        "contrast retained="
+                        f"{event['contrast_retained_pct']:.2f}%"
+                    )
 
         stage = "Butterworth filter"
 
@@ -531,14 +720,14 @@ def process_trial(
                 f"(no active-phase filtering)"
             )
 
-        return windows
+        return finish(windows, hampel_report)
 
     except Exception as e:
         print(
             f"    [ERROR] {path.name} "
             f"failed at stage '{stage}': {e}"
         )
-        return []
+        return finish([])
 
 
 def main():
@@ -581,7 +770,44 @@ def main():
         )
     )
 
+    ap.add_argument(
+        "--hampel",
+        action="store_true",
+        help=(
+            "enable the optional causal past-only Hampel stage after DC "
+            "removal and before Butterworth filtering"
+        ),
+    )
+
+    ap.add_argument(
+        "--hampel-window",
+        type=int,
+        default=HAMPEL_WINDOW_SAMPLES,
+        help="number of observed past samples in Hampel history (default: 7)",
+    )
+
+    ap.add_argument(
+        "--hampel-n-sigma",
+        type=float,
+        default=HAMPEL_N_SIGMA,
+        help="Hampel outlier threshold in scaled MAD units (default: 3.5)",
+    )
+
+    ap.add_argument(
+        "--fall-annotations",
+        type=Path,
+        help=(
+            "optional fall_intervals.csv used only for Hampel signal-"
+            "preservation diagnostics"
+        ),
+    )
+
     args = ap.parse_args()
+
+    validate_hampel_settings(
+        args.hampel_window,
+        args.hampel_n_sigma,
+    )
 
     data_root = Path(
         args.data
@@ -596,10 +822,26 @@ def main():
         exist_ok=True
     )
 
+    hampel_settings = {
+        "enabled": bool(args.hampel),
+        "window_samples": int(args.hampel_window),
+        "n_sigma": float(args.hampel_n_sigma),
+        "causal": True,
+        "history": "observed prior samples only",
+        "lookahead_samples": 0,
+        "position": "after_dc_before_butterworth",
+    }
+    fall_annotations = (
+        read_fall_annotations(args.fall_annotations)
+        if args.hampel and args.fall_annotations
+        else {}
+    )
+
     all_windows = []
     all_labels = []
     all_trial_ids = []
     per_class_counts = {}
+    hampel_reports = []
 
     trial_counter = 0
 
@@ -635,11 +877,30 @@ def main():
                     f"    {csv_path.name}:"
                 )
 
-            windows = process_trial(
+            source_csv = csv_path.relative_to(data_root).as_posix()
+            event_interval = fall_annotations.get(source_csv)
+            if (
+                args.hampel
+                and args.fall_annotations
+                and activity.startswith("fall_")
+                and event_interval is None
+            ):
+                raise ValueError(
+                    f"No fall annotation found for {source_csv}"
+                )
+
+            windows, hampel_report = process_trial(
                 csv_path,
                 activity,
-                verbose=args.verbose
+                verbose=args.verbose,
+                hampel_settings=hampel_settings,
+                event_interval=event_interval,
+                source_csv=source_csv,
+                return_diagnostics=True,
             )
+
+            if hampel_report is not None:
+                hampel_reports.append(hampel_report)
 
             n_windows += len(
                 windows
@@ -697,6 +958,16 @@ def main():
     print(
         "Class balance:",
         per_class_counts
+    )
+
+    hampel_summary = (
+        save_hampel_diagnostics(
+            out_root,
+            hampel_settings,
+            hampel_reports,
+        )
+        if args.hampel
+        else None
     )
 
     # ── Shared checkpoint, BEFORE feature selection ─────────
@@ -870,6 +1141,12 @@ def main():
                 "dc_ema_tau_sec":
                     DC_EMA_TAU_SEC,
 
+                "hampel":
+                    hampel_settings,
+
+                "hampel_summary":
+                    hampel_summary,
+
                 "expected_trial_sec":
                     EXPECTED_TRIAL_SEC,
 
@@ -884,12 +1161,11 @@ def main():
 
                 "pca_scaler_fit_scope":
                     "FULL DATASET, no train/test split -- "
-                    "correct for a final production artifact "
-                    "once a version is locked, but NOT valid "
-                    "for evaluation (leaks test-trial "
-                    "statistics into the fit). For evaluation, "
-                    "use quick_check.py against shared_filtered/, "
-                    "which fits PCA/scaler fresh per fold.",
+                    "not valid for held-out evaluation because "
+                    "it leaks test-trial statistics. The current "
+                    "CNN-GRU evaluation reads manual_labels "
+                    "derived from shared_filtered and fits "
+                    "transforms inside each training fold.",
 
                 "temporal_context_note":
                     "No active-phase/event-based selection. "
@@ -925,13 +1201,9 @@ def main():
     )
 
     print(
-        "\nFor an evaluation-safe "
-        "(per-fold-fit) sanity check, run:"
-    )
-
-    print(
-        f"  python quick_check.py "
-        f"--data {shared_dir}"
+        "\nFor grouped CNN-GRU evaluation, apply manual labels to "
+        "shared_filtered/filtered_windows.npz, then pass the resulting "
+        "manual_labels file to preprocessing/run_comparison.py."
     )
 
 
