@@ -1,6 +1,155 @@
 # Preprocessing — WiFi CSI Fall Detection (P2)
 
-Turns raw per-trial CSI captures (from `csi_logger_headless.py`) into windowed `[150, k]` arrays ready for the 1D-CNN+GRU model, and provides tooling to validate and compare preprocessing choices before committing to one. See `docs/interfaces.md` for the exact data contract this stage produces for P3.
+Turns raw CSI trial captures into filtered windows and manual per-window fall
+labels for the CNN–GRU. The **current reference is the 1.5-second Orange Pi
+dataset with all 56 amplitude channels**. Earlier planning material later in
+this file predates this baseline; use the current reference and commands below
+for new experiments.
+
+## Current established baseline — 2026-10-07
+
+| Item | Traceable reference |
+| --- | --- |
+| Raw recordings | `dataset_opi/<activity>/*.csv` (nominal 4-second trials) |
+| Pipeline and saved settings | `pipeline/preprocess_pipeline_v1.py`; `processed/now_opi_15win_025_150/manifest.json` |
+| Before manual labels | `processed/now_opi_15win_025_150/shared_filtered/filtered_windows.npz` |
+| Fall intervals | `annotations/fall_intervals.csv` (40 fall recordings annotated) |
+| **Current ML input** | **`processed/now_opi_15win_025_150/manual_labels/filtered_windows.npz`** |
+| Saved ML settings | `../ml_model/experiments/multi_seed_multi_opi_15win_025_150_overlap05_exp_20261007_113142/seed_42/config.json` |
+| Saved fixed-split test | `../ml_model/experiments/multi_seed_multi_opi_15win_025_150_overlap05_exp_20261007_113142/multi_seed_test_report.json` |
+| Saved five-fold comparison | `../ml_model/cv_experiments/paired_grouped_5fold_multiseed_20261007_193356/results.json` |
+
+The saved manifest reports **1,210** filtered windows, each `[150, 56]`,
+from 11 activity classes with 110 windows per class. This is 110 trials with
+11 windows per trial in the saved dataset. Manual labeling excludes **83**
+ambiguous boundary windows, leaving **1,127 usable windows** in the saved
+five-fold comparison. The pipeline also creates a `[150, 12]` PCA output in
+`windows.npz`; **that file is not the current model input**. The model uses
+the 56-channel manually labeled filtered windows without PCA or active-phase
+selection.
+
+The manifest records processing commit
+`c1c975c3a1b72025161de7e9518bfe0a9f3da9d0` and
+`git_dirty_at_run_time: true`. The commit alone therefore does not fully
+identify the working-tree code that produced the saved artifact. Preserve the
+saved file and manifest together; treat a rebuild as a new candidate and
+check its shape, trial IDs, and labels before comparing scores.
+
+### Signal and window processing
+
+1. Read each trial CSV, coerce numeric fields, drop unusable rows, sort by
+   `timestamp_us`, and interpolate the 56 amplitude channels onto a uniform
+   time grid based on that trial's median timestamp spacing. The ML config
+   records a 100 Hz target, but the pipeline derives the grid from timestamps.
+2. Reject trials longer than **6 seconds** or with fewer than **30 real
+   samples per second**. Remove the per-channel baseline with a causal EMA
+   (`tau = 3.0 s`, initialized from roughly the first 0.5 s). Apply a causal
+   fourth-order Butterworth low-pass filter at **20 Hz**. **No Hampel filter**
+   is used in this baseline.
+3. Keep every complete **1.5 s** window with a **0.25 s** stride (about 83.3%
+   overlap), resampled to **150 samples × 56 channels**. No active-phase
+   detector removes quiet or transition windows.
+4. Save `X`, activity label `y`, and `trial_id` in `shared_filtered`. The
+   pipeline's separate PCA and scaler output is fitted on the whole dataset
+   and must not be used for held-out evaluation. The current ML path fits
+   its own per-channel `StandardScaler` on training windows only.
+
+These settings come from the saved manifest and the current pipeline
+implementation. The window length, stride, sample count, and cutoff are
+script constants, not command-line flags.
+
+### Manual labels and the exact current input
+
+`shared_filtered` has the recording's activity label, so it cannot identify
+the fall moment within a fall recording. `pipeline/apply_fall_annotations.py`
+uses the marked interval in `annotations/fall_intervals.csv` and reconstructed
+window times to add `y_binary` in `manual_labels` while preserving `X`, `y`,
+and `trial_id`:
+
+| Overlap with marked fall interval | `y_binary` | Use |
+| --- | ---: | --- |
+| At least **0.5 seconds** | `1` | Fall window |
+| Zero | `0` | Non-fall, including before/after the fall in a fall recording |
+| Greater than zero but under 0.5 seconds | `-1` | Ambiguous; excluded before splitting |
+
+All windows from non-fall recordings receive `0`. The 0.5 is **seconds of
+overlap**, not 50% of a window. Manual intervals are offline supervision;
+they are not available to a live Orange Pi predictor.
+
+From the repository root, these are the exact commands for the saved path.
+**The output files already exist, so rerunning these commands writes them
+again.** For a new candidate, use a distinct output directory and point the
+annotation command to its own `shared_filtered` file.
+
+```powershell
+python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/now_opi_15win_025_150 --k 12
+python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/now_opi_15win_025_150/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/now_opi_15win_025_150/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+```
+
+Pass `--window-sec 1.5` explicitly: the annotation script defaults to 2.0.
+The raw dataset and processed file must share trial ordering because the
+annotation script reconstructs `trial_id` by sorting activity directories
+and CSV names.
+
+### Saved evaluation and comparison controls
+
+The current ML configuration uses one trial-grouped approximately **70/15/15**
+train/validation/test split with split seed **42**, then trains fresh models
+with seeds **42, 12345, 2026**. It computes positive-class loss weight from
+training windows, uses probability threshold **0.5**, and has no augmentation.
+The saved three-seed fixed-split test report gives mean window accuracy
+**0.830**, fall precision **0.612**, fall recall **0.930**, and fall F1
+**0.735** on 174 test windows. The paired five-fold, three-seed comparison
+gives mean window accuracy **0.817**, fall precision **0.648**, fall recall
+**0.734**, and fall F1 **0.668** after averaging seeds within each fold; its
+mean trial-event fall F1 is **0.743**. These scores support
+1.5 s as the current reference; the trial-event metric uses any one positive
+window within a four-second trial and does not measure live false alarms per
+hour. The fixed test set has already informed the window choice, so final
+assessment needs new held-out data.
+
+| Evaluation | Accuracy | Fall precision | Fall recall | Fall F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed test, three-seed mean | 0.830 | 0.612 | 0.930 | 0.735 |
+| Paired five-fold, three-seed mean | 0.817 | 0.648 | 0.734 | 0.668 |
+
+For each preprocessing candidate, keep the same raw trials, manual overlap
+rule, 1.5 s/0.25 s/150-sample window, trial folds, model settings, and
+training seeds. Save its own filtered and manual-label files, manifest, and
+results. Fit any selector and scaler on training trials only. Compare fall
+recall alongside precision/F1, false positives, fold variation, fall-subtype
+errors, and runtime; use the actual CNN–GRU to decide among shortlisted
+representations.
+
+### Next preprocessing experiments
+
+1. Repair `run_comparison.py` to read `manual_labels/y_binary`, exclude `-1`,
+   stratify whole trials by whether they contain a fall window, and include
+   the all-56-channel reference. Its current activity-label conversion marks
+   every window in a fall recording as fall. Fit selectors and normalization
+   inside each training fold. The old `quick_check.py` documented below is
+   **absent in this branch**, so its commands cannot be run as written.
+2. Test a modest **causal Hampel** stage before Butterworth against the
+   reference; inspect whether it suppresses real fall transients.
+3. With the Hampel decision fixed, sweep Butterworth **10/15/20 Hz** while
+   keeping all other choices constant.
+4. On the selected filtered signal, screen PCA, ICA, manual variance, mutual
+   information, RFE, and Random Forest selection at **k=12**, plus all 56
+   channels. Hand a small shortlist to the ML engineer for CNN–GRU validation.
+5. Sweep `k` only if a reduced representation beats all 56 channels under
+   the real model. Defer packet-gap robustness until the main choices settle,
+   then test it before live deployment.
+
+For Orange Pi integration, carry EMA and Butterworth state across incoming
+samples and read windows from an already-filtered ring buffer. Resetting the
+filters each 0.25 s window creates a train/inference mismatch. Verify channel
+order, interpolation and gaps, scaling, numerical parity, and processing time
+against the 0.25 s stride. The ML engineer owns the alarm rule and its event
+detection, delay, and false alarms per hour. See
+[`Testing_workflow.md`](../Testing_workflow.md) and
+[`ml_model/README.md`](../ml_model/README.md) for those handoffs.
+
+## Historical planning notes (some commands and status below are outdated)
 
 ## Folder structure
  
