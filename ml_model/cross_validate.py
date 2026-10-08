@@ -157,7 +157,7 @@ def trial_metrics(y, probabilities, trial_ids, threshold: float) -> dict:
     return binary_metrics(trial_true, trial_probability, threshold)
 
 
-def train_one_fold(dataset, train_trials, val_trials, test_trials, args, fold_index, device):
+def train_one_fold(dataset, train_trials, val_trials, test_trials, args, fold_index, device, seed=None):
     trial_ids = dataset["trial_id"]
     train_mask = np.isin(trial_ids, train_trials)
     val_mask = np.isin(trial_ids, val_trials)
@@ -168,7 +168,7 @@ def train_one_fold(dataset, train_trials, val_trials, test_trials, args, fold_in
     X_test, y_test = dataset["X"][test_mask], dataset["y"][test_mask]
     X_train, X_val, X_test = scale_fold(X_train, X_val, X_test)
 
-    fold_seed = args.training_seed + fold_index
+    fold_seed = args.training_seed + fold_index if seed is None else seed
     set_seed(fold_seed)
     train_loader = loader(X_train, y_train, args.batch_size, True)
     val_loader = loader(X_val, y_val, args.batch_size, False)
@@ -261,6 +261,22 @@ def summarize(folds: list[dict], section: str) -> dict:
     return result
 
 
+def summarize_fold_seed_means(fold_groups: list[list[dict]], section: str) -> dict:
+    """Separate variation between held-out folds from variation between seeds."""
+    result = {}
+    for metric in ["accuracy", "fall_precision", "fall_recall", "fall_f1"]:
+        fold_means = np.array([
+            np.mean([run[section][metric] for run in group])
+            for group in fold_groups
+        ], dtype=float)
+        result[metric] = {
+            "mean": float(fold_means.mean()),
+            "std_across_folds": float(fold_means.std(ddof=1)) if len(fold_means) > 1 else 0.0,
+            "fold_means": fold_means.tolist(),
+        }
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -273,6 +289,10 @@ def main():
     parser.add_argument("--inner-val-size", type=float, default=0.15)
     parser.add_argument("--split-seed", type=int, default=42)
     parser.add_argument("--training-seed", type=int, default=42)
+    parser.add_argument(
+        "--training-seeds", type=int, nargs="+",
+        help="train every outer fold with each listed seed, e.g. 42 12345 2026",
+    )
     parser.add_argument("--epochs", type=int, default=TRAINING_CONFIG["epochs"])
     parser.add_argument("--batch-size", type=int, default=TRAINING_CONFIG["batch_size"])
     parser.add_argument("--learning-rate", type=float, default=TRAINING_CONFIG["learning_rate"])
@@ -290,6 +310,8 @@ def main():
         raise ValueError("--folds must be at least 2")
     if not 0 < args.inner_val_size < 0.5:
         raise ValueError("--inner-val-size must be between 0 and 0.5")
+    if args.training_seeds and len(args.training_seeds) != len(set(args.training_seeds)):
+        raise ValueError("--training-seeds must not contain duplicates")
     dataset_paths = dict(args.dataset) if args.dataset else DEFAULT_DATASETS
     datasets = {name: load_dataset(path) for name, path in dataset_paths.items()}
 
@@ -338,7 +360,8 @@ def main():
         return
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    run_dir = args.output / f"paired_grouped_{args.folds}fold_{timestamp}"
+    mode = "multiseed_" if args.training_seeds else ""
+    run_dir = args.output / f"paired_grouped_{args.folds}fold_{mode}{timestamp}"
     run_dir.mkdir(parents=True, exist_ok=False)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Training on {device}; results will be saved to {run_dir.resolve()}")
@@ -351,7 +374,8 @@ def main():
             "folds": args.folds,
             "inner_val_size": args.inner_val_size,
             "split_seed": args.split_seed,
-            "training_seed": args.training_seed,
+            "training_seed": args.training_seed if not args.training_seeds else None,
+            "training_seeds": args.training_seeds,
             "epochs": args.epochs,
             "batch_size": args.batch_size,
             "learning_rate": args.learning_rate,
@@ -380,25 +404,32 @@ def main():
     for name, dataset in datasets.items():
         print(f"\n=== {name} ===")
         fold_results = []
+        fold_groups = []
         for fold_index, (train_trials, val_trials, test_trials) in enumerate(
             fold_assignments, start=1
         ):
-            print(f"Training {name}, fold {fold_index}/{args.folds}")
-            result = train_one_fold(
-                dataset,
-                train_trials,
-                val_trials,
-                test_trials,
-                args,
-                fold_index,
-                device,
-            )
-            fold_results.append(result)
-            metrics = result["window_metrics"]
-            print(
-                f"  F1={metrics['fall_f1']:.3f}, recall={metrics['fall_recall']:.3f}, "
-                f"precision={metrics['fall_precision']:.3f}"
-            )
+            seeds = args.training_seeds or [args.training_seed + fold_index]
+            group = []
+            for seed in seeds:
+                print(f"Training {name}, fold {fold_index}/{args.folds}, seed {seed}")
+                result = train_one_fold(
+                    dataset,
+                    train_trials,
+                    val_trials,
+                    test_trials,
+                    args,
+                    fold_index,
+                    device,
+                    seed=seed,
+                )
+                fold_results.append(result)
+                group.append(result)
+                metrics = result["window_metrics"]
+                print(
+                    f"  F1={metrics['fall_f1']:.3f}, recall={metrics['fall_recall']:.3f}, "
+                    f"precision={metrics['fall_precision']:.3f}"
+                )
+            fold_groups.append(group)
         output["datasets"][name] = {
             "source": dataset["path"],
             "usable_windows": int(len(dataset["y"])),
@@ -407,17 +438,41 @@ def main():
             "window_summary": summarize(fold_results, "window_metrics"),
             "trial_event_summary": summarize(fold_results, "trial_event_metrics"),
         }
+        if args.training_seeds:
+            output["datasets"][name]["by_seed"] = {
+                str(seed): {
+                    "window_summary": summarize(
+                        [run for run in fold_results if run["seed"] == seed],
+                        "window_metrics",
+                    ),
+                    "trial_event_summary": summarize(
+                        [run for run in fold_results if run["seed"] == seed],
+                        "trial_event_metrics",
+                    ),
+                }
+                for seed in args.training_seeds
+            }
+            output["datasets"][name]["fold_mean_summary"] = {
+                "window_metrics": summarize_fold_seed_means(fold_groups, "window_metrics"),
+                "trial_event_metrics": summarize_fold_seed_means(
+                    fold_groups, "trial_event_metrics"
+                ),
+            }
 
     output_path = run_dir / "results.json"
     output_path.write_text(json.dumps(output, indent=2), encoding="utf-8")
     print(f"\nSaved cross-validation results to {output_path.resolve()}")
     for name, result in output["datasets"].items():
-        summary = result["window_summary"]
+        summary = (
+            result["fold_mean_summary"]["window_metrics"]
+            if args.training_seeds else result["window_summary"]
+        )
+        std_key = "std_across_folds" if args.training_seeds else "std"
         print(
             f"{name}: fall F1={summary['fall_f1']['mean']:.3f} +/- "
-            f"{summary['fall_f1']['std']:.3f}, recall="
+            f"{summary['fall_f1'][std_key]:.3f}, recall="
             f"{summary['fall_recall']['mean']:.3f} +/- "
-            f"{summary['fall_recall']['std']:.3f}"
+            f"{summary['fall_recall'][std_key]:.3f}"
         )
 
 

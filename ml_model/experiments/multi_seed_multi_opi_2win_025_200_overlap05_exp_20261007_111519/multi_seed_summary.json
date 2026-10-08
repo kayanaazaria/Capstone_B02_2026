@@ -1,0 +1,116 @@
+{
+  "data_source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\now_opi_2win_025_200\\manual_labels\\filtered_windows.npz",
+  "split_source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\experiments\\multi_seed_multi_opi_2win_025_200_overlap05_exp_20261007_111519\\v1_split.npz",
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "evaluation_set": "validation",
+  "evaluation_unit": "window",
+  "threshold": 0.5,
+  "runs": [
+    {
+      "seed": 42,
+      "best_epoch": 27,
+      "best_val_loss": 0.5139565254325298,
+      "validation_metrics": {
+        "accuracy": 0.8432835820895522,
+        "fall_precision": 0.6896551724137931,
+        "fall_recall": 0.9302325581395349,
+        "fall_f1": 0.7920792079207921,
+        "true_negative": 73,
+        "false_positive": 18,
+        "false_negative": 3,
+        "true_positive": 40
+      }
+    },
+    {
+      "seed": 12345,
+      "best_epoch": 25,
+      "best_val_loss": 0.6273453506960798,
+      "validation_metrics": {
+        "accuracy": 0.8134328358208955,
+        "fall_precision": 0.6607142857142857,
+        "fall_recall": 0.8604651162790697,
+        "fall_f1": 0.7474747474747474,
+        "true_negative": 72,
+        "false_positive": 19,
+        "false_negative": 6,
+        "true_positive": 37
+      }
+    },
+    {
+      "seed": 2026,
+      "best_epoch": 29,
+      "best_val_loss": 0.4241193724212362,
+      "validation_metrics": {
+        "accuracy": 0.917910447761194,
+        "fall_precision": 0.8478260869565217,
+        "fall_recall": 0.9069767441860465,
+        "fall_f1": 0.8764044943820224,
+        "true_negative": 84,
+        "false_positive": 7,
+        "false_negative": 4,
+        "true_positive": 39
+      }
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.8582089552238806,
+      "std": 0.05381419814125356,
+      "values": [
+        0.8432835820895522,
+        0.8134328358208955,
+        0.917910447761194
+      ]
+    },
+    "fall_precision": {
+      "mean": 0.7327318483615336,
+      "std": 0.10071944474161126,
+      "values": [
+        0.6896551724137931,
+        0.6607142857142857,
+        0.8478260869565217
+      ]
+    },
+    "fall_recall": {
+      "mean": 0.8992248062015503,
+      "std": 0.0355238425965569,
+      "values": [
+        0.9302325581395349,
+        0.8604651162790697,
+        0.9069767441860465
+      ]
+    },
+    "fall_f1": {
+      "mean": 0.8053194832591872,
+      "std": 0.06547670255648862,
+      "values": [
+        0.7920792079207921,
+        0.7474747474747474,
+        0.8764044943820224
+      ]
+    },
+    "false_positive": {
+      "mean": 14.666666666666666,
+      "std": 6.658328118479393,
+      "values": [
+        18,
+        19,
+        7
+      ]
+    },
+    "false_negative": {
+      "mean": 4.333333333333333,
+      "std": 1.5275252316519465,
+      "values": [
+        3,
+        6,
+        4
+      ]
+    }
+  }
+}

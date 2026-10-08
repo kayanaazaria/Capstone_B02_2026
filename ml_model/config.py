@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "now_opi_2win_025_200"
+    / "now_opi_15win_025_150"
     / "manual_labels"
     / "filtered_windows.npz"
 )
@@ -27,7 +27,7 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # EXPERIMENT
 # ============================================================
 
-EXPERIMENT_PREFIX = "now_opi_2win_025_200_overlap05_exp"
+EXPERIMENT_PREFIX = "multi_opi_15win_025_150_overlap05_exp"
 
 # ============================================================
 # DATA SPLIT
@@ -87,8 +87,11 @@ TRAINING_CONFIG = {
 SPLIT_SEED = 42
 
 # Controls model initialization, DataLoader shuffling, dropout, etc.
-# Can later be varied for multi-seed evaluation.
 TRAINING_SEED = 42
+
+# Use the same seeds for every configuration being compared. The multi-seed
+# runner keeps SPLIT_SEED fixed and trains one fresh model per seed.
+MULTI_SEED_TRAINING_SEEDS = [42, 12345, 2026]
 
 
 # ============================================================
@@ -105,9 +108,9 @@ PREPROCESSING_CONFIG = {
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,
     "butterworth_cutoff_hz": 20.0,
-    "window_sec": 2,
+    "window_sec": 1.5,
     "stride_sec": 0.25,
-    "target_samples": 200,
+    "target_samples": 150,
     "quality_gate": {
         "max_duration_sec": 6.0,
         "min_real_samples_per_sec": 30,

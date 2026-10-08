@@ -31,7 +31,7 @@ def set_seed(seed):
     torch.backends.cudnn.benchmark = False
 
 
-def train_model(experiment_dir=None):
+def train_model(experiment_dir=None, training_seed=None, split_path=None):
     # 1. Create or use experiment directory
     if experiment_dir is None:
         experiment_dir = create_experiment_dir()
@@ -46,11 +46,13 @@ def train_model(experiment_dir=None):
     training_log_path = (experiment_dir / "training_log.csv")
 
     # 2. Reproducibility
-    set_seed(TRAINING_SEED)
+    if training_seed is None:
+        training_seed = TRAINING_SEED
+    set_seed(training_seed)
 
     # 3. Create Experiment Configuration
     config = create_base_config(experiment_dir)
-    config["training"]["random_seed"] = (TRAINING_SEED)
+    config["training"]["random_seed"] = training_seed
     save_config(config, experiment_dir)
 
     # 4. Device Configuration
@@ -61,7 +63,10 @@ def train_model(experiment_dir=None):
     print(f"[INFO] Experiment directory: {experiment_dir.resolve()}")
 
     # 5. Load Split Data
-    split_path = experiment_dir / "v1_split.npz"
+    if split_path is None:
+        split_path = experiment_dir / "v1_split.npz"
+    config["data"]["split_source"] = str(split_path.resolve())
+    save_config(config, experiment_dir)
 
     if not split_path.exists():
         raise FileNotFoundError(
