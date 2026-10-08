@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "now_opi_15win_025_150"
+    / "opi_15win_cutoff10"
     / "manual_labels"
     / "filtered_windows.npz"
 )
@@ -27,7 +27,7 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # EXPERIMENT
 # ============================================================
 
-EXPERIMENT_PREFIX = "multi_opi_15win_025_150_overlap05_exp"
+EXPERIMENT_PREFIX = "multi_opi_15win_025_150_cutoff10_overlap05_exp"
 
 # ============================================================
 # DATA SPLIT
@@ -107,7 +107,7 @@ PREPROCESSING_CONFIG = {
     "target_fs_hz": 100,
     "dc_ema_tau_sec": 3.0,
     "butterworth_order": 4,
-    "butterworth_cutoff_hz": 20.0,
+    "butterworth_cutoff_hz": 10.0,
     "window_sec": 1.5,
     "stride_sec": 0.25,
     "target_samples": 150,

@@ -21,6 +21,9 @@ Two real pipeline changes happened since this workflow was first written, both d
   representations are now evaluated directly with the CNN–GRU through
   `preprocessing/run_comparison.py`, using manual `y_binary` labels and
   trial-grouped folds.
+- The paired 10/15/20 Hz experiment selected a **10 Hz causal fourth-order
+  Butterworth cutoff** on 2026-10-08. New preprocessing and live inference
+  must use 10 Hz; the 15 and 20 Hz outputs remain comparison evidence.
 
 ---
 
@@ -106,9 +109,13 @@ Validates the *code*, not real signal quality — catches bugs cheaply before th
 
 ## Phase 6 — Ablation series (v1.1 → v1.5)
 
+The Hampel experiment is closed and excluded. The Butterworth cutoff sweep is
+complete, with 10 Hz selected. Continue later ablations from the 10 Hz
+processed input and change only one preprocessing decision at a time.
+
 For each version:
 
-- [ ] Run `preprocess_pipeline_v1.py` with that version's change (Hampel filter, cutoff, etc.) → `processed/v1_X/`
+- [ ] Run `preprocess_pipeline_v1.py` with the remaining candidate change → `processed/v1_X/`
 - [ ] Apply the same manual fall intervals and 0.5-second overlap rule to
   create `processed/v1_X/manual_labels/filtered_windows.npz`.
 - [ ] Compare the candidate with the same CNN–GRU folds and training seeds.

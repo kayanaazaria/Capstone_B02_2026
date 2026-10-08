@@ -44,7 +44,7 @@ WINDOW_SEC     = 1.5
 STRIDE_SEC     = 0.25
 TARGET_SAMPLES = 150
 BUTTER_ORDER   = 4
-BUTTER_CUTOFF  = 20.0
+BUTTER_CUTOFF  = 10.0
 DC_EMA_TAU_SEC = 3.0
 PCA_K          = 12
 EXPECTED_TRIAL_SEC = 4.0
@@ -906,12 +906,11 @@ def main():
 
                 "pca_scaler_fit_scope":
                     "FULL DATASET, no train/test split -- "
-                    "correct for a final production artifact "
-                    "once a version is locked, but NOT valid "
-                    "for evaluation (leaks test-trial "
-                    "statistics into the fit). For evaluation, "
-                    "use quick_check.py against shared_filtered/, "
-                    "which fits PCA/scaler fresh per fold.",
+                    "not valid for held-out evaluation because "
+                    "it leaks test-trial statistics. The current "
+                    "CNN-GRU evaluation reads manual_labels "
+                    "derived from shared_filtered and fits "
+                    "transforms inside each training fold.",
 
                 "temporal_context_note":
                     "No active-phase/event-based selection. "

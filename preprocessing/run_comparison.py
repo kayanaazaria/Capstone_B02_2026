@@ -53,7 +53,7 @@ from model import CNN1D_GRU_FallDetector
 
 DEFAULT_DATA = (
     ROOT
-    / "preprocessing/processed/now_opi_15win_025_150"
+    / "preprocessing/processed/opi_15win_cutoff10"
     / "manual_labels/filtered_windows.npz"
 )
 DEFAULT_OUTPUT_DIR = ROOT / "preprocessing/comparison_results"

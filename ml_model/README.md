@@ -1,5 +1,24 @@
 # CNN–GRU experiments
 
+## Current training baseline — 2026-10-08
+
+Current training commands read
+`preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz`.
+The locked preprocessing uses a causal fourth-order 10 Hz Butterworth filter,
+1.5-second windows, 0.25-second stride, 150 samples, all 56 channels, and the
+manual 0.5-second overlap label rule. `config.py` records the same cutoff and
+uses `cutoff10` in new experiment names.
+Before splitting, `split_v1.py` verifies the neighboring preprocessing
+manifest matches the configured cutoff, filter order, EMA, window, stride,
+and input shape. A mismatched or missing manifest stops training.
+
+The paired five-fold, three-seed cutoff experiment reported window accuracy
+0.853, fall precision 0.694, fall recall 0.785, and fall F1 0.720. Mean
+trial-event fall F1 was 0.765. The traceable report is
+`../preprocessing/cutoff_experiments/opi_15win_10_15_20/final_report.md`.
+The older window-duration experiments below used the former 20 Hz pipeline
+and remain historical evidence for choosing 1.5 seconds.
+
 ## Window comparison: 1.5 s versus 2.0 s
 
 **Decision:** use the 1.5 s window as the current leading configuration for
@@ -19,8 +38,9 @@ was the input window duration and number of samples.
 The saved settings are in the [1.5 s config](experiments/multi_seed_multi_opi_15win_025_150_overlap05_exp_20261007_113142/seed_42/config.json)
 and [2.0 s config](experiments/multi_seed_multi_opi_2win_025_200_overlap05_exp_20261007_111519/seed_42/config.json).
 The [five-fold results](cv_experiments/paired_grouped_5fold_multiseed_20261007_193356/results.json)
-record the usable and excluded window counts. `config.py` currently points to
-the 1.5 s input; that does not change what the saved 2.0 s experiment used.
+record the usable and excluded window counts. `config.py` now points to the
+selected 1.5-second, 10 Hz input; that does not change what either saved
+window-duration experiment used.
 
 ### Manual window labels
 
@@ -159,20 +179,20 @@ From the repository root, run:
 python ml_model/cross_validate.py --folds 5 --split-seed 42 --training-seeds 42 12345 2026
 ```
 
-The default inputs are the **manual_labels** files for 1.5 s and 2.0 s. Use
-`--check-only` first if you want to validate the data and fold assignments
-without training. This command trains 2 window configurations × 5 outer folds
-× 3 training seeds = **30 new models**. Existing multi-seed checkpoints cannot
-be reused because each fold has a different training set. Within a fold, both
-window configurations use the same held-out trials and the same seed list.
-Each model chooses its best epoch with an inner trial-grouped validation split
-before its outer fold is evaluated.
+The default input is the current 1.5-second, 10 Hz **manual_labels** file. Use
+`--check-only` first to validate the data and fold assignments without
+training. The default command trains 5 outer folds × 3 training seeds =
+**15 new models**. Pass repeated `--dataset NAME=PATH` arguments when a new
+paired configuration comparison is required. Existing multi-seed checkpoints
+cannot be reused because each fold has a different training set. Each model
+chooses its best epoch with an inner trial-grouped validation split before its
+outer fold is evaluated.
 
 Results go to `ml_model/cv_experiments/paired_grouped_5fold_multiseed_.../results.json`.
 `datasets` contains every fold-and-seed run, a `by_seed` summary across folds,
 and a `fold_mean_summary` that first averages seeds within each fold and then
 shows the mean and variation across held-out folds. The latter is the clearest
-summary for comparing 1.5 s with 2.0 s across trial groups. The ordinary
+summary for comparing configurations across trial groups. The ordinary
 `window_summary` and `trial_event_summary` pool all 15 runs and therefore
 combine seed and fold variation.
 

@@ -21,14 +21,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = (
     ROOT
-    / "preprocessing/processed/now_opi_2win_025_200"
+    / "preprocessing/processed/opi_15win_cutoff10"
     / "shared_filtered/filtered_windows.npz"
 )
 DEFAULT_ANNOTATIONS = ROOT / "preprocessing/annotations/fall_intervals.csv"
 DEFAULT_DATA_ROOT = ROOT / "dataset_opi"
 DEFAULT_OUTPUT = (
     ROOT
-    / "preprocessing/processed/now_opi_2win_025_200"
+    / "preprocessing/processed/opi_15win_cutoff10"
     / "manual_labels/filtered_windows.npz"
 )
 
@@ -80,7 +80,7 @@ def main():
     parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS)
     parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--window-sec", type=float, default=2.0)
+    parser.add_argument("--window-sec", type=float, default=1.5)
     parser.add_argument("--stride-sec", type=float, default=0.25)
     parser.add_argument(
         "--min-fall-overlap-sec",

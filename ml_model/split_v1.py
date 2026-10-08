@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import joblib
@@ -36,6 +37,38 @@ def load_v1_data(data_path: Path):
 
     if not data_path.exists():
         raise FileNotFoundError(f"File not found: {data_path}")
+
+    manifest_path = data_path.parent.parent / "manifest.json"
+    if not manifest_path.exists():
+        raise FileNotFoundError(
+            f"Preprocessing manifest not found beside dataset: {manifest_path}"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_manifest = {
+        "butter_cutoff_hz": PREPROCESSING_CONFIG["butterworth_cutoff_hz"],
+        "butter_order": PREPROCESSING_CONFIG["butterworth_order"],
+        "dc_ema_tau_sec": PREPROCESSING_CONFIG["dc_ema_tau_sec"],
+        "window_sec": PREPROCESSING_CONFIG["window_sec"],
+        "stride_sec": PREPROCESSING_CONFIG["stride_sec"],
+    }
+    for key, expected in expected_manifest.items():
+        actual = manifest.get(key)
+        if actual is None or not np.isclose(float(actual), float(expected)):
+            raise ValueError(
+                f"Preprocessing manifest mismatch for {key}: "
+                f"expected {expected}, found {actual} in {manifest_path}"
+            )
+    expected_shape = [
+        PREPROCESSING_CONFIG["target_samples"],
+        MODEL_CONFIG["in_channels"],
+    ]
+    if manifest.get("filtered_window_shape") != expected_shape:
+        raise ValueError(
+            "Preprocessing manifest mismatch for filtered_window_shape: "
+            f"expected {expected_shape}, found "
+            f"{manifest.get('filtered_window_shape')}"
+        )
+    print(f"[INFO] Verified preprocessing manifest: {manifest_path}")
 
     data = np.load(data_path, allow_pickle=True)
 

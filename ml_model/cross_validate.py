@@ -27,14 +27,9 @@ from model import CNN1D_GRU_FallDetector
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATASETS = {
-    "1.5s": (
+    "1.5s_10Hz": (
         BASE_DIR.parent
-        / "preprocessing/processed/now_opi_15win_025_150"
-        / "manual_labels/filtered_windows.npz"
-    ),
-    "2.0s": (
-        BASE_DIR.parent
-        / "preprocessing/processed/now_opi_2win_025_200"
+        / "preprocessing/processed/opi_15win_cutoff10"
         / "manual_labels/filtered_windows.npz"
     ),
 }
@@ -283,7 +278,10 @@ def main():
         "--dataset",
         action="append",
         type=parse_dataset,
-        help="Dataset as NAME=PATH; repeat to compare datasets (defaults to 1.5s and 2.0s)",
+        help=(
+            "Dataset as NAME=PATH; repeat to compare datasets "
+            "(default: current 1.5s, 10 Hz baseline)"
+        ),
     )
     parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--inner-val-size", type=float, default=0.15)

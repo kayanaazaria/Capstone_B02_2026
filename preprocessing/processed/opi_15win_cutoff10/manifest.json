@@ -33,6 +33,6 @@
   "window_sec": 1.5,
   "stride_sec": 0.25,
   "pca_explained_variance": 0.9921865611359442,
-  "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- correct for a final production artifact once a version is locked, but NOT valid for evaluation (leaks test-trial statistics into the fit). For evaluation, use quick_check.py against shared_filtered/, which fits PCA/scaler fresh per fold.",
+  "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- not valid for held-out evaluation because it leaks test-trial statistics. The current CNN-GRU evaluation reads manual_labels derived from shared_filtered and fits transforms inside each training fold.",
   "temporal_context_note": "No active-phase/event-based selection. All valid sliding windows from the filtered trial are retained so each 1.5s sequence preserves its temporal context for downstream CNN + GRU evaluation."
 }

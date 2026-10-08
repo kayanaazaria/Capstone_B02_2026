@@ -4,19 +4,19 @@ This directory turns NanoESP32-C6 CSI recordings into filtered windows and
 manual per-window labels for the CNN–GRU. The current reference is the Orange
 Pi dataset with 1.5-second windows and all 56 amplitude channels.
 
-## Established baseline — 2026-10-07
+## Established baseline — 2026-10-08
 
 | Item | Traceable reference |
 | --- | --- |
 | Raw recordings | dataset_opi/<activity>/*.csv (nominal 4-second trials) |
 | Processing implementation | pipeline/preprocess_pipeline_v1.py |
-| Saved processing record | processed/now_opi_15win_025_150/manifest.json |
-| Before manual labels | processed/now_opi_15win_025_150/shared_filtered/filtered_windows.npz |
+| Saved processing record | processed/opi_15win_cutoff10/manifest.json |
+| Before manual labels | processed/opi_15win_cutoff10/shared_filtered/filtered_windows.npz |
 | Fall intervals | annotations/fall_intervals.csv (40 fall recordings) |
-| Current ML input | processed/now_opi_15win_025_150/manual_labels/filtered_windows.npz |
-| Saved ML settings | ../ml_model/experiments/multi_seed_multi_opi_15win_025_150_overlap05_exp_20261007_113142/seed_42/config.json |
-| Saved fixed-split test | ../ml_model/experiments/multi_seed_multi_opi_15win_025_150_overlap05_exp_20261007_113142/multi_seed_test_report.json |
-| Saved five-fold comparison | ../ml_model/cv_experiments/paired_grouped_5fold_multiseed_20261007_193356/results.json |
+| Current ML input | processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz |
+| Cutoff decision report | cutoff_experiments/opi_15win_10_15_20/final_report.md |
+| Current five-fold result | cutoff_experiments/opi_15win_10_15_20/model_cutoff10.json |
+| Historical 20 Hz comparison | cutoff_experiments/opi_15win_10_15_20/model_cutoff20.json |
 
 The saved manifest contains 1,210 filtered windows shaped [150, 56], from 110
 trials and 11 activity classes. Each trial contributes 11 windows. Manual
@@ -24,7 +24,7 @@ labeling marks 83 boundary windows ambiguous, leaving 1,127 usable windows.
 The pipeline also writes a legacy [150, 12] PCA file named windows.npz. That
 file is not the current CNN–GRU input.
 
-The manifest records commit c1c975c3a1b72025161de7e9518bfe0a9f3da9d0 and
+The manifest records commit f36d71af60c12cee0adf168b2e78f73ab84cc2f1 and
 git_dirty_at_run_time: true. Preserve the artifact and manifest together.
 Treat a later rebuild as a new candidate because the commit does not capture
 the uncommitted code that was present when this reference was produced.
@@ -38,7 +38,7 @@ the uncommitted code that was present when this reference was produced.
    second.
 3. Remove the per-channel baseline with a causal EMA using tau = 3.0 seconds,
    initialized from approximately the first 0.5 seconds.
-4. Apply a causal fourth-order Butterworth low-pass filter at 20 Hz. The
+4. Apply a causal fourth-order Butterworth low-pass filter at 10 Hz. The
    baseline does not apply a Hampel filter.
 5. Keep every complete 1.5-second sliding window at a 0.25-second stride,
    resampled to 150 samples × 56 channels. No active-phase selection is used.
@@ -49,7 +49,7 @@ Using it during evaluation would leak held-out data. The current ML path reads
 the 56-channel manual-label file and fits StandardScaler on training data only.
 
 The window duration, stride, and sample count are constants in
-pipeline/preprocess_pipeline_v1.py. The Butterworth cutoff defaults to 20 Hz
+pipeline/preprocess_pipeline_v1.py. The Butterworth cutoff defaults to 10 Hz
 and can be changed with `--butter-cutoff-hz`; the selected value is written to
 the output manifest.
 
@@ -74,31 +74,32 @@ they are unavailable during live inference.
 Run from the repository root. These files already exist, so these commands
 write them again. Use a separate output directory for a new experiment.
 
-    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/now_opi_15win_025_150 --k 12
-    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/now_opi_15win_025_150/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/now_opi_15win_025_150/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
+    python preprocessing/pipeline/preprocess_pipeline_v1.py --data dataset_opi --out preprocessing/processed/opi_15win_cutoff10 --k 12 --butter-cutoff-hz 10
+    python preprocessing/pipeline/apply_fall_annotations.py --input preprocessing/processed/opi_15win_cutoff10/shared_filtered/filtered_windows.npz --annotations preprocessing/annotations/fall_intervals.csv --data-root dataset_opi --output preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz --window-sec 1.5 --stride-sec 0.25 --min-fall-overlap-sec 0.5
 
-Pass --window-sec 1.5 explicitly because the annotation script defaults to
-2.0 seconds. The raw dataset and processed file must retain the same sorted
-trial ordering because annotation reconstructs trial_id from activity
-directories and CSV filenames.
+The annotation defaults now point to this 1.5-second, 10 Hz baseline. Passing
+the paths and timing explicitly remains preferable for an auditable command.
+The raw dataset and processed file must retain the same sorted trial ordering
+because annotation reconstructs trial_id from activity directories and CSV
+filenames.
 
 ## Existing ML evidence
 
-The fixed-split experiment groups by trial, uses an approximately 70/15/15
-train/validation/test split with split seed 42, and trains fresh models with
-seeds 42, 12345, and 2026. Positive-class loss weight is calculated from the
-training windows. The probability threshold is 0.5 and augmentation is off.
+The selected 10 Hz result uses five paired outer folds grouped by trial. Each
+fold has an inner grouped validation split, and trains fresh models with seeds
+42, 12345, and 2026. Positive-class loss weight and StandardScaler are fitted
+from training windows only. The probability threshold is 0.5 and augmentation
+is off. The 20 Hz row is the directly paired historical baseline.
 
 | Evaluation | Accuracy | Fall precision | Fall recall | Fall F1 |
 | --- | ---: | ---: | ---: | ---: |
-| Fixed test, mean across 3 seeds (174 windows) | 0.830 | 0.612 | 0.930 | 0.735 |
-| Paired five-fold, seed mean within fold then fold mean | 0.817 | 0.648 | 0.734 | 0.668 |
+| Selected 10 Hz, seed mean within fold then five-fold mean | 0.853 | 0.694 | 0.785 | 0.720 |
+| Historical 20 Hz, same folds and seeds | 0.817 | 0.648 | 0.734 | 0.668 |
 
-The paired five-fold mean trial-event fall F1 is 0.743. Its trial-event rule
+The selected 10 Hz mean trial-event fall F1 is 0.765. Its trial-event rule
 uses the maximum probability in each four-second trial, so it does not measure
-false alarms during continuous operation. The fixed test set has already
-informed the 1.5-second decision; an independent final assessment needs new
-held-out data.
+false alarms during continuous operation. This OPI dataset has informed the
+cutoff choice; an independent final assessment needs new held-out data.
 
 ## CNN–GRU feature-selection comparison
 
@@ -176,6 +177,10 @@ the comparison includes the real accuracy/runtime/model-size tradeoff rather
 than pretending every representation has the same parameter count.
 
 ## Butterworth 10/15/20 Hz experiment
+
+**Decision recorded 2026-10-08:** use 10 Hz. It produced the strongest paired
+window metrics and best trial-event F1 while remaining reasonably consistent
+across held-out folds. Keep the 15 and 20 Hz artifacts as decision evidence.
 
 This is a paired preprocessing experiment. Generate all three candidates from
 the same raw OPI data with the current pipeline, including a fresh 20 Hz
@@ -256,8 +261,8 @@ Use this decision order:
 4. Inspect fold variation. A small mean improvement with a worse fold or much
    larger variation is inconclusive.
 5. Prefer the lowest acceptable cutoff only when its evidence is consistent.
-   Otherwise retain the established 20 Hz baseline. All three settings have
-   essentially the same deployment compute cost because filter order is fixed.
+   This rule selected 10 Hz. All three settings have essentially the same
+   deployment compute cost because filter order is fixed.
 
 ## Experiment priority
 
@@ -267,7 +272,7 @@ one preprocessing decision.
 
 1. Run and inspect the new CNN–GRU feature comparison.
 2. Keep Hampel out of the current pipeline; its experiment is closed.
-3. Run the paired Butterworth cutoff comparison documented above.
+3. Use the selected 10 Hz Butterworth cutoff in subsequent experiments.
 4. Re-run the seven-representation CNN–GRU comparison on the chosen filtered
    signal.
 5. Sweep k only if a reduced representation beats the 56-channel reference.
