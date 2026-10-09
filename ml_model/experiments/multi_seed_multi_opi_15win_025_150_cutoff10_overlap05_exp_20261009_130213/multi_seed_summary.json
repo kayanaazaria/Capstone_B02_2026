@@ -1,0 +1,116 @@
+{
+  "data_source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\opi_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "split_source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\experiments\\multi_seed_multi_opi_15win_025_150_cutoff10_overlap05_exp_20261009_130213\\v1_split.npz",
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "evaluation_set": "validation",
+  "evaluation_unit": "window",
+  "threshold": 0.5,
+  "runs": [
+    {
+      "seed": 42,
+      "best_epoch": 17,
+      "best_val_loss": 0.19034019825648676,
+      "validation_metrics": {
+        "accuracy": 0.950920245398773,
+        "fall_precision": 0.8431372549019608,
+        "fall_recall": 1.0,
+        "fall_f1": 0.9148936170212766,
+        "true_negative": 112,
+        "false_positive": 8,
+        "false_negative": 0,
+        "true_positive": 43
+      }
+    },
+    {
+      "seed": 12345,
+      "best_epoch": 17,
+      "best_val_loss": 0.11176575510048427,
+      "validation_metrics": {
+        "accuracy": 0.9877300613496932,
+        "fall_precision": 0.9555555555555556,
+        "fall_recall": 1.0,
+        "fall_f1": 0.9772727272727273,
+        "true_negative": 118,
+        "false_positive": 2,
+        "false_negative": 0,
+        "true_positive": 43
+      }
+    },
+    {
+      "seed": 2026,
+      "best_epoch": 23,
+      "best_val_loss": 0.18464859826433147,
+      "validation_metrics": {
+        "accuracy": 0.9631901840490797,
+        "fall_precision": 0.9302325581395349,
+        "fall_recall": 0.9302325581395349,
+        "fall_f1": 0.9302325581395349,
+        "true_negative": 117,
+        "false_positive": 3,
+        "false_negative": 3,
+        "true_positive": 40
+      }
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.9672801635991819,
+      "std": 0.01874264087916499,
+      "values": [
+        0.950920245398773,
+        0.9877300613496932,
+        0.9631901840490797
+      ]
+    },
+    "fall_precision": {
+      "mean": 0.9096417895323504,
+      "std": 0.05896993636028844,
+      "values": [
+        0.8431372549019608,
+        0.9555555555555556,
+        0.9302325581395349
+      ]
+    },
+    "fall_recall": {
+      "mean": 0.9767441860465116,
+      "std": 0.04028025133881111,
+      "values": [
+        1.0,
+        1.0,
+        0.9302325581395349
+      ]
+    },
+    "fall_f1": {
+      "mean": 0.940799634144513,
+      "std": 0.03250439463229392,
+      "values": [
+        0.9148936170212766,
+        0.9772727272727273,
+        0.9302325581395349
+      ]
+    },
+    "false_positive": {
+      "mean": 4.333333333333333,
+      "std": 3.2145502536643185,
+      "values": [
+        8,
+        2,
+        3
+      ]
+    },
+    "false_negative": {
+      "mean": 1.0,
+      "std": 1.7320508075688772,
+      "values": [
+        0,
+        0,
+        3
+      ]
+    }
+  }
+}
