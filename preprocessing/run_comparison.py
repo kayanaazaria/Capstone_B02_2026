@@ -1,196 +1,661 @@
 #!/usr/bin/env python3
-"""
-run_comparison.py — Fair feature-selection bake-off
-========================================================================
-Capstone Fall Detection DTETI UGM 2026 | B-02 | P1 + P2
+"""Compare feature representations with the real CNN-GRU model.
 
-Loads the SAME filtered-windows checkpoint and the SAME fixed trial-level
-split for every candidate method, so the only thing that differs between
-runs is the selector itself. Everyone's method gets added to REGISTRY
-below (import it, give it a name) -- run once, get a comparable table.
+The input must be a manually annotated filtered_windows.npz containing X,
+y_binary, and trial_id. Ambiguous windows (y_binary == -1) are excluded.
+Outer test folds, inner validation trials, model seeds, and training settings
+are paired across all representations.
 
-Usage:
-    python run_comparison.py --data ./processed/v1/shared_filtered
+Selectors and StandardScaler are fitted using inner-training trials only.
+Validation loss chooses the best epoch. The untouched outer fold supplies the
+reported CNN-GRU metrics.
+
+Run from the repository root:
+
+    python preprocessing/run_comparison.py --check-only
+    python preprocessing/run_comparison.py
 """
+
 import argparse
+import copy
 import json
+import random
+import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (accuracy_score, recall_score, precision_score,
-                              f1_score, confusion_matrix, classification_report)
+import torch
+import torch.nn as nn
+from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.preprocessing import StandardScaler
+from torch.utils.data import DataLoader, TensorDataset
 
-from feature_selection.p2_methods.pca import PCASelector
+from feature_selection.config import K
 from feature_selection.p1_methods.mutual_information import MutualInfoSelector
-from feature_selection.p1_methods.rfe import RFESelector
 from feature_selection.p1_methods.random_forest import RandomForestSelector
+from feature_selection.p1_methods.rfe import RFESelector
 from feature_selection.p2_methods.ica import ICASelector
 from feature_selection.p2_methods.manual_variance import ManualVarianceSelector
-from feature_selection.config import K
+from feature_selection.p2_methods.pca import PCASelector
 
-# ── Register every candidate here (P1's 3 + P2's 3) ─────────
-REGISTRY = {
-    "pca":               lambda k: PCASelector(k=k),           # P2 -- extraction, unsupervised
-    "ica":               lambda k: ICASelector(k=k),            # P2 -- extraction, unsupervised
-    "manual_variance":   lambda k: ManualVarianceSelector(k=k), # P2 -- selection, unsupervised heuristic
-    "mutual_information": lambda k: MutualInfoSelector(k=k),    # P1 -- selection, supervised
-    "rfe":               lambda k: RFESelector(k=k),            # P1 -- selection, supervised
-    "random_forest":     lambda k: RandomForestSelector(k=k),   # P1 -- selection, supervised
+
+ROOT = Path(__file__).resolve().parents[1]
+ML_MODEL_DIR = ROOT / "ml_model"
+if str(ML_MODEL_DIR) not in sys.path:
+    sys.path.insert(0, str(ML_MODEL_DIR))
+
+from config import MODEL_CONFIG, MULTI_SEED_TRAINING_SEEDS, TRAINING_CONFIG
+from model import CNN1D_GRU_FallDetector
+
+
+DEFAULT_DATA = (
+    ROOT
+    / "preprocessing/processed/opi_15win_cutoff10"
+    / "manual_labels/filtered_windows.npz"
+)
+DEFAULT_OUTPUT_DIR = ROOT / "preprocessing/comparison_results"
+
+METHODS = {
+    "all_56_channels": None,
+    "pca": lambda k: PCASelector(k=k),
+    "ica": lambda k: ICASelector(k=k),
+    "manual_variance": lambda k: ManualVarianceSelector(k=k),
+    "mutual_information": lambda k: MutualInfoSelector(k=k),
+    "rfe": lambda k: RFESelector(k=k),
+    "random_forest": lambda k: RandomForestSelector(k=k),
 }
 
 
-def trial_level_kfold(trial_ids, y, n_folds=5, seed=42):
-    """Yields (train_mask, test_mask) for n_folds trial-level folds, stratified
-    by class so every fold gets a proportional share of each class's trials.
-    Same split reused across every method (see main loop) -- paired comparison,
-    not independently-noisy single splits per method."""
-    rng = np.random.RandomState(seed)
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+def resolve_data_path(value: Path) -> Path:
+    return value / "filtered_windows.npz" if value.is_dir() else value
+
+
+def load_manual_data(path: Path) -> dict:
+    path = resolve_data_path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Manual-label dataset not found: {path}")
+
+    with np.load(path, allow_pickle=True) as data:
+        required = {"X", "y_binary", "trial_id"}
+        if not required.issubset(data.files):
+            raise ValueError(
+                f"{path} must contain {sorted(required)}; found {data.files}"
+            )
+        X = data["X"].astype(np.float64)
+        y = data["y_binary"].astype(np.int64)
+        trial_ids = data["trial_id"].astype(np.int64)
+        sources = (
+            data["source_csv"].astype(str)
+            if "source_csv" in data.files
+            else np.full(len(y), "", dtype=object)
+        )
+
+    if X.ndim != 3:
+        raise ValueError(f"Expected X shaped [windows,time,channels], got {X.shape}")
+    if not (len(X) == len(y) == len(trial_ids) == len(sources)):
+        raise ValueError("X, y_binary, trial_id, and source_csv lengths differ")
+    if not np.isin(y, [-1, 0, 1]).all():
+        raise ValueError("y_binary may contain only -1, 0, and 1")
+    if not np.isfinite(X).all():
+        raise ValueError("X contains NaN or Inf")
+
+    ambiguous = y == -1
+    X, y = X[~ambiguous], y[~ambiguous]
+    trial_ids, sources = trial_ids[~ambiguous], sources[~ambiguous]
     unique_trials = np.unique(trial_ids)
-    trial_labels = {tid: y[trial_ids == tid][0] for tid in unique_trials}
-    by_class = {}
-    for tid, lbl in trial_labels.items():
-        by_class.setdefault(lbl, []).append(tid)
-
-    class_folds = {}
-    for lbl, tids in by_class.items():
-        tids = np.array(tids)
-        rng.shuffle(tids)
-        class_folds[lbl] = np.array_split(tids, n_folds)
-
-    for fold_i in range(n_folds):
-        test_trials = set()
-        for lbl in class_folds:
-            test_trials.update(class_folds[lbl][fold_i].tolist())
-        test_mask = np.array([tid in test_trials for tid in trial_ids])
-        train_mask = ~test_mask
-        yield train_mask, test_mask
-
-
-def trial_level_split(trial_ids, y, test_size=0.3, seed=42):
-    """Same logic as quick_check.py -- kept identical on purpose so results
-    are directly comparable to your main pipeline's quick-check numbers."""
-    rng = np.random.RandomState(seed)
-    unique_trials = np.unique(trial_ids)
-    trial_labels = {tid: y[trial_ids == tid][0] for tid in unique_trials}
-    by_class = {}
-    for tid, lbl in trial_labels.items():
-        by_class.setdefault(lbl, []).append(tid)
-    train_trials, test_trials = [], []
-    for lbl, tids in by_class.items():
-        tids = np.array(tids); rng.shuffle(tids)
-        n_test = max(1, int(round(len(tids) * test_size)))
-        test_trials.extend(tids[:n_test]); train_trials.extend(tids[n_test:])
-    train_mask = np.isin(trial_ids, train_trials)
-    test_mask  = np.isin(trial_ids, test_trials)
-    return train_mask, test_mask
-
-
-def merge_fall_subtypes(y):
-    return np.array(["fall" if str(l).startswith("fall") else l for l in y])
-
-
-def evaluate_method(name, selector, X_tr, y_tr, X_te, y_te):
-    t0 = time.time()
-    selector.fit(X_tr, y_tr)
-    fit_time = time.time() - t0
-
-    Xk_tr = np.stack([selector.transform(w) for w in X_tr])
-    Xk_te = np.stack([selector.transform(w) for w in X_te])
-
-    clf = LogisticRegression(max_iter=1000, class_weight="balanced")
-    clf.fit(Xk_tr.reshape(len(Xk_tr), -1), y_tr)
-    preds = clf.predict(Xk_te.reshape(len(Xk_te), -1))
-
-    result = {
-        "method": name, "fit_time_sec": round(fit_time, 3),
-        "accuracy": float(accuracy_score(y_te, preds)),
-        "macro_f1": float(f1_score(y_te, preds, average="macro", zero_division=0)),
+    # A fall trial has at least one retained positive fall window. This avoids
+    # the old error of reading the first window, which may precede the fall.
+    trial_labels = np.array(
+        [y[trial_ids == trial].max() for trial in unique_trials],
+        dtype=np.int64,
+    )
+    trial_sources = {
+        int(trial): str(sources[np.flatnonzero(trial_ids == trial)[0]])
+        for trial in unique_trials
     }
-    result["confusion_matrix"] = confusion_matrix(y_te, preds).tolist()
-    result["labels"] = sorted(set(y_te) | set(preds))
-    
-    # Tarik report terlebih dahulu
-    report = classification_report(y_te, preds, output_dict=True, zero_division=0)
-    result["per_class"] = report
-    
-    # Ambil metrik khusus kelas 'fall' dari dalam dict report
-    if "fall" in set(y_te):
-        result["fall_recall"]    = float(report.get("fall", {}).get("recall", 0.0))
-        result["fall_precision"] = float(report.get("fall", {}).get("precision", 0.0))
-        result["fall_f1"]        = float(report.get("fall", {}).get("f1-score", 0.0))
+    return {
+        "path": str(path.resolve()),
+        "X": X,
+        "y": y,
+        "trial_ids": trial_ids,
+        "unique_trials": unique_trials,
+        "trial_labels": trial_labels,
+        "trial_sources": trial_sources,
+        "excluded_ambiguous": int(ambiguous.sum()),
+    }
+
+
+def make_fold_assignments(data: dict, folds: int, inner_val_size: float, seed: int):
+    splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    assignments = []
+    for fold, (outer_train_idx, test_idx) in enumerate(
+        splitter.split(data["unique_trials"], data["trial_labels"]), start=1
+    ):
+        outer_trials = data["unique_trials"][outer_train_idx]
+        outer_labels = data["trial_labels"][outer_train_idx]
+        train_trials, val_trials = train_test_split(
+            outer_trials,
+            test_size=inner_val_size,
+            random_state=seed + fold,
+            stratify=outer_labels,
+        )
+        assignments.append(
+            {
+                "fold": fold,
+                "train_trials": train_trials,
+                "validation_trials": val_trials,
+                "test_trials": data["unique_trials"][test_idx],
+            }
+        )
+    return assignments
+
+
+def transform_windows(selector, X: np.ndarray) -> np.ndarray:
+    if selector is None:
+        return X.copy()
+    return np.stack([selector.transform(window) for window in X])
+
+
+def representation_metadata(selector, output_channels: int) -> dict:
+    result = {"output_channels": int(output_channels)}
+    if selector is None:
+        result["kind"] = "unmodified_filtered_csi"
+    elif hasattr(selector, "selected_idx") and selector.selected_idx is not None:
+        result["selected_channels"] = np.asarray(
+            selector.selected_idx, dtype=int
+        ).tolist()
     return result
 
 
+def prepare_fold_data(data: dict, assignment: dict, method: str, k: int) -> dict:
+    trial_ids = data["trial_ids"]
+    train_mask = np.isin(trial_ids, assignment["train_trials"])
+    val_mask = np.isin(trial_ids, assignment["validation_trials"])
+    test_mask = np.isin(trial_ids, assignment["test_trials"])
+
+    X_train, y_train = data["X"][train_mask], data["y"][train_mask]
+    X_val, y_val = data["X"][val_mask], data["y"][val_mask]
+    X_test, y_test = data["X"][test_mask], data["y"][test_mask]
+
+    selector = None if METHODS[method] is None else METHODS[method](k)
+    started = time.perf_counter()
+    if selector is not None:
+        selector.fit(X_train, y_train)
+    selector_fit_seconds = time.perf_counter() - started
+
+    X_train = transform_windows(selector, X_train)
+    X_val = transform_windows(selector, X_val)
+    X_test = transform_windows(selector, X_test)
+
+    channels = X_train.shape[2]
+    scaler = StandardScaler()
+    scaler.fit(X_train.reshape(-1, channels))
+
+    def scale(X):
+        return scaler.transform(X.reshape(-1, channels)).reshape(X.shape)
+
+    return {
+        "X_train": scale(X_train),
+        "y_train": y_train,
+        "X_val": scale(X_val),
+        "y_val": y_val,
+        "X_test": scale(X_test),
+        "y_test": y_test,
+        "test_trial_ids": trial_ids[test_mask],
+        "test_trial_sources": {
+            int(trial): data["trial_sources"][int(trial)]
+            for trial in assignment["test_trials"]
+        },
+        "selector_fit_seconds": selector_fit_seconds,
+        "representation": representation_metadata(selector, channels),
+        "window_counts": {
+            "train": int(train_mask.sum()),
+            "validation": int(val_mask.sum()),
+            "test": int(test_mask.sum()),
+        },
+    }
+
+
+def make_loader(X, y, batch_size: int, shuffle: bool) -> DataLoader:
+    return DataLoader(
+        TensorDataset(
+            torch.tensor(X, dtype=torch.float32),
+            torch.tensor(y, dtype=torch.float32),
+        ),
+        batch_size=batch_size,
+        shuffle=shuffle,
+    )
+
+
+def predict(model, loader, device):
+    probabilities, targets = [], []
+    model.eval()
+    with torch.no_grad():
+        for X_batch, y_batch in loader:
+            probabilities.extend(
+                torch.sigmoid(model(X_batch.to(device))).cpu().numpy()
+            )
+            targets.extend(y_batch.numpy())
+    return np.asarray(probabilities), np.asarray(targets, dtype=np.int64)
+
+
+def binary_metrics(y_true, probabilities, threshold: float) -> dict:
+    predictions = (probabilities >= threshold).astype(np.int64)
+    tn, fp, fn, tp = confusion_matrix(
+        y_true, predictions, labels=[0, 1]
+    ).ravel()
+    precision = tp / max(tp + fp, 1)
+    recall = tp / max(tp + fn, 1)
+    f1 = 2 * precision * recall / max(precision + recall, 1e-12)
+    return {
+        "accuracy": float(accuracy_score(y_true, predictions)),
+        "fall_precision": float(precision),
+        "fall_recall": float(recall),
+        "fall_f1": float(f1),
+        "true_negative": int(tn),
+        "false_positive": int(fp),
+        "false_negative": int(fn),
+        "true_positive": int(tp),
+    }
+
+
+def trial_event_evaluation(
+    y,
+    probabilities,
+    trial_ids,
+    trial_sources,
+    threshold: float,
+) -> tuple[dict, list[dict]]:
+    unique_trials = np.unique(trial_ids)
+    trial_true = np.array([y[trial_ids == trial].max() for trial in unique_trials])
+    trial_probability = np.array(
+        [probabilities[trial_ids == trial].max() for trial in unique_trials]
+    )
+    trial_predictions = (trial_probability >= threshold).astype(np.int64)
+    details = []
+    for index, trial in enumerate(unique_trials):
+        mask = trial_ids == trial
+        source = trial_sources[int(trial)]
+        details.append(
+            {
+                "trial_id": int(trial),
+                "source_csv": source,
+                "activity": Path(source).parts[0] if source else "unknown",
+                "true_label": int(trial_true[index]),
+                "predicted_label": int(trial_predictions[index]),
+                "maximum_window_probability": float(trial_probability[index]),
+                "fall_windows": int(y[mask].sum()),
+                "predicted_fall_windows": int(
+                    (probabilities[mask] >= threshold).sum()
+                ),
+                "retained_windows": int(mask.sum()),
+            }
+        )
+    return binary_metrics(trial_true, trial_probability, threshold), details
+
+
+def train_one_seed(fold_data: dict, seed: int, args, device) -> dict:
+    set_seed(seed)
+    train_loader = make_loader(
+        fold_data["X_train"], fold_data["y_train"], args.batch_size, True
+    )
+    val_loader = make_loader(
+        fold_data["X_val"], fold_data["y_val"], args.batch_size, False
+    )
+    test_loader = make_loader(
+        fold_data["X_test"], fold_data["y_test"], args.batch_size, False
+    )
+
+    positives = int((fold_data["y_train"] == 1).sum())
+    negatives = int((fold_data["y_train"] == 0).sum())
+    if positives == 0:
+        raise ValueError("Inner training split has no positive fall windows")
+    pos_weight = negatives / positives
+
+    model_config = copy.deepcopy(MODEL_CONFIG)
+    model_config["in_channels"] = int(fold_data["X_train"].shape[2])
+    model = CNN1D_GRU_FallDetector(model_config=model_config).to(device)
+    criterion = nn.BCEWithLogitsLoss(
+        pos_weight=torch.tensor([pos_weight], dtype=torch.float32, device=device)
+    )
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=args.learning_rate,
+        weight_decay=args.weight_decay,
+    )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=args.epochs
+    )
+
+    best_epoch, best_val_loss, best_state = 0, float("inf"), None
+    started = time.perf_counter()
+    for epoch in range(1, args.epochs + 1):
+        model.train()
+        for X_batch, y_batch in train_loader:
+            X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+            optimizer.zero_grad()
+            loss = criterion(model(X_batch), y_batch)
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        validation_loss = 0.0
+        with torch.no_grad():
+            for X_batch, y_batch in val_loader:
+                X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+                validation_loss += (
+                    criterion(model(X_batch), y_batch).item() * len(y_batch)
+                )
+        validation_loss /= len(val_loader.dataset)
+        scheduler.step()
+        if validation_loss < best_val_loss:
+            best_epoch = epoch
+            best_val_loss = validation_loss
+            best_state = copy.deepcopy(model.state_dict())
+
+    training_seconds = time.perf_counter() - started
+    model.load_state_dict(best_state)
+    probabilities, targets = predict(model, test_loader, device)
+    event_metrics, trial_predictions = trial_event_evaluation(
+        targets,
+        probabilities,
+        fold_data["test_trial_ids"],
+        fold_data["test_trial_sources"],
+        args.threshold,
+    )
+    return {
+        "seed": seed,
+        "best_epoch": best_epoch,
+        "best_validation_loss": float(best_val_loss),
+        "pos_weight": float(pos_weight),
+        "training_seconds": training_seconds,
+        "model_parameters": int(sum(p.numel() for p in model.parameters())),
+        "window_metrics": binary_metrics(targets, probabilities, args.threshold),
+        "trial_event_metrics": event_metrics,
+        "trial_predictions": trial_predictions,
+    }
+
+
+def summarize_runs(runs: list[dict], section: str) -> dict:
+    result = {}
+    for metric in ("accuracy", "fall_precision", "fall_recall", "fall_f1"):
+        values = np.asarray(
+            [run[section][metric] for run in runs], dtype=np.float64
+        )
+        result[metric] = {
+            "mean": float(values.mean()),
+            "std": float(values.std(ddof=1)) if len(values) > 1 else 0.0,
+            "values": values.tolist(),
+        }
+    for metric in ("true_negative", "false_positive", "false_negative", "true_positive"):
+        result[f"total_{metric}"] = int(
+            sum(run[section][metric] for run in runs)
+        )
+    return result
+
+
+def summarize_fold_means(fold_groups: list[list[dict]], section: str) -> dict:
+    result = {}
+    for metric in ("accuracy", "fall_precision", "fall_recall", "fall_f1"):
+        values = np.asarray(
+            [
+                np.mean([run[section][metric] for run in fold_group])
+                for fold_group in fold_groups
+            ],
+            dtype=np.float64,
+        )
+        result[metric] = {
+            "mean": float(values.mean()),
+            "std_across_folds": (
+                float(values.std(ddof=1)) if len(values) > 1 else 0.0
+            ),
+            "fold_means": values.tolist(),
+        }
+    return result
+
+
+def output_path(value: Path | None) -> Path:
+    if value is not None:
+        return value
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    return DEFAULT_OUTPUT_DIR / f"cnn_gru_feature_comparison_{timestamp}.json"
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--data",
+        type=Path,
+        default=DEFAULT_DATA,
+        help="manual-label .npz file, or its containing directory",
+    )
+    parser.add_argument(
+        "--methods",
+        nargs="+",
+        choices=list(METHODS),
+        default=list(METHODS),
+        help="representations to compare (default: all seven)",
+    )
+    parser.add_argument("--k", type=int, default=K)
+    parser.add_argument("--folds", "--n-folds", dest="folds", type=int, default=5)
+    parser.add_argument("--inner-val-size", type=float, default=0.15)
+    parser.add_argument("--split-seed", type=int, default=42)
+    parser.add_argument(
+        "--training-seeds",
+        type=int,
+        nargs="+",
+        default=list(MULTI_SEED_TRAINING_SEEDS),
+    )
+    parser.add_argument("--epochs", type=int, default=TRAINING_CONFIG["epochs"])
+    parser.add_argument(
+        "--batch-size", type=int, default=TRAINING_CONFIG["batch_size"]
+    )
+    parser.add_argument(
+        "--learning-rate", type=float, default=TRAINING_CONFIG["learning_rate"]
+    )
+    parser.add_argument(
+        "--weight-decay", type=float, default=TRAINING_CONFIG["weight_decay"]
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=TRAINING_CONFIG["classification_threshold"],
+    )
+    parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--check-only",
+        action="store_true",
+        help="validate labels and paired fold assignments without training",
+    )
+    return parser.parse_args()
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True, help="shared_filtered/ dir from preprocess_pipeline_v1.py")
-    ap.add_argument("--k", type=int, default=K)
-    ap.add_argument("--n-folds", type=int, default=5,
-                     help="trial-level folds (default 5; use fewer for small pilot data)")
-    ap.add_argument("--out", default="./comparison_results/results.json")
-    args = ap.parse_args()
+    args = parse_args()
+    if args.folds < 2:
+        raise ValueError("--folds must be at least 2")
+    if not 0 < args.inner_val_size < 0.5:
+        raise ValueError("--inner-val-size must be between 0 and 0.5")
+    if args.k < 1:
+        raise ValueError("--k must be positive")
+    if len(args.training_seeds) != len(set(args.training_seeds)):
+        raise ValueError("--training-seeds must not contain duplicates")
 
-    npz = np.load(Path(args.data) / "filtered_windows.npz", allow_pickle=True)
-    X, y, trial_ids = npz["X"], merge_fall_subtypes(npz["y"]), npz["trial_id"]
-    n_trials = len(np.unique(trial_ids))
-    print(f"Loaded {X.shape[0]} windows, {n_trials} trials, {args.n_folds}-fold "
-          f"trial-level cross-validation\n")
-    if n_trials < args.n_folds * len(set(y)):
-        print(f"[WARN] only {n_trials} trials for {args.n_folds} folds x "
-              f"{len(set(y))} classes -- folds will be very thin. This is fine "
-              f"for a pilot mechanism check, NOT for a real winner decision.\n")
+    data = load_manual_data(args.data)
+    if args.k > data["X"].shape[2]:
+        raise ValueError(f"--k cannot exceed {data['X'].shape[2]} input channels")
+    assignments = make_fold_assignments(
+        data, args.folds, args.inner_val_size, args.split_seed
+    )
 
-    fold_masks = list(trial_level_kfold(trial_ids, y, n_folds=args.n_folds))
+    print(
+        f"Loaded {len(data['X'])} usable windows from "
+        f"{len(data['unique_trials'])} trials; excluded "
+        f"{data['excluded_ambiguous']} ambiguous windows"
+    )
+    print(f"Input shape: {data['X'].shape[1:]}; methods: {', '.join(args.methods)}")
+    for assignment in assignments:
+        test_labels = np.array(
+            [
+                data["y"][data["trial_ids"] == trial].max()
+                for trial in assignment["test_trials"]
+            ]
+        )
+        print(
+            f"Fold {assignment['fold']}: "
+            f"train={len(assignment['train_trials'])} trials, "
+            f"validation={len(assignment['validation_trials'])}, "
+            f"test={len(assignment['test_trials'])} "
+            f"(fall={int(test_labels.sum())}, "
+            f"non-fall={int((test_labels == 0).sum())})"
+        )
+    if args.check_only:
+        print("[CHECK ONLY] Manual labels and paired fold assignments passed.")
+        return
 
-    per_method_folds = {name: [] for name in REGISTRY}
-    for fold_i, (train_mask, test_mask) in enumerate(fold_masks):
-        print(f"--- Fold {fold_i+1}/{args.n_folds} "
-              f"({train_mask.sum()} train windows, {test_mask.sum()} test windows) ---")
-        X_tr, y_tr = X[train_mask], y[train_mask]
-        X_te, y_te = X[test_mask], y[test_mask]
-        for name, make in REGISTRY.items():
-            r = evaluate_method(name, make(args.k), X_tr, y_tr, X_te, y_te)
-            per_method_folds[name].append(r)
-            print(f"  [{name}] fall_recall={r.get('fall_recall','n/a')}  "
-                  f"fall_precision={r.get('fall_precision','n/a')}  "
-                  f"accuracy={r['accuracy']:.3f}")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    result = {
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "design": (
+            "paired stratified outer folds grouped by trial_id; inner grouped "
+            "validation selects the CNN-GRU epoch; selectors and scaler fit "
+            "on inner-training trials only"
+        ),
+        "data": {
+            "source": data["path"],
+            "usable_windows": int(len(data["X"])),
+            "excluded_ambiguous": data["excluded_ambiguous"],
+            "input_shape": list(data["X"].shape[1:]),
+            "trials": int(len(data["unique_trials"])),
+            "label_source": "manual y_binary",
+        },
+        "config": {
+            "methods": args.methods,
+            "k": args.k,
+            "folds": args.folds,
+            "inner_val_size": args.inner_val_size,
+            "split_seed": args.split_seed,
+            "training_seeds": args.training_seeds,
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "learning_rate": args.learning_rate,
+            "weight_decay": args.weight_decay,
+            "threshold": args.threshold,
+            "device": str(device),
+            "base_model": MODEL_CONFIG,
+        },
+        "fold_assignments": [],
+        "methods": {},
+    }
+    for assignment in assignments:
+        result["fold_assignments"].append(
+            {
+                "fold": assignment["fold"],
+                "train_trial_ids": assignment["train_trials"].astype(int).tolist(),
+                "validation_trial_ids": assignment[
+                    "validation_trials"
+                ].astype(int).tolist(),
+                "test_trial_ids": assignment["test_trials"].astype(int).tolist(),
+                "test_sources": [
+                    data["trial_sources"][int(trial)]
+                    for trial in assignment["test_trials"]
+                ],
+            }
+        )
 
-    # ── Aggregate mean +/- std across folds per method ──────
-    summary = []
-    for name, fold_results in per_method_folds.items():
-        recalls    = [r.get("fall_recall") for r in fold_results if r.get("fall_recall") is not None]
-        precisions = [r.get("fall_precision") for r in fold_results if r.get("fall_precision") is not None]
-        accs       = [r["accuracy"] for r in fold_results]
-        summary.append({
-            "method": name,
-            "fall_recall_mean": float(np.mean(recalls)) if recalls else None,
-            "fall_recall_std":  float(np.std(recalls)) if recalls else None,
-            "fall_precision_mean": float(np.mean(precisions)) if precisions else None,
-            "fall_precision_std":  float(np.std(precisions)) if precisions else None,
-            "accuracy_mean": float(np.mean(accs)),
-            "accuracy_std":  float(np.std(accs)),
-            "fold_results": fold_results,
-        })
+    out = output_path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    result["status"] = "running"
+    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
 
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w") as f:
-        json.dump(summary, f, indent=2)
-    print(f"\n[SAVED] {out_path}")
+    total_models = len(args.methods) * args.folds * len(args.training_seeds)
+    print(f"Training {total_models} CNN-GRU models on {device}")
+    for method in args.methods:
+        print(f"\n=== {method} ===")
+        method_runs, fold_groups, fold_details = [], [], []
+        for assignment in assignments:
+            fold_data = prepare_fold_data(data, assignment, method, args.k)
+            group = []
+            for seed in args.training_seeds:
+                print(
+                    f"{method}: fold {assignment['fold']}/{args.folds}, seed {seed}"
+                )
+                run = train_one_seed(fold_data, seed, args, device)
+                run["fold"] = assignment["fold"]
+                method_runs.append(run)
+                group.append(run)
+                metrics = run["window_metrics"]
+                print(
+                    f"  accuracy={metrics['accuracy']:.3f}, "
+                    f"precision={metrics['fall_precision']:.3f}, "
+                    f"recall={metrics['fall_recall']:.3f}, "
+                    f"F1={metrics['fall_f1']:.3f}"
+                )
+            fold_groups.append(group)
+            fold_details.append(
+                {
+                    "fold": assignment["fold"],
+                    "selector_fit_seconds": fold_data["selector_fit_seconds"],
+                    "representation": fold_data["representation"],
+                    "windows": fold_data["window_counts"],
+                    "runs": group,
+                }
+            )
 
-    print(f"\n=== Summary across {args.n_folds} folds (sorted by mean fall_recall) ===")
-    ranked = sorted(summary, key=lambda r: r["fall_recall_mean"] or 0, reverse=True)
-    for r in ranked:
-        rm, rs = r["fall_recall_mean"], r["fall_recall_std"]
-        pm, ps = r["fall_precision_mean"], r["fall_precision_std"]
-        print(f"  {r['method']:20s} fall_recall={rm:.3f}+/-{rs:.3f}  "
-              f"fall_precision={pm:.3f}+/-{ps:.3f}  "
-              f"accuracy={r['accuracy_mean']:.3f}+/-{r['accuracy_std']:.3f}")
-    print("\nNote: a method whose mean is only marginally higher than another's, "
-          "with overlapping std ranges, isn't a confident winner -- treat close "
-          "results as a shortlist, not a single answer, until real data narrows it.")
+        result["methods"][method] = {
+            "folds": fold_details,
+            "window_summary_all_runs": summarize_runs(
+                method_runs, "window_metrics"
+            ),
+            "trial_event_summary_all_runs": summarize_runs(
+                method_runs, "trial_event_metrics"
+            ),
+            "fold_mean_summary": {
+                "window_metrics": summarize_fold_means(
+                    fold_groups, "window_metrics"
+                ),
+                "trial_event_metrics": summarize_fold_means(
+                    fold_groups, "trial_event_metrics"
+                ),
+            },
+        }
+        # A complete default run trains 105 models. Preserve every completed
+        # method so an interruption does not discard hours of finished work.
+        out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+    result["status"] = "complete"
+    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"\nSaved: {out.resolve()}")
+    print("\n=== CNN-GRU window results: seed mean within fold, then fold mean ===")
+    ranked = sorted(
+        result["methods"].items(),
+        key=lambda item: item[1]["fold_mean_summary"]["window_metrics"][
+            "fall_f1"
+        ]["mean"],
+        reverse=True,
+    )
+    for method, method_result in ranked:
+        summary = method_result["fold_mean_summary"]["window_metrics"]
+        print(
+            f"{method:20s} "
+            f"accuracy={summary['accuracy']['mean']:.3f}, "
+            f"precision={summary['fall_precision']['mean']:.3f}, "
+            f"recall={summary['fall_recall']['mean']:.3f}, "
+            f"F1={summary['fall_f1']['mean']:.3f}"
+        )
 
 
 if __name__ == "__main__":

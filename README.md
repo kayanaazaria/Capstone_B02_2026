@@ -51,8 +51,7 @@ fall-detection-capstone/
 │   │   ├── common/                 # shared interface all 6 methods must implement
 │   │   ├── p1_methods/             # P1's 3 methods
 │   │   ├── p2_methods/             # P2's 3 methods
-│   │   └── comparison_results/     # logged quick-check scores per method
-│   ├── quick_check/                # logistic regression harness
+│   │   └── comparison_results/     # grouped CNN-GRU comparison reports
 │   └── README.md
 │
 ├── ml_model/                      # model dev (P3, per your reassignment)
@@ -82,9 +81,9 @@ fall-detection-capstone/
 ## Key project decisions (reference)
 
 - 56 active subcarriers (amplitude only), from 64 complex subcarrier pairs (20MHz)
-- Window: 1.5s, stride: 0.5s, interpolated to 150 samples per window
-- Preprocessing order: interpolation → DC removal → Butterworth LPF (order 4, 15–20Hz) → windowing → feature selection/PCA → StandardScaler
-- Model input shape: `[150, k]`
+- Window: 1.5s, stride: 0.25s, interpolated to 150 samples per window
+- Preprocessing order: interpolation → DC removal → Butterworth LPF (causal, order 4, 10Hz) → windowing → training-fold StandardScaler
+- Current model input shape: `[150, 56]`
 - Stateless-per-window GRU + external state machine (not stateful cross-window GRU)
 - TFLite int8 quantized for OPi deployment
 - IEEE 802.11n (WiFi 4) — WiFi 6 incompatible with ESP-NOW without risky firmware mods

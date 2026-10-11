@@ -50,6 +50,9 @@ ml_model/**/*.pth
 ml_model/**/*.onnx
 ml_model/**/logs/
 ml_model/**/wandb/
+ml_model/experiments/**/*.npz
+ml_model/experiments/**/*.joblib
+ml_model/experiments/**/*.pt
 # Keep final exported/quantized deployment models -- do NOT ignore these:
 !ml_model/**/exported/*.tflite
 
@@ -66,6 +69,7 @@ datasets/interim/
 !datasets/samples/**
 !preprocessing/**/comparison_results/*.csv
 !**/sample_*.csv
+preprocessing/processed/**/*.npz
 
 ### ── OPi deployment ──────────────────────────────────────
 opi_deployment/**/*.log
