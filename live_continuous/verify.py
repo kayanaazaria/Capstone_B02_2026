@@ -22,7 +22,12 @@ def verify_model(experiment: Path, artifact_root: Path) -> None:
 
     split = np.load(experiment / "v1_split.npz")
     scaler = joblib.load(experiment / "v1_scaler.joblib")
-    windows = np.concatenate([split["X_val"][:3], split["X_test"][:3]])
+    # v1_split.npz already contains scaled windows. The deployment model
+    # accepts unscaled windows and applies the saved scaler exactly once.
+    scaled_windows = np.concatenate([split["X_val"][:3], split["X_test"][:3]])
+    raw_windows = scaler.inverse_transform(
+        scaled_windows.reshape(-1, 56)
+    ).reshape(scaled_windows.shape)
     for seed in (2026, 12345):
         deploy = NumpyFallModel(artifact_root / f"seed_{seed}")
         torch_model = CNN1D_GRU_FallDetector(deploy.manifest["model"])
@@ -31,9 +36,8 @@ def verify_model(experiment: Path, artifact_root: Path) -> None:
         torch_model.load_state_dict(state)
         torch_model.eval()
         with torch.no_grad():
-            reference = torch_model(torch.tensor(scaler.transform(
-                windows.reshape(-1, 56)).reshape(windows.shape), dtype=torch.float32)).numpy()
-        actual = np.array([deploy.logit(w) for w in windows])
+            reference = torch_model(torch.tensor(scaled_windows, dtype=torch.float32)).numpy()
+        actual = np.array([deploy.logit(w) for w in raw_windows])
         error = float(np.max(np.abs(reference - actual)))
         print(f"seed {seed}: max logit error={error:.8f}")
         if error > 2e-4:
