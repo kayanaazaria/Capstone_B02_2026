@@ -96,10 +96,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", type=Path, required=True, help="Raw fall trial CSV")
     parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS)
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        default=ROOT / "dataset_opi",
+        help="Root of the trial folders used by source_csv (default: dataset_opi)",
+    )
     args = parser.parse_args()
 
     path = args.file.resolve()
-    data_root = (ROOT / "dataset_opi").resolve()
+    data_root = args.data_root.resolve()
     try:
         source_csv = path.relative_to(data_root).as_posix()
     except ValueError as exc:
