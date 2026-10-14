@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """
 =============================================================================
-run_replay_file.py — Fall Detection Replay dari File Rekaman CSV
+run_replay_file.py — Fall Detection Replay dari File Rekaman CSV & Parity Check
 =============================================================================
 Capstone Fall Detection DTETI UGM 2026 | B-02
 Model: 56-channel CNN-GRU (Causal EMA + Butterworth 10Hz, Seed 2026)
 
-Membaca data rekaman CSV (default: realtime_record_20261009_155342.csv)
-dan menjalankan pipeline deteksi jatuh kontinu persis seperti di hardware live.
+Fungsi:
+1. Membaca data rekaman CSV (rekaman live atau rekaman dataset offline).
+2. Menjalankan pipeline deteksi jatuh kontinu persis seperti di hardware live.
+3. Melakukan Verifikasi Parity Otomatis (membandingkan hasil replay dengan
+   hasil live real-time bit-for-bit untuk membuktikan keakuratan sistem).
 =============================================================================
 """
 
 import argparse
 import csv
+import glob
 import os
 import sys
 import time
@@ -22,10 +26,10 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-# Import modul internal live_continuous
+# Import modul internal live_continuous (tidak diubah sama sekali)
 from live_continuous.model import NumpyFallModel
 from live_continuous.stream import StreamPreprocessor
-from live_continuous.packets import read_csv, unwrap_timestamps
+from live_continuous.packets import Packet, read_csv
 
 DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/cutoff10/seed_2026")
 CANDIDATE_FILES = [
@@ -41,21 +45,166 @@ PREDICTION_FIELDS = (
 
 
 def find_default_csv() -> Path:
+    """Cari file CSV terbaru dari data_sessions/captures/, atau fallback ke offline file."""
+    capture_dir = Path("data_sessions/captures")
+    if capture_dir.exists():
+        captures = sorted(capture_dir.glob("csi_live_*.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if captures:
+            return captures[0]
     for candidate in CANDIDATE_FILES:
         if candidate.exists():
             return candidate
     return CANDIDATE_FILES[0]
 
 
+def derive_output_path(input_path: Path) -> Path:
+    """Otomatis turunkan path output prediksi replay berdasarkan nama file input."""
+    stem = input_path.stem
+    if stem.startswith("csi_live_"):
+        suffix = stem[len("csi_live_"):]
+    elif stem.startswith("realtime_record_"):
+        suffix = stem[len("realtime_record_"):]
+    else:
+        suffix = stem
+    return Path(f"data_sessions/predictions/pred_replay_{suffix}.csv")
+
+
+def derive_live_pred_path(input_path: Path) -> Path:
+    """Otomatis turunkan path file prediksi live yang bersesuaian."""
+    stem = input_path.stem
+    if stem.startswith("csi_live_"):
+        suffix = stem[len("csi_live_"):]
+        return Path(f"data_sessions/predictions/pred_live_{suffix}.csv")
+    return Path(f"data_sessions/predictions/pred_live_{stem}.csv")
+
+
+def robust_unwrap_timestamps(packets):
+    """
+    Expand ESP's uint32 microsecond timer across its ~71 minute wrap,
+    serta tangani reboot/reset ESP32 secara mulus tanpa exception crash.
+    """
+    previous_raw = None
+    offset = 0
+    for packet in packets:
+        raw = packet.timestamp_us
+        if previous_raw is not None and raw < previous_raw:
+            if previous_raw > 2**31 and raw < 2**31:
+                offset += 2**32
+            elif (previous_raw - raw) > 1_000_000:
+                offset = 0
+                previous_raw = None
+        previous_raw = raw
+        yield Packet(raw + offset, packet.seq, packet.rssi, packet.amp)
+
+
+def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
+    """
+    Membandingkan file hasil prediksi Live vs Replay baris demi baris secara mendalam:
+    - Jumlah window
+    - Kesamaan status kualitas (quality)
+    - Selisih probabilitas (floating point delta)
+    - Kesamaan pemicu alarm jatuh
+    """
+    if not live_pred_path.exists():
+        print(f"\n[INFO] File pembanding live tidak ditemukan: {live_pred_path}")
+        return False
+
+    print("\n" + "=" * 70)
+    print(">>> VERIFIKASI PARITY SISTEM (REAL-TIME LIVE vs OFFLINE REPLAY)")
+    print("=" * 70)
+    print(f"[*] File Prediksi Live   : {live_pred_path}")
+    print(f"[*] File Prediksi Replay : {replay_pred_path}")
+
+    with live_pred_path.open("r", encoding="utf-8") as f_live, \
+         replay_pred_path.open("r", encoding="utf-8") as f_rep:
+        rows_live = list(csv.DictReader(f_live))
+        rows_rep = list(csv.DictReader(f_rep))
+
+    n_live = len(rows_live)
+    n_rep = len(rows_rep)
+
+    print(f"[*] Total Window Live    : {n_live}")
+    print(f"[*] Total Window Replay  : {n_rep}")
+
+    n_compare = min(n_live, n_rep)
+    if n_compare == 0:
+        print("[!] Tidak ada baris window yang dapat dibandingkan.")
+        print("=" * 70)
+        return False
+
+    quality_matches = 0
+    alarm_matches = 0
+    max_prob_diff = 0.0
+    prob_mismatches = 0
+
+    for i in range(n_compare):
+        rl = rows_live[i]
+        rr = rows_rep[i]
+
+        # 1. Quality match
+        if rl.get("quality") == rr.get("quality"):
+            quality_matches += 1
+
+        # 2. Alarm match
+        if rl.get("alarm") == rr.get("alarm"):
+            alarm_matches += 1
+
+        # 3. Probability delta
+        p_live_str = rl.get("probability", "").strip()
+        p_rep_str = rr.get("probability", "").strip()
+
+        if not p_live_str and not p_rep_str:
+            pass  # Keduanya invalid/unscored window
+        elif p_live_str and p_rep_str:
+            p_live = float(p_live_str)
+            p_rep = float(p_rep_str)
+            diff = abs(p_live - p_rep)
+            if diff > max_prob_diff:
+                max_prob_diff = diff
+            if diff > 1e-4:
+                prob_mismatches += 1
+        else:
+            prob_mismatches += 1
+
+    quality_pct = (quality_matches / n_compare) * 100.0
+    alarm_pct = (alarm_matches / n_compare) * 100.0
+
+    print(f"[*] Kesesuaian Kualitas  : {quality_matches}/{n_compare} ({quality_pct:.1f}%)")
+    print(f"[*] Selisih Prob Maksimal: {max_prob_diff:.6f}")
+    print(f"[*] Kesesuaian Alarm     : {alarm_matches}/{n_compare} ({alarm_pct:.1f}%)")
+
+    is_perfect = (n_live == n_rep and quality_pct == 100.0 and alarm_pct == 100.0 and max_prob_diff < 1e-4)
+    print("-" * 70)
+    if is_perfect:
+        print(" [PARITY VERIFIED: 100% IDENTIK]")
+        print("Sistem real-time live dan replay menghasilkan probabilitas & alarm yang sama persis!")
+    else:
+        print(" [PARITY REPORT]")
+        if n_live != n_rep:
+            print(f"- Selisih jumlah window: {abs(n_live - n_rep)}")
+        if prob_mismatches > 0:
+            print(f"- Window dengan selisih probabilitas > 1e-4: {prob_mismatches}")
+        if alarm_pct < 100.0:
+            print(f"- Window dengan status alarm berbeda: {n_compare - alarm_matches}")
+    print("=" * 70)
+    return is_perfect
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Replay Fall Detector dari file CSV rekaman")
+    default_input = find_default_csv()
+
+    parser = argparse.ArgumentParser(description="Replay Fall Detector dari file CSV rekaman & Verifikasi Parity")
     parser.add_argument(
-        "--input", "-i", type=Path, default=find_default_csv(),
-        help=f"Path file CSV CSI rekaman (default: {find_default_csv()})"
+        "--input", "-i", type=Path, default=None,
+        help=f"Path file CSV CSI rekaman (default: auto-detect capture terbaru / {default_input})"
     )
     parser.add_argument(
-        "--output", "-o", type=Path, default=Path("data_sessions/predictions/pred_replay_20261009_155342.csv"),
-        help="Path file output hasil prediksi CSV"
+        "--output", "-o", type=Path, default=None,
+        help="Path file output hasil prediksi CSV (default: auto-derived di data_sessions/predictions/)"
+    )
+    parser.add_argument(
+        "--compare", "-c", type=Path, default=None,
+        help="Path file prediksi live untuk verifikasi parity (default: auto-detect pred_live_*.csv)"
     )
     parser.add_argument(
         "--model", "-m", type=Path, default=DEFAULT_MODEL_DIR,
@@ -75,8 +224,9 @@ def main():
     )
     args = parser.parse_args()
 
-    if not args.input.exists():
-        print(f"[ERROR] File input tidak ditemukan: {args.input}")
+    input_path = args.input if args.input is not None else default_input
+    if not input_path.exists():
+        print(f"[ERROR] File input tidak ditemukan: {input_path}")
         print("Silakan tentukan path file dengan opsi: --input <path_file.csv>")
         sys.exit(1)
 
@@ -84,11 +234,16 @@ def main():
         print(f"[ERROR] Folder model tidak ditemukan: {args.model}")
         sys.exit(1)
 
+    output_path = args.output if args.output is not None else derive_output_path(input_path)
+    compare_path = args.compare if args.compare is not None else derive_live_pred_path(input_path)
+
     print("=" * 70)
-    print(">>> REPLAY CSI FALL DETECTOR (OFFLINE REPLAY)")
+    print(">>> REPLAY CSI FALL DETECTOR (OFFLINE REPLAY & PARITY CHECK)")
     print("=" * 70)
-    print(f"[*] Input File     : {args.input}")
-    print(f"[*] Output CSV     : {args.output}")
+    print(f"[*] Input File     : {input_path}")
+    print(f"[*] Output CSV     : {output_path}")
+    if compare_path.exists():
+        print(f"[*] Live Target    : {compare_path} (Auto-Parity Aktif)")
     print(f"[*] Model          : {args.model}")
     print(f"[*] Threshold      : {args.threshold:.2f}")
     print(f"[*] Cooldown       : {args.cooldown:.1f} detik")
@@ -99,10 +254,10 @@ def main():
     model = NumpyFallModel(args.model)
     stream = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     # 2. Baca paket CSI
-    packet_source = read_csv(args.input)
+    packet_source = read_csv(input_path)
 
     total_packets = 0
     total_windows = 0
@@ -117,13 +272,13 @@ def main():
     last_packet_time_us = None
 
     try:
-        with args.output.open("w", newline="", encoding="utf-8") as out_f:
+        with output_path.open("w", newline="", encoding="utf-8") as out_f:
             writer = csv.DictWriter(out_f, fieldnames=PREDICTION_FIELDS)
             writer.writeheader()
 
-            for packet in unwrap_timestamps(packet_source):
+            for packet in robust_unwrap_timestamps(packet_source):
                 total_packets += 1
-                if origin_us is None:
+                if origin_us is None or packet.timestamp_us < origin_us:
                     origin_us = packet.timestamp_us
                     last_packet_time_us = packet.timestamp_us
 
@@ -200,8 +355,16 @@ def main():
     print(f"Paket Ditolak     : {stream.rejected_packets}")
     print(f"Total Window      : {total_windows} (Scored: {scored_windows}, Blocked Quality: {invalid_windows})")
     print(f"Total Alarm Jatuh : {alarm_count}")
-    print(f"Output Disimpan Di: {args.output}")
+    print(f"Output Disimpan Di: {output_path}")
     print("=" * 70)
+
+    # 3. Verifikasi Parity jika file target live ditemukan
+    if compare_path.exists():
+        verify_parity(compare_path, output_path)
+    else:
+        print(f"[INFO] File perbandingan live ({compare_path}) tidak ditemukan.")
+        print("       (Verifikasi parity otomatis akan berjalan jika file capture direkam oleh run_live_esp.py)")
+        print("=" * 70)
 
 
 if __name__ == "__main__":

@@ -329,7 +329,7 @@ def main():
     capture_f = None
     if not args.no_capture:
         args.capture.parent.mkdir(parents=True, exist_ok=True)
-        capture_f = args.capture.open("w", newline="", encoding="utf-8")
+        capture_f = args.capture.open("w", newline="", encoding="utf-8", buffering=65536)
         capture_writer = csv.DictWriter(capture_f, fieldnames=CAPTURE_FIELDS)
         capture_writer.writeheader()
 
@@ -440,6 +440,8 @@ def main():
                         end="\r",
                         flush=True
                     )
+                    if capture_f:
+                        capture_f.flush()
                     out_f.flush()
 
     except KeyboardInterrupt:
@@ -467,6 +469,12 @@ def main():
         print(f"File Raw Capture  : {args.capture}")
     print(f"File Prediksi     : {args.output}")
     print("=" * 70)
+
+    if not args.no_capture and total_packets > 0:
+        print("\n>>> CARA VERIFIKASI PARITY (OFFLINE REPLAY):")
+        print("Jalankan perintah ini untuk memutar ulang rekaman & memverifikasi hasil 100% identik:")
+        print(f"  python3 run_replay_file.py --input {args.capture}")
+        print("=" * 70)
 
 
 if __name__ == "__main__":
