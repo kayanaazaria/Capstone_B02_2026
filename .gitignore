@@ -70,7 +70,10 @@ datasets/interim/
 !preprocessing/**/comparison_results/*.csv
 !**/sample_*.csv
 preprocessing/processed/**/*.npz
-data_sessions/*/*/
+# Keep session recordings and generated outputs local, but track annotation CSVs.
+data_sessions/*/*/*
+!data_sessions/*/*/annotations/
+!data_sessions/*/*/annotations/*.csv
 live_continuous/*_predictions.csv
 
 ### ── OPi deployment ──────────────────────────────────────
