@@ -35,6 +35,7 @@ import glob
 import multiprocessing as mp
 import platform
 import queue
+import signal
 import sys
 import time
 from pathlib import Path
@@ -289,10 +290,21 @@ def main():
     print("[+] Proses A (Serial Ingestion) aktif di Core terpisah!")
     print("[*] Menunggu data CSI pertama...")
 
+    stop_requested = False
+    def sig_handler(sig, frame):
+        nonlocal stop_requested
+        if not stop_requested:
+            stop_requested = True
+            print("\n[!] Ctrl+C diterima. Menyelesaikan paket terakhir dengan rapi...")
+        else:
+            sys.exit(0)
+
+    signal.signal(signal.SIGINT, sig_handler)
+
     def packet_generator():
-        while not stop_event.is_set():
+        while not stop_requested and not stop_event.is_set():
             try:
-                ts_us, seq, rssi, amp = packet_queue.get(timeout=0.5)
+                ts_us, seq, rssi, amp = packet_queue.get(timeout=0.2)
                 yield Packet(ts_us, seq, rssi, amp)
             except queue.Empty:
                 continue
@@ -340,11 +352,6 @@ def main():
                     print("[+] Paket pertama diterima! Memulai estimasi sampling rate (2 detik)...")
 
                 last_packet_time_us = packet.timestamp_us
-
-                if capture_writer:
-                    capture_writer.writerow(capture_row(packet))
-                    if total_packets % 100 == 0:
-                        capture_f.flush()
 
                 windows = stream.push(packet)
                 for w in windows:
@@ -395,6 +402,11 @@ def main():
                         "above_threshold": above,
                         "alarm": fire,
                     })
+
+                if capture_writer:
+                    capture_writer.writerow(capture_row(packet))
+                    if total_packets % 100 == 0:
+                        capture_f.flush()
 
                 # Cek update statistik dari Process A
                 while not stats_queue.empty():
