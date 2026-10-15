@@ -49,7 +49,7 @@ import numpy as np
 from live_continuous.model import NumpyFallModel
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import (
-    CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS
+    CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS, unwrap_timestamps
 )
 
 DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/cutoff10/seed_2026")
@@ -117,6 +117,7 @@ def serial_ingest_process(port: str, baud: int, packet_queue: mp.Queue, stats_qu
     seq_gaps = 0
     pkt_ok = 0
     pkt_bad = 0
+    queue_dropped = 0
     last_rssi = None
     last_stat_time = time.time()
 
@@ -157,8 +158,11 @@ def serial_ingest_process(port: str, baud: int, packet_queue: mp.Queue, stats_qu
                         pkt_bad += 1
                         continue
 
-                    raw = np.array(vals, dtype=np.float32)
-                    amp = np.hypot(raw[::2], raw[1::2])[_CHANNEL_ORDER_ARR].astype(np.float64)
+                    raw = np.array(vals, dtype=np.float64)
+                    if not np.isfinite(raw).all():
+                        pkt_bad += 1
+                        continue
+                    amp = np.hypot(raw[::2], raw[1::2])[_CHANNEL_ORDER_ARR]
 
                     ts_us = int(parts[9])
                     seq = int(parts[1]) if parts[1] else None
@@ -180,6 +184,7 @@ def serial_ingest_process(port: str, baud: int, packet_queue: mp.Queue, stats_qu
                     except queue.Full:
                         try:
                             packet_queue.get_nowait()
+                            queue_dropped += 1
                         except queue.Empty:
                             pass
                         packet_queue.put_nowait((ts_us, seq, rssi, amp))
@@ -193,7 +198,7 @@ def serial_ingest_process(port: str, baud: int, packet_queue: mp.Queue, stats_qu
                 rx_rate = pkt_ok / dt
                 drop_pct = (100.0 * seq_gaps / max(pkt_ok + seq_gaps, 1))
                 try:
-                    stats_queue.put_nowait((rx_rate, drop_pct, seq_gaps, pkt_ok, pkt_bad, last_rssi))
+                    stats_queue.put_nowait((rx_rate, drop_pct, seq_gaps, pkt_ok, pkt_bad, queue_dropped, last_rssi))
                 except queue.Full:
                     pass
                 pkt_ok = 0
@@ -212,34 +217,6 @@ def serial_ingest_process(port: str, baud: int, packet_queue: mp.Queue, stats_qu
 # ═══════════════════════════════════════════════════════════════════════════
 # PROSES B: DETECTION ENGINE & FILTERING (Main Process)
 # ═══════════════════════════════════════════════════════════════════════════
-def robust_unwrap_timestamps(packet_generator, start_wall_time):
-    """
-    Expand ESP's uint32 microsecond timer across its ~71 minute wrap.
-    Hanya mengizinkan wrap (+2**32) jika sesi nyata sudah berjalan > 3600 detik (1 jam)!
-    Jika timestamp melompat mundur pada sesi pendek (< 1 jam), ini dipastikan adalah
-    ESP32 reboot / reset, sehingga timer di-reset secara mulus tanpa lonjakan +2**32!
-    """
-    previous_raw = None
-    offset = 0
-    for ts_us, seq, rssi, amp in packet_generator:
-        raw = ts_us
-        elapsed_real_sec = time.time() - start_wall_time
-
-        # Valid 71-minute wrap: hanya jika sudah berjalan > 3600 detik (1 jam)
-        if (previous_raw is not None and raw < previous_raw and 
-            previous_raw > 2**31 and raw < 2**31 and elapsed_real_sec > 3600.0):
-            offset += 2**32
-            print(f"\n[+] Timer wrap 71-menit terdeteksi pada t={elapsed_real_sec:.1f}s. Menambahkan offset +2^32.")
-        # ESP32 reset / reboot (timestamp melompat mundur pada sesi < 1 jam atau melompat mundur drastis)
-        elif previous_raw is not None and raw < previous_raw and (previous_raw - raw) > 1_000_000:
-            print(f"\n[!] ESP32 reset terdeteksi (raw: {previous_raw} -> {raw}). Mereset timer stream...")
-            offset = 0
-            previous_raw = None
-
-        previous_raw = raw
-        yield Packet(raw + offset, seq, rssi, amp)
-
-
 def main():
     timestamp_str = time.strftime("%Y%m%d_%H%M%S")
     default_port = auto_detect_serial_port()
@@ -315,8 +292,8 @@ def main():
     def packet_generator():
         while not stop_event.is_set():
             try:
-                item = packet_queue.get(timeout=0.5)
-                yield item
+                ts_us, seq, rssi, amp = packet_queue.get(timeout=0.5)
+                yield Packet(ts_us, seq, rssi, amp)
             except queue.Empty:
                 continue
 
@@ -347,6 +324,7 @@ def main():
     # Status stats
     latest_rx_hz = 0.0
     latest_drop_pct = 0.0
+    latest_queue_dropped = 0
     latest_rssi = None
     last_status_wall_time = time.time()
 
@@ -355,11 +333,11 @@ def main():
             writer = csv.DictWriter(out_f, fieldnames=PREDICTION_FIELDS)
             writer.writeheader()
 
-            for packet in robust_unwrap_timestamps(packet_generator(), start_wall_time):
+            for packet in unwrap_timestamps(packet_generator()):
                 total_packets += 1
-                if origin_us is None or packet.timestamp_us < origin_us:
+                if origin_us is None:
                     origin_us = packet.timestamp_us
-                    print("[+] Paket pertama (atau reset) diterima! Memulai estimasi sampling rate (2 detik)...")
+                    print("[+] Paket pertama diterima! Memulai estimasi sampling rate (2 detik)...")
 
                 last_packet_time_us = packet.timestamp_us
 
@@ -421,9 +399,10 @@ def main():
                 # Cek update statistik dari Process A
                 while not stats_queue.empty():
                     try:
-                        rx_hz, drop_pct, seq_gaps, pkt_ok, pkt_bad, rssi_val = stats_queue.get_nowait()
+                        rx_hz, drop_pct, seq_gaps, pkt_ok, pkt_bad, q_drop, rssi_val = stats_queue.get_nowait()
                         latest_rx_hz = rx_hz
                         latest_drop_pct = drop_pct
+                        latest_queue_dropped = q_drop
                         if rssi_val is not None:
                             latest_rssi = rssi_val
                     except queue.Empty:
@@ -446,7 +425,7 @@ def main():
                         f"RSSI:{rssi_str} | "
                         f"Stream:{last_win_rate:4.1f}Hz (gap:{last_win_gap*1000:3.0f}ms) | "
                         f"Win:{scored_windows} (blk:{invalid_windows},{last_win_quality}) | "
-                        f"Q:{q_size:3d} | "
+                        f"Q:{q_size:3d} (Drop:{latest_queue_dropped}) | "
                         f"Alarms:{alarm_count}",
                         end="\r",
                         flush=True
@@ -455,6 +434,8 @@ def main():
                         capture_f.flush()
                     out_f.flush()
 
+    except ValueError as exc:
+        print(f"\n[!] Sesi berakhir karena anomali timestamp / ESP reset: {exc}")
     except KeyboardInterrupt:
         print("\n[!] Dihentikan oleh operator (Ctrl+C).")
     finally:
@@ -474,6 +455,7 @@ def main():
     print(f"Waktu Berjalan    : {elapsed_wall:.2f} detik")
     print(f"Total Paket CSI   : {total_packets}")
     print(f"Paket Ditolak Fltr: {stream.rejected_packets}")
+    print(f"Paket Drop Antrean: {latest_queue_dropped}")
     print(f"Total Window      : {total_windows} (Scored: {scored_windows}, Blocked Quality: {invalid_windows})")
     print(f"Total Alarm Jatuh : {alarm_count}")
 

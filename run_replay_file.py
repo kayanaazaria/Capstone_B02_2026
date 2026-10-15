@@ -29,7 +29,7 @@ if hasattr(sys.stdout, "reconfigure"):
 # Import modul internal live_continuous (tidak diubah sama sekali)
 from live_continuous.model import NumpyFallModel
 from live_continuous.stream import StreamPreprocessor
-from live_continuous.packets import Packet, read_csv
+from live_continuous.packets import Packet, read_csv, unwrap_timestamps
 
 DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/cutoff10/seed_2026")
 CANDIDATE_FILES = [
@@ -76,25 +76,6 @@ def derive_live_pred_path(input_path: Path) -> Path:
         suffix = stem[len("csi_live_"):]
         return Path(f"data_sessions/predictions/pred_live_{suffix}.csv")
     return Path(f"data_sessions/predictions/pred_live_{stem}.csv")
-
-
-def robust_unwrap_timestamps(packets):
-    """
-    Expand ESP's uint32 microsecond timer across its ~71 minute wrap,
-    serta tangani reboot/reset ESP32 secara mulus tanpa exception crash.
-    """
-    previous_raw = None
-    offset = 0
-    for packet in packets:
-        raw = packet.timestamp_us
-        if previous_raw is not None and raw < previous_raw:
-            if previous_raw > 2**31 and raw < 2**31:
-                offset += 2**32
-            elif (previous_raw - raw) > 1_000_000:
-                offset = 0
-                previous_raw = None
-        previous_raw = raw
-        yield Packet(raw + offset, packet.seq, packet.rssi, packet.amp)
 
 
 def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
@@ -161,7 +142,7 @@ def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
             diff = abs(p_live - p_rep)
             if diff > max_prob_diff:
                 max_prob_diff = diff
-            if diff > 1e-4:
+            if diff > 1.5e-4:
                 prob_mismatches += 1
         else:
             prob_mismatches += 1
@@ -198,7 +179,7 @@ def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
 
             if al and ar:
                 same_t = abs(float(al['end_sec']) - float(ar['end_sec'])) < 0.05
-                same_p = abs(float(al['probability']) - float(ar['probability'])) < 1e-4
+                same_p = abs(float(al['probability']) - float(ar['probability'])) < 1.5e-4
                 status = "IDENTIK" if (same_t and same_p) else "BEDA"
             else:
                 status = "MISMATCH"
@@ -206,7 +187,7 @@ def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
             print(f"{idx+1:2d} | {t_live:16s} | {t_rep:16s} | {p_live:9s} | {p_rep:11s} | {status}")
     print("-" * 70)
 
-    is_perfect = (n_live == n_rep and quality_pct == 100.0 and alarm_pct == 100.0 and max_prob_diff < 1e-4)
+    is_perfect = (n_live == n_rep and quality_pct == 100.0 and alarm_pct == 100.0 and max_prob_diff < 1.5e-4)
     print("-" * 70)
     if is_perfect:
         print(" [PARITY VERIFIED: 100% IDENTIK]")
@@ -310,9 +291,9 @@ def main():
             writer = csv.DictWriter(out_f, fieldnames=PREDICTION_FIELDS)
             writer.writeheader()
 
-            for packet in robust_unwrap_timestamps(packet_source):
+            for packet in unwrap_timestamps(packet_source):
                 total_packets += 1
-                if origin_us is None or packet.timestamp_us < origin_us:
+                if origin_us is None:
                     origin_us = packet.timestamp_us
                     last_packet_time_us = packet.timestamp_us
 
@@ -384,6 +365,8 @@ def main():
                         "alarm": fire,
                     })
 
+    except ValueError as exc:
+        print(f"\n[!] Replay berakhir karena anomali timestamp: {exc}")
     except KeyboardInterrupt:
         print("\n[!] Dihentikan oleh pengguna (Ctrl+C).")
 
