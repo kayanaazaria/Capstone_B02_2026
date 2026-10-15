@@ -173,6 +173,39 @@ def verify_parity(live_pred_path: Path, replay_pred_path: Path) -> bool:
     print(f"[*] Selisih Prob Maksimal: {max_prob_diff:.6f}")
     print(f"[*] Kesesuaian Alarm     : {alarm_matches}/{n_compare} ({alarm_pct:.1f}%)")
 
+    # Ekstraksi dan perbandingan lokasi fall events
+    live_alarms = [r for r in rows_live if r.get("alarm", "").lower() in ("true", "1")]
+    rep_alarms = [r for r in rows_rep if r.get("alarm", "").lower() in ("true", "1")]
+
+    print("\n" + "-" * 70)
+    print(">>> PERBANDINGAN LOKASI KEJADIAN JATUH (LIVE vs REPLAY)")
+    print("-" * 70)
+    if not live_alarms and not rep_alarms:
+        print("[*] Kedua file TIDAK mendeteksi jatuh (100% konsisten Normal).")
+    else:
+        print("No | Waktu Live (s)   | Waktu Replay (s) | Prob Live | Prob Replay | Status")
+        print("-" * 70)
+        n_max_alarm = max(len(live_alarms), len(rep_alarms))
+        for idx in range(n_max_alarm):
+            al = live_alarms[idx] if idx < len(live_alarms) else None
+            ar = rep_alarms[idx] if idx < len(rep_alarms) else None
+
+            t_live = f"t = {float(al['end_sec']):6.2f}s" if al else "----"
+            t_rep = f"t = {float(ar['end_sec']):6.2f}s" if ar else "----"
+
+            p_live = f"{float(al['probability'])*100:5.1f}%" if al and al.get('probability') else "----"
+            p_rep = f"{float(ar['probability'])*100:5.1f}%" if ar and ar.get('probability') else "----"
+
+            if al and ar:
+                same_t = abs(float(al['end_sec']) - float(ar['end_sec'])) < 0.05
+                same_p = abs(float(al['probability']) - float(ar['probability'])) < 1e-4
+                status = "IDENTIK" if (same_t and same_p) else "BEDA"
+            else:
+                status = "MISMATCH"
+
+            print(f"{idx+1:2d} | {t_live:16s} | {t_rep:16s} | {p_live:9s} | {p_rep:11s} | {status}")
+    print("-" * 70)
+
     is_perfect = (n_live == n_rep and quality_pct == 100.0 and alarm_pct == 100.0 and max_prob_diff < 1e-4)
     print("-" * 70)
     if is_perfect:
@@ -264,6 +297,7 @@ def main():
     scored_windows = 0
     invalid_windows = 0
     alarm_count = 0
+    alarms_log = []
     origin_us = None
     last_alarm_us = None
     last_status_print_sec = 0.0
@@ -305,12 +339,22 @@ def main():
                     )
 
                     t_sec = (w.end_us - origin_us) / 1e6
+                    start_w_sec = (w.start_us - origin_us) / 1e6
 
                     if fire:
                         alarm_count += 1
                         last_alarm_us = w.end_us
+                        alarms_log.append({
+                            "no": alarm_count,
+                            "t_sec": t_sec,
+                            "start_sec": start_w_sec,
+                            "end_sec": t_sec,
+                            "prob": prob,
+                            "rate": w.real_rate_hz,
+                            "quality": w.reason,
+                        })
                         print(
-                            f"\n[ALARM JATUH] t={t_sec:6.2f}s | "
+                            f"\n[ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
                             f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
                             f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
                         )
@@ -355,6 +399,19 @@ def main():
     print(f"Paket Ditolak     : {stream.rejected_packets}")
     print(f"Total Window      : {total_windows} (Scored: {scored_windows}, Blocked Quality: {invalid_windows})")
     print(f"Total Alarm Jatuh : {alarm_count}")
+
+    if alarms_log:
+        print("\n[*] DAFTAR LOKASI KEJADIAN JATUH:")
+        print("    " + "-" * 66)
+        print("    No | Waktu Deteksi | Rentang Window (s) | Probabilitas | Status")
+        print("    " + "-" * 66)
+        for a in alarms_log:
+            print(f"    {a['no']:2d} | t = {a['t_sec']:6.2f}s  | {a['start_sec']:6.2f}s - {a['end_sec']:6.2f}s | "
+                  f"{a['prob']*100:5.1f}% ({a['prob']:.3f}) | ALARM")
+        print("    " + "-" * 66)
+    else:
+        print("[*] Kejadian Jatuh : Tidak ada kejadian jatuh terdeteksi (Normal)")
+
     print(f"Output Disimpan Di: {output_path}")
     print("=" * 70)
 

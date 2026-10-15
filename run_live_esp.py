@@ -338,6 +338,7 @@ def main():
     scored_windows = 0
     invalid_windows = 0
     alarm_count = 0
+    alarms_log = []
     origin_us = None
     last_alarm_us = None
     start_wall_time = time.time()
@@ -364,7 +365,7 @@ def main():
 
                 if capture_writer:
                     capture_writer.writerow(capture_row(packet))
-                    if total_packets % 50 == 0:
+                    if total_packets % 100 == 0:
                         capture_f.flush()
 
                 windows = stream.push(packet)
@@ -383,12 +384,22 @@ def main():
                     )
 
                     t_sec = (w.end_us - origin_us) / 1e6
+                    start_w_sec = (w.start_us - origin_us) / 1e6
 
                     if fire:
                         alarm_count += 1
                         last_alarm_us = w.end_us
+                        alarms_log.append({
+                            "no": alarm_count,
+                            "t_sec": t_sec,
+                            "start_sec": start_w_sec,
+                            "end_sec": t_sec,
+                            "prob": prob,
+                            "rate": w.real_rate_hz,
+                            "quality": w.reason,
+                        })
                         print(
-                            f"\n[🚨 ALARM JATUH] t={t_sec:6.2f}s | "
+                            f"\n[🚨 ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
                             f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
                             f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
                         )
@@ -465,6 +476,19 @@ def main():
     print(f"Paket Ditolak Fltr: {stream.rejected_packets}")
     print(f"Total Window      : {total_windows} (Scored: {scored_windows}, Blocked Quality: {invalid_windows})")
     print(f"Total Alarm Jatuh : {alarm_count}")
+
+    if alarms_log:
+        print("\n[*] DAFTAR LOKASI KEJADIAN JATUH:")
+        print("    " + "-" * 66)
+        print("    No | Waktu Deteksi | Rentang Window (s) | Probabilitas | Quality")
+        print("    " + "-" * 66)
+        for a in alarms_log:
+            print(f"    {a['no']:2d} | t = {a['t_sec']:6.2f}s  | {a['start_sec']:6.2f}s - {a['end_sec']:6.2f}s | "
+                  f"{a['prob']*100:5.1f}% ({a['prob']:.3f}) | {a['quality']}")
+        print("    " + "-" * 66)
+    else:
+        print("[*] Kejadian Jatuh : Tidak ada kejadian jatuh terdeteksi (Normal)")
+
     if not args.no_capture:
         print(f"File Raw Capture  : {args.capture}")
     print(f"File Prediksi     : {args.output}")
