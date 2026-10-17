@@ -75,6 +75,7 @@ data_sessions/*/*/*
 !data_sessions/*/*/annotations/
 !data_sessions/*/*/annotations/*.csv
 live_continuous/*_predictions.csv
+offline_observations/
 
 ### ── OPi deployment ──────────────────────────────────────
 opi_deployment/**/*.log
