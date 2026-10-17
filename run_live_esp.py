@@ -48,6 +48,7 @@ import numpy as np
 
 # Import modul internal live_continuous (tidak diubah sama sekali)
 from live_continuous.model import NumpyFallModel
+from live_continuous.markers import MarkerRecorder, MarkerServer
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import (
     CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS, unwrap_timestamps
@@ -257,7 +258,29 @@ def main():
         "--cooldown", type=float, default=4.0,
         help="Jeda waktu antar alarm dalam detik (default: 4.0)"
     )
+    parser.add_argument("--marker-port", type=int,
+                        help="Enable a network activity marker server on this TCP port")
+    parser.add_argument("--marker-bind", default="127.0.0.1",
+                        help="Marker server bind address; use 0.0.0.0 for another laptop")
+    parser.add_argument("--marker-events", type=Path,
+                        help="New events.csv path; detailed log is written beside it")
     args = parser.parse_args()
+
+    if args.marker_port is not None:
+        if not 1 <= args.marker_port <= 65535:
+            parser.error("--marker-port must be between 1 and 65535")
+        if args.marker_events is None:
+            parser.error("--marker-events is required with --marker-port")
+        if args.no_capture:
+            parser.error("Activity markers require a raw CSI capture; remove --no-capture")
+    elif args.marker_events is not None:
+        parser.error("--marker-events requires --marker-port")
+    if args.marker_events is not None:
+        marker_log_path = args.marker_events.with_name(args.marker_events.stem + ".markers.csv")
+        if args.marker_events.exists() or marker_log_path.exists():
+            parser.error("Marker files already exist; choose a new session or move the old files")
+        if args.marker_events in {args.capture, args.output} or marker_log_path in {args.capture, args.output}:
+            parser.error("Capture, predictions, and marker files need distinct paths")
 
     if not args.model.exists():
         print(f"[ERROR] Folder model tidak ditemukan: {args.model}")
@@ -339,8 +362,16 @@ def main():
     latest_queue_dropped = 0
     latest_rssi = None
     last_status_wall_time = time.time()
+    marker_recorder = None
+    marker_server = None
 
     try:
+        if args.marker_port is not None:
+            marker_recorder = MarkerRecorder(args.marker_events, marker_log_path)
+            marker_server = MarkerServer(args.marker_bind, args.marker_port, marker_recorder)
+            marker_server.start()
+            print(f"\n[*] Activity marker server: {args.marker_bind}:{args.marker_port}")
+            print(f"[*] Activity events: {args.marker_events}; audit log: {marker_log_path}")
         with args.output.open("w", newline="", encoding="utf-8") as out_f:
             writer = csv.DictWriter(out_f, fieldnames=PREDICTION_FIELDS)
             writer.writeheader()
@@ -350,6 +381,8 @@ def main():
                 if origin_us is None:
                     origin_us = packet.timestamp_us
                     print("[+] Paket pertama diterima! Memulai estimasi sampling rate (2 detik)...")
+                if marker_recorder is not None:
+                    marker_recorder.update_packet(packet.timestamp_us, packet.seq)
 
                 last_packet_time_us = packet.timestamp_us
 
@@ -452,6 +485,13 @@ def main():
         print("\n[!] Dihentikan oleh operator (Ctrl+C).")
     finally:
         stop_event.set()
+        if marker_server is not None:
+            marker_server.shutdown()
+            marker_server.server_close()
+        if marker_recorder is not None:
+            if marker_recorder.active is not None:
+                print(f"\n[!] Unfinished marker: {marker_recorder.active['event_type']}; check the marker log")
+            marker_recorder.close()
         if capture_f:
             capture_f.close()
         ingest_proc.terminate()
