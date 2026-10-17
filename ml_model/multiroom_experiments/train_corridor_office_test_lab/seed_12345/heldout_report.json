@@ -1,0 +1,42 @@
+{
+  "room": "lab_n207",
+  "sessions": [
+    {
+      "room": "lab_n207",
+      "person": "person_m",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\opi_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "window_metrics": {
+        "accuracy": 0.8305235137533274,
+        "fall_precision": 0.6225352112676056,
+        "fall_recall": 0.7949640287769785,
+        "fall_f1": 0.69826224328594,
+        "true_negative": 715,
+        "false_positive": 134,
+        "false_negative": 57,
+        "true_positive": 221
+      },
+      "trial_metrics": {
+        "fall_trials": 40,
+        "fall_trials_detected": 37,
+        "fall_trial_recall": 0.925,
+        "nonfall_trials": 70,
+        "nonfall_trials_with_false_alarm": 27
+      }
+    }
+  ],
+  "pooled_window_metrics": {
+    "accuracy": 0.8305235137533274,
+    "fall_precision": 0.6225352112676056,
+    "fall_recall": 0.7949640287769785,
+    "fall_f1": 0.69826224328594,
+    "true_negative": 715,
+    "false_positive": 134,
+    "false_negative": 57,
+    "true_positive": 221
+  },
+  "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\train_corridor_office_test_lab\\seed_12345\\heldout_predictions.csv",
+  "seed": 12345,
+  "best_epoch": 24,
+  "best_validation_loss": 0.48313329265286914,
+  "pos_weight": 3.5724381625441697
+}

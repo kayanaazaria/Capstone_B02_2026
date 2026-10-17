@@ -1,0 +1,11 @@
+{
+  "room_id": "room_b",
+  "participant_id": "person_a",
+  "recording_type": "continuous",
+  "recorded_at": "YYYY-MM-DDTHH:MM:SS+07:00",
+  "esp_placement": "describe height, position and orientation",
+  "orange_pi_placement": "describe position and serial connection",
+  "room_layout": "describe dimensions and obstruction",
+  "firmware_revision": "git commit or build identifier",
+  "notes": "describe normal activity and planned falls"
+}
