@@ -1,0 +1,1590 @@
+{
+  "evaluation_type": "external_room_person_frozen_lab_model",
+  "evaluation_unit": "window; trial summaries are separate",
+  "fit_on_external_data": false,
+  "model": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\live_continuous\\artifacts\\cutoff10\\seed_2026",
+  "model_weights_sha256": "4fbfd57d7d7018fd0d1007d63f2d47a7e85083d3699d5eef4101e20ca80d09b0",
+  "lab_scaler_sha256": "fe607ce155fd560494901d82424d26f17b25af9dd6a9da3ff0e52aaa4072f182",
+  "training_source": "preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz",
+  "threshold": 0.5,
+  "ambiguous_label_policy": "y_binary=-1 excluded from metrics; predictions retained in CSV",
+  "sessions": [
+    {
+      "room": "corridor",
+      "person": "person_m",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "source_sha256": "998f3712aee76c339fae849b904de5fcadb9f526a2681fe28e7394eff3d0fe81",
+      "preprocessing_manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manifest.json",
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\external_evaluations\\lab_seed2026_new_rooms_20261016\\corridor_person_m\\window_predictions.csv",
+      "total_windows": 594,
+      "ambiguous_excluded": 45,
+      "window_metrics": {
+        "windows": 549,
+        "true_negative": 379,
+        "false_positive": 57,
+        "false_negative": 48,
+        "true_positive": 65,
+        "accuracy": 0.8087431693989071,
+        "fall_precision": 0.5327868852459017,
+        "fall_recall": 0.5752212389380531,
+        "fall_f1": 0.5531914893617021,
+        "nonfall_false_positive_rate": 0.13073394495412843
+      },
+      "trial_metrics": {
+        "fall_trials": 20,
+        "fall_trials_detected": 15,
+        "fall_trial_recall": 0.75,
+        "nonfall_trials": 34,
+        "nonfall_trials_with_false_alarm": 15
+      },
+      "trials": [
+        {
+          "trial_id": 0,
+          "source_csv": "bend/csi_bend_001_161751.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 1,
+          "source_csv": "bend/csi_bend_002_161802.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 2,
+          "source_csv": "bend/csi_bend_003_161814.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 3,
+          "source_csv": "bend/csi_bend_004_161826.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 4,
+          "source_csv": "bend/csi_bend_005_161837.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 5,
+          "source_csv": "fall_backward/csi_fall_backward_002_162903.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 8,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 6,
+          "source_csv": "fall_backward/csi_fall_backward_003_162954.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 7,
+          "source_csv": "fall_backward/csi_fall_backward_004_163011.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 8,
+          "source_csv": "fall_backward/csi_fall_backward_005_163100.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 9,
+          "source_csv": "fall_backward/csi_fall_backward_006_163154.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 10,
+          "source_csv": "fall_forward/csi_fall_forward_001_162634.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 11,
+          "source_csv": "fall_forward/csi_fall_forward_002_162708.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 8,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 12,
+          "source_csv": "fall_forward/csi_fall_forward_003_162722.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 13,
+          "source_csv": "fall_forward/csi_fall_forward_004_162736.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 14,
+          "source_csv": "fall_forward/csi_fall_forward_005_162749.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 15,
+          "source_csv": "fall_sideways/csi_fall_sideways_002_163303.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 16,
+          "source_csv": "fall_sideways/csi_fall_sideways_003_163318.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 17,
+          "source_csv": "fall_sideways/csi_fall_sideways_004_163345.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 18,
+          "source_csv": "fall_sideways/csi_fall_sideways_005_163400.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 19,
+          "source_csv": "fall_sideways/csi_fall_sideways_006_163418.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 20,
+          "source_csv": "fall_sitting/csi_fall_sitting_001_162420.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 21,
+          "source_csv": "fall_sitting/csi_fall_sitting_002_162440.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 22,
+          "source_csv": "fall_sitting/csi_fall_sitting_003_162458.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 23,
+          "source_csv": "fall_sitting/csi_fall_sitting_004_162514.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 24,
+          "source_csv": "fall_sitting/csi_fall_sitting_005_162535.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 3,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 25,
+          "source_csv": "sit_down/csi_sit_down_001_162041.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 26,
+          "source_csv": "sit_down/csi_sit_down_002_162056.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 27,
+          "source_csv": "sit_down/csi_sit_down_003_162112.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 28,
+          "source_csv": "sit_down/csi_sit_down_004_162126.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 8,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 29,
+          "source_csv": "sit_down/csi_sit_down_005_162139.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 30,
+          "source_csv": "sit_stand/csi_sit_stand_001_162048.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 31,
+          "source_csv": "sit_stand/csi_sit_stand_002_162104.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 32,
+          "source_csv": "sit_stand/csi_sit_stand_003_162119.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 9,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 33,
+          "source_csv": "sit_stand/csi_sit_stand_004_162132.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 34,
+          "source_csv": "sit_stand/csi_sit_stand_005_162147.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 35,
+          "source_csv": "squat_down/csi_squat_down_001_161857.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 36,
+          "source_csv": "squat_down/csi_squat_down_002_161911.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 37,
+          "source_csv": "squat_down/csi_squat_down_003_161926.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 38,
+          "source_csv": "squat_down/csi_squat_down_004_161941.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 39,
+          "source_csv": "squat_down/csi_squat_down_005_161956.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 40,
+          "source_csv": "squat_stand/csi_squat_stand_001_161903.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 41,
+          "source_csv": "squat_stand/csi_squat_stand_002_161917.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 42,
+          "source_csv": "squat_stand/csi_squat_stand_003_161933.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 4,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 43,
+          "source_csv": "squat_stand/csi_squat_stand_004_161947.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 6,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 44,
+          "source_csv": "squat_stand/csi_squat_stand_005_162002.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 45,
+          "source_csv": "static/csi_static_001_162226.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 46,
+          "source_csv": "static/csi_static_002_162233.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 47,
+          "source_csv": "static/csi_static_003_162240.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 48,
+          "source_csv": "static/csi_static_004_162247.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 49,
+          "source_csv": "static/csi_static_005_162254.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 51,
+          "source_csv": "walk/csi_walk_002_160645.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 6,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 52,
+          "source_csv": "walk/csi_walk_003_160751.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 53,
+          "source_csv": "walk/csi_walk_004_160821.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 54,
+          "source_csv": "walk/csi_walk_005_160830.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 7,
+          "any_false_alarm_on_nonfall_trial": true
+        }
+      ]
+    },
+    {
+      "room": "office_room",
+      "person": "person_f",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_f_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "source_sha256": "818226d5ee10088d9c071219cfcce803c7d01df8392b2812f536239abb1892b3",
+      "preprocessing_manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_f_15win_cutoff10\\manifest.json",
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\external_evaluations\\lab_seed2026_new_rooms_20261016\\office_room_person_f\\window_predictions.csv",
+      "total_windows": 605,
+      "ambiguous_excluded": 56,
+      "window_metrics": {
+        "windows": 549,
+        "true_negative": 340,
+        "false_positive": 80,
+        "false_negative": 54,
+        "true_positive": 75,
+        "accuracy": 0.75591985428051,
+        "fall_precision": 0.4838709677419355,
+        "fall_recall": 0.5813953488372093,
+        "fall_f1": 0.528169014084507,
+        "nonfall_false_positive_rate": 0.19047619047619047
+      },
+      "trial_metrics": {
+        "fall_trials": 20,
+        "fall_trials_detected": 18,
+        "fall_trial_recall": 0.9,
+        "nonfall_trials": 35,
+        "nonfall_trials_with_false_alarm": 20
+      },
+      "trials": [
+        {
+          "trial_id": 0,
+          "source_csv": "bend/csi_bend_001_154505.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 4,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 1,
+          "source_csv": "bend/csi_bend_002_154513.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 2,
+          "source_csv": "bend/csi_bend_003_154520.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 3,
+          "source_csv": "bend/csi_bend_004_154527.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 4,
+          "source_csv": "bend/csi_bend_005_154534.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 5,
+          "source_csv": "fall_backward/csi_fall_backward_001_154222.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 6,
+          "source_csv": "fall_backward/csi_fall_backward_002_154234.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 8,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 7,
+          "source_csv": "fall_backward/csi_fall_backward_003_154247.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 8,
+          "source_csv": "fall_backward/csi_fall_backward_004_154302.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 9,
+          "source_csv": "fall_backward/csi_fall_backward_005_154315.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 10,
+          "source_csv": "fall_forward/csi_fall_forward_001_154058.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 11,
+          "source_csv": "fall_forward/csi_fall_forward_002_154110.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 12,
+          "source_csv": "fall_forward/csi_fall_forward_003_154122.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 13,
+          "source_csv": "fall_forward/csi_fall_forward_004_154134.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 14,
+          "source_csv": "fall_forward/csi_fall_forward_005_154148.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 15,
+          "source_csv": "fall_sideways/csi_fall_sideways_001_153745.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 8,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 16,
+          "source_csv": "fall_sideways/csi_fall_sideways_002_153759.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 17,
+          "source_csv": "fall_sideways/csi_fall_sideways_003_153819.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 18,
+          "source_csv": "fall_sideways/csi_fall_sideways_004_153832.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 8,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 19,
+          "source_csv": "fall_sideways/csi_fall_sideways_005_153846.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 20,
+          "source_csv": "fall_sitting/csi_fall_sitting_001_155028.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 21,
+          "source_csv": "fall_sitting/csi_fall_sitting_002_155044.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 7,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 22,
+          "source_csv": "fall_sitting/csi_fall_sitting_003_155103.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 23,
+          "source_csv": "fall_sitting/csi_fall_sitting_004_155119.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 24,
+          "source_csv": "fall_sitting/csi_fall_sitting_005_155136.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 25,
+          "source_csv": "sit_down/csi_sit_down_001_154823.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 26,
+          "source_csv": "sit_down/csi_sit_down_002_154837.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 27,
+          "source_csv": "sit_down/csi_sit_down_003_154850.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 28,
+          "source_csv": "sit_down/csi_sit_down_004_154901.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 29,
+          "source_csv": "sit_down/csi_sit_down_005_154913.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 30,
+          "source_csv": "sit_stand/csi_sit_stand_001_154829.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 31,
+          "source_csv": "sit_stand/csi_sit_stand_002_154842.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 32,
+          "source_csv": "sit_stand/csi_sit_stand_003_154855.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 33,
+          "source_csv": "sit_stand/csi_sit_stand_004_154907.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 34,
+          "source_csv": "sit_stand/csi_sit_stand_005_154919.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 35,
+          "source_csv": "squat_down/csi_squat_down_001_154558.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 36,
+          "source_csv": "squat_down/csi_squat_down_002_154611.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 37,
+          "source_csv": "squat_down/csi_squat_down_003_154625.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 38,
+          "source_csv": "squat_down/csi_squat_down_004_154637.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 39,
+          "source_csv": "squat_down/csi_squat_down_005_154650.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 40,
+          "source_csv": "squat_stand/csi_squat_stand_001_154604.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 41,
+          "source_csv": "squat_stand/csi_squat_stand_002_154617.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 42,
+          "source_csv": "squat_stand/csi_squat_stand_003_154631.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 43,
+          "source_csv": "squat_stand/csi_squat_stand_004_154643.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 44,
+          "source_csv": "squat_stand/csi_squat_stand_005_154656.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 45,
+          "source_csv": "static/csi_static_001_154723.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 11,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 46,
+          "source_csv": "static/csi_static_002_154728.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 5,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 47,
+          "source_csv": "static/csi_static_003_154734.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 48,
+          "source_csv": "static/csi_static_004_154740.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 49,
+          "source_csv": "static/csi_static_005_154746.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 50,
+          "source_csv": "walk/csi_walk_001_154355.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 8,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 51,
+          "source_csv": "walk/csi_walk_002_154401.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 8,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 52,
+          "source_csv": "walk/csi_walk_003_154407.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 5,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 53,
+          "source_csv": "walk/csi_walk_004_154413.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 5,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 54,
+          "source_csv": "walk/csi_walk_005_154418.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        }
+      ]
+    },
+    {
+      "room": "office_room",
+      "person": "person_m",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "source_sha256": "c0a49af66baa68d61d4dc4a909446f834723b7ecabbca9e3f70f175e7d8fb092",
+      "preprocessing_manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_m_15win_cutoff10\\manifest.json",
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\external_evaluations\\lab_seed2026_new_rooms_20261016\\office_room_person_m\\window_predictions.csv",
+      "total_windows": 594,
+      "ambiguous_excluded": 67,
+      "window_metrics": {
+        "windows": 527,
+        "true_negative": 372,
+        "false_positive": 46,
+        "false_negative": 38,
+        "true_positive": 71,
+        "accuracy": 0.8406072106261859,
+        "fall_precision": 0.6068376068376068,
+        "fall_recall": 0.6513761467889908,
+        "fall_f1": 0.6283185840707964,
+        "nonfall_false_positive_rate": 0.11004784688995216
+      },
+      "trial_metrics": {
+        "fall_trials": 20,
+        "fall_trials_detected": 19,
+        "fall_trial_recall": 0.95,
+        "nonfall_trials": 34,
+        "nonfall_trials_with_false_alarm": 14
+      },
+      "trials": [
+        {
+          "trial_id": 0,
+          "source_csv": "bend/csi_bend_001_150618.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 1,
+          "source_csv": "bend/csi_bend_002_150629.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 2,
+          "source_csv": "bend/csi_bend_003_150638.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 3,
+          "source_csv": "bend/csi_bend_004_150646.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 4,
+          "source_csv": "bend/csi_bend_005_150653.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 5,
+          "source_csv": "fall_backward/csi_fall_backward_001_152459.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 6,
+          "source_csv": "fall_backward/csi_fall_backward_002_152515.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 7,
+          "source_csv": "fall_backward/csi_fall_backward_003_152530.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 8,
+          "source_csv": "fall_backward/csi_fall_backward_004_152544.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 9,
+          "source_csv": "fall_backward/csi_fall_backward_005_152600.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 10,
+          "source_csv": "fall_forward/csi_fall_forward_001_152109.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 11,
+          "source_csv": "fall_forward/csi_fall_forward_002_152125.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": false,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 12,
+          "source_csv": "fall_forward/csi_fall_forward_003_152143.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 13,
+          "source_csv": "fall_forward/csi_fall_forward_004_152204.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 14,
+          "source_csv": "fall_forward/csi_fall_forward_005_152223.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 15,
+          "source_csv": "fall_sideways/csi_fall_sideways_001_152915.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 16,
+          "source_csv": "fall_sideways/csi_fall_sideways_002_152930.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 17,
+          "source_csv": "fall_sideways/csi_fall_sideways_003_152950.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 18,
+          "source_csv": "fall_sideways/csi_fall_sideways_004_153016.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 19,
+          "source_csv": "fall_sideways/csi_fall_sideways_005_153029.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 4,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 20,
+          "source_csv": "fall_sitting/csi_fall_sitting_001_151805.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 21,
+          "source_csv": "fall_sitting/csi_fall_sitting_002_151823.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 22,
+          "source_csv": "fall_sitting/csi_fall_sitting_003_151842.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 23,
+          "source_csv": "fall_sitting/csi_fall_sitting_004_151922.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 6,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 24,
+          "source_csv": "fall_sitting/csi_fall_sitting_005_151940.csv",
+          "is_fall_trial": true,
+          "positive_label_windows": 5,
+          "fall_detected_on_positive_window": true,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": null
+        },
+        {
+          "trial_id": 25,
+          "source_csv": "sit_down/csi_sit_down_001_151317.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 26,
+          "source_csv": "sit_down/csi_sit_down_002_151332.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 27,
+          "source_csv": "sit_down/csi_sit_down_003_151348.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 28,
+          "source_csv": "sit_down/csi_sit_down_004_151407.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 29,
+          "source_csv": "sit_down/csi_sit_down_005_151428.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 30,
+          "source_csv": "sit_stand/csi_sit_stand_001_151325.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 31,
+          "source_csv": "sit_stand/csi_sit_stand_002_151340.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 32,
+          "source_csv": "sit_stand/csi_sit_stand_003_151357.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 33,
+          "source_csv": "sit_stand/csi_sit_stand_004_151418.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 34,
+          "source_csv": "sit_stand/csi_sit_stand_005_151436.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 35,
+          "source_csv": "squat_down/csi_squat_down_001_150954.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 2,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 36,
+          "source_csv": "squat_down/csi_squat_down_002_151012.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 37,
+          "source_csv": "squat_down/csi_squat_down_003_151027.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 38,
+          "source_csv": "squat_down/csi_squat_down_004_151040.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 39,
+          "source_csv": "squat_down/csi_squat_down_005_151056.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 40,
+          "source_csv": "squat_stand/csi_squat_stand_001_151002.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 4,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 41,
+          "source_csv": "squat_stand/csi_squat_stand_002_151019.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 42,
+          "source_csv": "squat_stand/csi_squat_stand_003_151033.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 4,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 43,
+          "source_csv": "squat_stand/csi_squat_stand_004_151047.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 44,
+          "source_csv": "squat_stand/csi_squat_stand_005_151103.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 5,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 45,
+          "source_csv": "static/csi_static_001_150211.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 46,
+          "source_csv": "static/csi_static_002_150224.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 3,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 47,
+          "source_csv": "static/csi_static_003_150229.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 48,
+          "source_csv": "static/csi_static_004_150235.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 49,
+          "source_csv": "static/csi_static_005_150241.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 0,
+          "any_false_alarm_on_nonfall_trial": false
+        },
+        {
+          "trial_id": 51,
+          "source_csv": "walk/csi_walk_002_150344.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 6,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 52,
+          "source_csv": "walk/csi_walk_003_150351.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 1,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 53,
+          "source_csv": "walk/csi_walk_004_150359.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 4,
+          "any_false_alarm_on_nonfall_trial": true
+        },
+        {
+          "trial_id": 54,
+          "source_csv": "walk/csi_walk_005_150405.csv",
+          "is_fall_trial": false,
+          "positive_label_windows": 0,
+          "fall_detected_on_positive_window": null,
+          "false_positive_negative_windows": 6,
+          "any_false_alarm_on_nonfall_trial": true
+        }
+      ]
+    }
+  ],
+  "pooled_window_metrics": {
+    "windows": 1625,
+    "true_negative": 1091,
+    "false_positive": 183,
+    "false_negative": 140,
+    "true_positive": 211,
+    "accuracy": 0.8012307692307692,
+    "fall_precision": 0.5355329949238579,
+    "fall_recall": 0.6011396011396012,
+    "fall_f1": 0.5664429530201343,
+    "nonfall_false_positive_rate": 0.14364207221350078
+  },
+  "limitations": [
+    "Overlapping trial windows are correlated; counts are not independent falls.",
+    "Isolated trials do not measure continuous false alarms per hour.",
+    "A fall trial is detected only if a positive-labeled window crosses threshold."
+  ]
+}

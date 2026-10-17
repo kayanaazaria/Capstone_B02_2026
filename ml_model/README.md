@@ -19,6 +19,72 @@ trial-event fall F1 was 0.765. The traceable report is
 The older window-duration experiments below used the former 20 Hz pipeline
 and remain historical evidence for choosing 1.5 seconds.
 
+## Frozen lab model on new room trials
+
+After creating each session's `manual_labels/filtered_windows.npz`, run this
+from the repository root. This evaluates the existing lab seed-2026 model; it
+does not train, refit the scaler, or change the threshold. The deployment
+artifact contains the lab-trained weights and its training-only scaler.
+
+```powershell
+python -m ml_model.evaluate_external_sessions --session corridor person_m preprocessing/processed/corridor_m_15win_cutoff10/manual_labels/filtered_windows.npz --session office_room person_f preprocessing/processed/office_f_15win_cutoff10/manual_labels/filtered_windows.npz --session office_room person_m preprocessing/processed/office_m_15win_cutoff10/manual_labels/filtered_windows.npz --model live_continuous/artifacts/cutoff10/seed_2026 --output ml_model/external_evaluations/lab_seed2026_new_rooms_20261016
+```
+
+`report.json` gives TP, FN, FP, TN, accuracy, fall precision, recall, and F1
+for each room/person and overall. Each session also gets a
+`window_predictions.csv` with the raw probability, true label, trial source,
+and time span. Windows labeled `-1` are predicted but excluded from metrics.
+The report separately counts fall trials detected by at least one positive
+window and non-fall trials with any false alarm. These are isolated-trial
+results; overlapping windows are correlated, and this test does not measure
+continuous false alarms per hour.
+
+## Train on two rooms; test on one unseen room
+
+`train_multiroom.py` uses the same 56-channel CNN-GRU, 10 Hz preprocessing,
+1.5 s window, 0.25 s stride, and 0.5 s manual overlap rule. Supply each
+session once. The lab input below is the original `dataset_opi` preprocessing
+output; the copy in `data_sessions/lab_n207` must not be added as a second
+session. PowerShell commands from the repository root:
+
+```powershell
+$sessions = @(
+  '--session', 'lab_n207', 'person_m', 'preprocessing/processed/opi_15win_cutoff10/manual_labels/filtered_windows.npz',
+  '--session', 'corridor', 'person_m', 'preprocessing/processed/corridor_m_15win_cutoff10/manual_labels/filtered_windows.npz',
+  '--session', 'office_room', 'person_f', 'preprocessing/processed/office_f_15win_cutoff10/manual_labels/filtered_windows.npz',
+  '--session', 'office_room', 'person_m', 'preprocessing/processed/office_m_15win_cutoff10/manual_labels/filtered_windows.npz'
+)
+python ml_model/train_multiroom.py @sessions --train-room lab_n207 --train-room corridor --test-room office_room --output ml_model/multiroom_experiments/train_lab_corridor_test_office --check-only
+python ml_model/train_multiroom.py @sessions --train-room lab_n207 --train-room corridor --test-room office_room --output ml_model/multiroom_experiments/train_lab_corridor_test_office
+```
+
+Change only the `--train-room`, `--test-room`, and unique `--output` arguments
+to rotate the held-out room:
+
+| Test room | Training rooms | Output example |
+| --- | --- | --- |
+| `office_room` (both people) | `lab_n207`, `corridor` | `train_lab_corridor_test_office` |
+| `corridor` | `lab_n207`, `office_room` | `train_lab_office_test_corridor` |
+| `lab_n207` | `corridor`, `office_room` | `train_corridor_office_test_lab` |
+
+Always run `--check-only` first. It checks the input files and prints each
+room/person trial split without training or creating the output directory.
+The full command trains seeds 42, 12345, and 2026 for 30 epochs each.
+Use `--seeds 2026` for a quick one-seed pilot, but do not compare its single
+result with a three-seed experiment as if they had equal support.
+
+The test room is never used for model fitting, scaler fitting, or best-epoch
+selection. Training and validation use disjoint whole trials from every
+training session. The shared `v1_scaler.joblib` is fitted on training windows
+only. The chosen threshold stays at 0.5 unless explicitly set in advance.
+Each seed saves `best_model.pt`, `training_log.csv`, `config.json`,
+`heldout_predictions.csv`, and `heldout_report.json`; the experiment root saves
+`split_assignments.csv` and `report.json`. The report records the seed selected
+by **training-room validation loss**, separate from held-out results. It reports
+window and trial counts per held-out person. Results on isolated trials still
+do not measure live alarms per hour; replay the eventual candidate on the
+continuous recordings before deployment.
+
 ## Window comparison: 1.5 s versus 2.0 s
 
 **Decision:** use the 1.5 s window as the current leading configuration for

@@ -1,0 +1,64 @@
+{
+  "room": "office_room",
+  "sessions": [
+    {
+      "room": "office_room",
+      "person": "person_f",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_f_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "window_metrics": {
+        "accuracy": 0.7759562841530054,
+        "fall_precision": 0.5483870967741935,
+        "fall_recall": 0.26356589147286824,
+        "fall_f1": 0.35602094240837695,
+        "true_negative": 392,
+        "false_positive": 28,
+        "false_negative": 95,
+        "true_positive": 34
+      },
+      "trial_metrics": {
+        "fall_trials": 20,
+        "fall_trials_detected": 11,
+        "fall_trial_recall": 0.55,
+        "nonfall_trials": 35,
+        "nonfall_trials_with_false_alarm": 9
+      }
+    },
+    {
+      "room": "office_room",
+      "person": "person_m",
+      "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "window_metrics": {
+        "accuracy": 0.8349146110056926,
+        "fall_precision": 0.6774193548387096,
+        "fall_recall": 0.3853211009174312,
+        "fall_f1": 0.4912280701754386,
+        "true_negative": 398,
+        "false_positive": 20,
+        "false_negative": 67,
+        "true_positive": 42
+      },
+      "trial_metrics": {
+        "fall_trials": 20,
+        "fall_trials_detected": 14,
+        "fall_trial_recall": 0.7,
+        "nonfall_trials": 34,
+        "nonfall_trials_with_false_alarm": 8
+      }
+    }
+  ],
+  "pooled_window_metrics": {
+    "accuracy": 0.8048327137546468,
+    "fall_precision": 0.6129032258064516,
+    "fall_recall": 0.31932773109243695,
+    "fall_f1": 0.4198895027624309,
+    "true_negative": 790,
+    "false_positive": 48,
+    "false_negative": 162,
+    "true_positive": 76
+  },
+  "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\train_lab_corridor_test_office\\seed_2026\\heldout_predictions.csv",
+  "seed": 2026,
+  "best_epoch": 25,
+  "best_validation_loss": 0.28834220361427443,
+  "pos_weight": 3.3161290322580643
+}

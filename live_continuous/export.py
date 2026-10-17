@@ -75,6 +75,12 @@ def export(experiment: Path, seed: int, output: Path) -> Path:
         "threshold": config["training"]["classification_threshold"],
         "label_rule": config["data"]["label_rule"],
     }
+    if "sources" in config["data"]:
+        manifest["source_datasets"] = [
+            portable_dataset_path(source) for source in config["data"]["sources"]
+        ]
+        manifest["train_rooms"] = config["split"]["train_rooms"]
+        manifest["held_out_test_room"] = config["split"]["held_out_test_room"]
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return target
 
