@@ -1,0 +1,80 @@
+{
+  "created_at": "2026-10-19T16:56:16",
+  "artifact": "svm_rbf_dataset",
+  "model_type": "svm",
+  "kernel": "rbf",
+  "C": 2.0,
+  "gamma": 0.002,
+  "class_weight": "balanced",
+  "threshold": 0.6,
+  "source_experiment": "D:/CAPSTONE/github/Capstone_B02_2026-kay-livecont/ml_model/experiments/dataset_15win_025_150_cutoff10_overlap05_exp_20261017_110535",
+  "n_windows": {
+    "train": 1142,
+    "val": 235,
+    "test": 248
+  },
+  "feature_count": 784,
+  "platt": {
+    "a": 3.6479143838100097,
+    "b": -1.080799770098793
+  },
+  "crossval_metrics": {
+    "protocol": "trial-grouped 5-fold out-of-fold, threshold=0.6, seed=42",
+    "note": "This is the representative FP/FN, not the single-split block above. Per-event mirrors the live per-trial decision.",
+    "n_trials": 110,
+    "per_window": {
+      "n_windows": 1127,
+      "tp": 198,
+      "fn": 80,
+      "fp": 6,
+      "tn": 843,
+      "accuracy": 0.9237,
+      "fall_recall": 0.7122,
+      "fall_precision": 0.9706,
+      "fall_f1": 0.8216
+    },
+    "per_event": {
+      "n_windows": 110,
+      "tp": 39,
+      "fn": 1,
+      "fp": 5,
+      "tn": 65,
+      "accuracy": 0.9455,
+      "fall_recall": 0.975,
+      "fall_precision": 0.8864,
+      "fall_f1": 0.9286
+    }
+  },
+  "single_split_metrics": {
+    "note": "DIAGNOSTIC ONLY. One fixed split at sklearn's internal 0.5 cut; its FP/FN are a single noisy draw and are NOT representative. Read crossval_metrics for the real FP/FN.",
+    "splits": {
+      "val": {
+        "n_windows": 235,
+        "tp": 35,
+        "fn": 15,
+        "fp": 19,
+        "tn": 166,
+        "accuracy": 0.8553,
+        "fall_recall": 0.7,
+        "fall_precision": 0.6481,
+        "fall_f1": 0.6731
+      },
+      "test": {
+        "n_windows": 248,
+        "tp": 45,
+        "fn": 2,
+        "fp": 33,
+        "tn": 168,
+        "accuracy": 0.8589,
+        "fall_recall": 0.9574,
+        "fall_precision": 0.5769,
+        "fall_f1": 0.72
+      }
+    }
+  },
+  "parity": {
+    "max_decision_diff": 1.8607337892717624e-13,
+    "max_probability_diff": 7.960299086562372e-14,
+    "numpy_matches_sklearn": true
+  }
+}

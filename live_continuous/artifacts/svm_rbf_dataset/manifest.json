@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "model_type": "svm",
+  "kernel": "rbf",
+  "input_shape": [
+    150,
+    56
+  ],
+  "feature_count": 784,
+  "feature_names_sha256": "9562681a1fe26856e48e4e8a664fa89d0226bbca90deb7d56300df36b256d359",
+  "weights_file": "weights.npz",
+  "weights_sha256": "7f3f79de575ecf38f4cdd97f5a41e3f68bd8a2c6c952b9f3c68c5a0c13ed8e64",
+  "source_experiment": "D:/CAPSTONE/github/Capstone_B02_2026-kay-livecont/ml_model/experiments/dataset_15win_025_150_cutoff10_overlap05_exp_20261017_110535",
+  "C": 2.0,
+  "class_weight": "balanced",
+  "threshold": 0.6,
+  "gamma": 0.002
+}

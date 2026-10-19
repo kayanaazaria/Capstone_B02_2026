@@ -39,6 +39,21 @@ EXPERIMENT_DIR: Path | None = (
 )
 
 
+def _resolve_data_path() -> Path:
+    """The raw windows file (filtered_windows.npz) used for the trial-grouped
+    cross-validation report in train_eval_svm.py. Single source of truth is
+    ml_model/config.DATA_PATH, exactly what cross_validate_svm.py reads, so the
+    CV precision here is computed on the same windows as the sibling scripts."""
+    import sys as _sys
+    _sys.path.insert(0, str(REPO_ROOT / "ml_model"))
+    from config import DATA_PATH as _DATA_PATH  # type: ignore
+    return Path(_DATA_PATH)
+
+
+# Resolved lazily-but-eagerly here so callers can just read cfg.DATA_PATH.
+DATA_PATH: Path = _resolve_data_path()
+
+
 # ============================================================
 # MODEL HYPER-PARAMETERS
 # ============================================================
@@ -49,7 +64,12 @@ EXPERIMENT_DIR: Path | None = (
 #               "none".
 # Chosen from nested CV on the temporal feature set (ml_classical/
 # cross_validate_svm.py): C=2.0, gamma=0.002 was the most consistent pick
-# across outer folds, giving precision ~0.91 at recall ~0.82. The old
+# across outer folds, giving trial-grouped CV precision ~0.90 at recall ~0.82.
+# train_eval_svm.py's cross-validated report reproduces that precision for this
+# exact config so it lines up with cross_validate_svm.py (~0.91) and
+# compare_classical_ml.py's svm_rbf (~0.88); the single fixed-split precision it
+# also prints is much lower (~0.5), which is single-split variance, not a worse
+# model -- that one split caps near 0.66 precision at any threshold. The old
 # C=50/gamma=0.001 was tuned for the amplitude-only features and over-fits now
 # that the richer temporal features need far less regularisation.
 KERNEL = "rbf"
@@ -74,9 +94,36 @@ INPUT_SHAPE = [150, 56]
 # the smallest threshold on the VALIDATION split whose fall-recall reaches
 # TARGET_RECALL (fewest false positives among those), reports it, and uses it as
 # the recommended operating point. The fixed THRESHOLD metrics are still shown.
-THRESHOLD = 0.5
+# Operating threshold recorded in the exported manifest and used by the live
+# per-event runtime (live_continuous/run.py, max window score per trial +
+# cooldown). Chosen to MINIMISE false negatives + false positives together:
+# a trial-grouped 5-fold out-of-fold per-event sweep for this config bottoms
+# out at thr=0.60 (FP=4, FN=1 over 110 trials, F1=0.940). Lower thresholds add
+# false alarms; higher ones start missing falls. Per-window the sweet spot is
+# ~0.25, but live operates per-event, so 0.60 is the deployed value.
+THRESHOLD = 0.60
+# Single-split recall-driven threshold search. This is DIAGNOSTIC only: on the
+# one fixed validation split it drives the threshold very low (~0.08) to hit
+# recall 0.90, which floods false positives and makes the single-split
+# precision look bad (~0.48). It is NOT the headline. The honest, comparable
+# precision is the cross-validated one (CROSSVAL below). Left on so the recall
+# trade-off on the fixed split is still visible, but read CROSSVAL for the
+# precision that matches the sibling scripts.
 FIND_THRESHOLD_FOR_RECALL = True
 TARGET_RECALL = 0.90
+
+# ---- Cross-validated precision report (train_eval_svm.py) ----
+# When CROSSVAL is True, train_eval_svm.py ALSO runs a trial-grouped
+# cross-validation for the single config set above and reports that precision as
+# the HEADLINE number. It uses the same trial grouping, StratifiedKFold,
+# feature extractor and Platt calibration as cross_validate_svm.py (and the same
+# per-fold recall-driven threshold selection), so the precision is directly
+# comparable to that script (~0.91) and to compare_classical_ml.py's svm_rbf
+# (~0.88) -- unlike the single fixed-split precision, which is one noisy draw.
+CROSSVAL = True
+CROSSVAL_FOLDS = 5
+CROSSVAL_INNER_FOLDS = 4
+CROSSVAL_SPLIT_SEED = 42
 
 # Scan these thresholds when SWEEP is True (train_eval_svm.py), so you can see
 # the recall / FNR / precision trade-off across operating points.

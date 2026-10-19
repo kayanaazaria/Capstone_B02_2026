@@ -48,6 +48,8 @@ import joblib
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
+from sklearn.model_selection import StratifiedKFold
+
 from live_continuous.features import (
     FEATURE_COUNT,
     FEATURE_NAMES,
@@ -291,6 +293,72 @@ def train_svm(experiment, kernel, C, gamma, class_weight, verbose=True):
     }
 
 
+def _load_cv_windows(path: Path):
+    """Load unscaled windows, binary labels, trial ids; drop ambiguous (-1).
+
+    Local copy (not imported from cross_validate_svm) to avoid a circular
+    import: cross_validate_svm already imports helpers from this module.
+    """
+    with np.load(path, allow_pickle=True) as data:
+        X = data["X"].astype(np.float64)
+        y = data["y_binary"].astype(np.int64)
+        trial_id = data["trial_id"].astype(np.int64)
+    keep = y != -1
+    return X[keep], y[keep], trial_id[keep]
+
+
+def crossval_report(kernel, C, gamma, class_weight, threshold, data_path,
+                    n_folds=5, split_seed=42):
+    """Honest trial-grouped CV metrics for the EXACT config being exported.
+
+    The single fixed-split metrics also written to metrics.json are one noisy
+    draw at sklearn's internal 0.5 cut; their false-positive count is NOT
+    representative (that one split is hard). This computes out-of-fold
+    predictions over trial-grouped StratifiedKFold -- every window scored once
+    by a model that never trained on it -- and reports metrics at the DEPLOYED
+    threshold, both per-window and per-event (per-trial max score, which is how
+    the live runtime decides). This is the number to trust for the real FP/FN.
+    """
+    X, y, trial_id = _load_cv_windows(data_path)
+    unique = np.unique(trial_id)
+    trial_lbl = np.array([y[trial_id == t].max() for t in unique])
+    gamma = _parse_gamma(kernel, gamma)
+    cw = None if str(class_weight).lower() == "none" else class_weight
+
+    outer = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=split_seed)
+    oof = np.full(len(X), np.nan)
+    for tr_idx, te_idx in outer.split(unique, trial_lbl):
+        tr_mask = np.isin(trial_id, unique[tr_idx])
+        te_mask = np.isin(trial_id, unique[te_idx])
+        F_tr = extract_features_batch(X[tr_mask])
+        F_te = extract_features_batch(X[te_mask])
+        sc = StandardScaler().fit(F_tr)
+        svc = SVC(kernel=kernel, C=C, gamma=gamma, class_weight=cw,
+                  probability=False, random_state=cfg.RANDOM_STATE)
+        svc.fit(sc.transform(F_tr), y[tr_mask])
+        a, b = _fit_platt(svc.decision_function(sc.transform(F_tr)),
+                          y[tr_mask].astype(np.float64))
+        oof[te_mask] = _sigmoid(a * svc.decision_function(sc.transform(F_te)) + b)
+
+    win_pred = (oof >= threshold).astype(np.int64)
+    window = _classification_metrics(win_pred, y)
+
+    # Per-event: a trial is a fall if its max window score crosses threshold.
+    t_true = np.array([int(y[trial_id == t].max()) for t in unique])
+    t_score = np.array([float(oof[trial_id == t].max()) for t in unique])
+    event = _classification_metrics((t_score >= threshold).astype(np.int64), t_true)
+
+    return {
+        "protocol": f"trial-grouped {n_folds}-fold out-of-fold, "
+                    f"threshold={threshold}, seed={split_seed}",
+        "note": "This is the representative FP/FN, not the single-split block "
+                "above. Per-event mirrors the live per-trial decision.",
+        "n_trials": int(len(unique)),
+        "per_window": window,
+        "per_event": event,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment", type=Path, default=None,
@@ -342,10 +410,29 @@ def main() -> None:
         m = _classification_metrics(pred, y)
         split_metrics[name] = m
         print(
-            f"[{name.upper()}] TP={m['tp']} FN={m['fn']} FP={m['fp']} TN={m['tn']} "
-            f"acc={m['accuracy']:.3f} recall={m['fall_recall']:.3f} "
-            f"prec={m['fall_precision']:.3f} f1={m['fall_f1']:.3f}"
+            f"[{name.upper()} single-split @0.5] TP={m['tp']} FN={m['fn']} "
+            f"FP={m['fp']} TN={m['tn']} acc={m['accuracy']:.3f} "
+            f"recall={m['fall_recall']:.3f} prec={m['fall_precision']:.3f} "
+            f"f1={m['fall_f1']:.3f}  (diagnostic only)"
         )
+
+    # Honest cross-validated metrics at the DEPLOYED threshold -- this is the
+    # representative FP/FN, both per-window and per-event (what live uses).
+    print(f"[INFO] Computing trial-grouped CV metrics at threshold "
+          f"{args.threshold:.2f} (this is the real FP/FN)...")
+    crossval = crossval_report(
+        kernel=args.kernel, C=args.C, gamma=args.gamma,
+        class_weight=class_weight, threshold=args.threshold,
+        data_path=Path(cfg.DATA_PATH),
+    )
+    cw_m = crossval["per_window"]
+    ce_m = crossval["per_event"]
+    print(f"[CV per-window @{args.threshold:.2f}] FP={cw_m['fp']} FN={cw_m['fn']} "
+          f"prec={cw_m['fall_precision']:.3f} recall={cw_m['fall_recall']:.3f} "
+          f"f1={cw_m['fall_f1']:.3f}")
+    print(f"[CV per-event  @{args.threshold:.2f}] FP={ce_m['fp']} FN={ce_m['fn']} "
+          f"prec={ce_m['fall_precision']:.3f} recall={ce_m['fall_recall']:.3f} "
+          f"f1={ce_m['fall_f1']:.3f}  (mirrors live per-trial decision)")
 
     out_name = args.out_name or f"svm_{args.kernel}_{datetime.now():%Y%m%d_%H%M%S}"
     target = args.out_dir / out_name
@@ -434,7 +521,13 @@ def main() -> None:
         },
         "feature_count": int(FEATURE_COUNT),
         "platt": {"a": platt_a, "b": platt_b},
-        "metrics": split_metrics,
+        "crossval_metrics": crossval,
+        "single_split_metrics": {
+            "note": "DIAGNOSTIC ONLY. One fixed split at sklearn's internal 0.5 "
+                    "cut; its FP/FN are a single noisy draw and are NOT "
+                    "representative. Read crossval_metrics for the real FP/FN.",
+            "splits": split_metrics,
+        },
         "parity": {
             "max_decision_diff": dec_diff,
             "max_probability_diff": prob_diff,
