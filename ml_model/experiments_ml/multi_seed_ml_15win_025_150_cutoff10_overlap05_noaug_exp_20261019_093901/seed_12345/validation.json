@@ -1,0 +1,32 @@
+{
+  "seed": 12345,
+  "augmentation_enabled": false,
+  "augmentation": {
+    "enabled": false,
+    "jitter": {
+      "prob": 0.5,
+      "std": 0.08
+    },
+    "scaling": {
+      "prob": 0.5,
+      "sigma": 0.1
+    },
+    "magnitude_warp": {
+      "prob": 0.5,
+      "sigma": 0.1,
+      "knots": 4
+    }
+  },
+  "best_epoch": 28,
+  "best_val_loss": 0.14853886876003874,
+  "validation_metrics": {
+    "accuracy": 0.9693251533742331,
+    "fall_precision": 0.9318181818181818,
+    "fall_recall": 0.9534883720930233,
+    "fall_f1": 0.942528735632184,
+    "true_negative": 117,
+    "false_positive": 3,
+    "false_negative": 2,
+    "true_positive": 41
+  }
+}

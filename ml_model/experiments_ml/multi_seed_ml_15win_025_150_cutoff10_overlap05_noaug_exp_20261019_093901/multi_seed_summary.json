@@ -1,0 +1,183 @@
+{
+  "data_source": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\preprocessing\\processed\\opi_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "split_source": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\experiments_ml\\multi_seed_ml_15win_025_150_cutoff10_overlap05_noaug_exp_20261019_093901\\v1_split.npz",
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "evaluation_set": "validation",
+  "evaluation_unit": "window",
+  "augmentation": {
+    "enabled": false,
+    "jitter": {
+      "prob": 0.5,
+      "std": 0.08
+    },
+    "scaling": {
+      "prob": 0.5,
+      "sigma": 0.1
+    },
+    "magnitude_warp": {
+      "prob": 0.5,
+      "sigma": 0.1,
+      "knots": 4
+    }
+  },
+  "threshold": 0.5,
+  "runs": [
+    {
+      "seed": 42,
+      "augmentation_enabled": false,
+      "augmentation": {
+        "enabled": false,
+        "jitter": {
+          "prob": 0.5,
+          "std": 0.08
+        },
+        "scaling": {
+          "prob": 0.5,
+          "sigma": 0.1
+        },
+        "magnitude_warp": {
+          "prob": 0.5,
+          "sigma": 0.1,
+          "knots": 4
+        }
+      },
+      "best_epoch": 26,
+      "best_val_loss": 0.30681123872476124,
+      "validation_metrics": {
+        "accuracy": 0.8588957055214724,
+        "fall_precision": 0.6612903225806451,
+        "fall_recall": 0.9534883720930233,
+        "fall_f1": 0.780952380952381,
+        "true_negative": 99,
+        "false_positive": 21,
+        "false_negative": 2,
+        "true_positive": 41
+      }
+    },
+    {
+      "seed": 12345,
+      "augmentation_enabled": false,
+      "augmentation": {
+        "enabled": false,
+        "jitter": {
+          "prob": 0.5,
+          "std": 0.08
+        },
+        "scaling": {
+          "prob": 0.5,
+          "sigma": 0.1
+        },
+        "magnitude_warp": {
+          "prob": 0.5,
+          "sigma": 0.1,
+          "knots": 4
+        }
+      },
+      "best_epoch": 28,
+      "best_val_loss": 0.14853886876003874,
+      "validation_metrics": {
+        "accuracy": 0.9693251533742331,
+        "fall_precision": 0.9318181818181818,
+        "fall_recall": 0.9534883720930233,
+        "fall_f1": 0.942528735632184,
+        "true_negative": 117,
+        "false_positive": 3,
+        "false_negative": 2,
+        "true_positive": 41
+      }
+    },
+    {
+      "seed": 2026,
+      "augmentation_enabled": false,
+      "augmentation": {
+        "enabled": false,
+        "jitter": {
+          "prob": 0.5,
+          "std": 0.08
+        },
+        "scaling": {
+          "prob": 0.5,
+          "sigma": 0.1
+        },
+        "magnitude_warp": {
+          "prob": 0.5,
+          "sigma": 0.1,
+          "knots": 4
+        }
+      },
+      "best_epoch": 23,
+      "best_val_loss": 0.15213263889580417,
+      "validation_metrics": {
+        "accuracy": 0.9815950920245399,
+        "fall_precision": 0.9761904761904762,
+        "fall_recall": 0.9534883720930233,
+        "fall_f1": 0.9647058823529412,
+        "true_negative": 119,
+        "false_positive": 1,
+        "false_negative": 2,
+        "true_positive": 41
+      }
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.9366053169734152,
+      "std": 0.0675775527274368,
+      "values": [
+        0.8588957055214724,
+        0.9693251533742331,
+        0.9815950920245399
+      ]
+    },
+    "fall_precision": {
+      "mean": 0.8564329935297676,
+      "std": 0.1704485894509941,
+      "values": [
+        0.6612903225806451,
+        0.9318181818181818,
+        0.9761904761904762
+      ]
+    },
+    "fall_recall": {
+      "mean": 0.9534883720930233,
+      "std": 0.0,
+      "values": [
+        0.9534883720930233,
+        0.9534883720930233,
+        0.9534883720930233
+      ]
+    },
+    "fall_f1": {
+      "mean": 0.8960623329791687,
+      "std": 0.10030295235373449,
+      "values": [
+        0.780952380952381,
+        0.942528735632184,
+        0.9647058823529412
+      ]
+    },
+    "false_positive": {
+      "mean": 8.333333333333334,
+      "std": 11.015141094572204,
+      "values": [
+        21,
+        3,
+        1
+      ]
+    },
+    "false_negative": {
+      "mean": 2.0,
+      "std": 0.0,
+      "values": [
+        2,
+        2,
+        2
+      ]
+    }
+  }
+}
