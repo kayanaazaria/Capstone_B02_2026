@@ -53,6 +53,10 @@ ml_model/**/wandb/
 ml_model/experiments/**/*.npz
 ml_model/experiments/**/*.joblib
 ml_model/experiments/**/*.pt
+# Classical ML experiment runs: keep lightweight JSON metrics, drop binaries.
+ml_classical/experiments_svm/**/*.npz
+ml_classical/experiments_svm/**/*.joblib
+ml_classical/experiments_svm/**/*.pt
 # Keep final exported/quantized deployment models -- do NOT ignore these:
 !ml_model/**/exported/*.tflite
 
