@@ -90,3 +90,20 @@ opi_deployment/**/benchmarks/*.raw
 *.tar.gz
 .env
 secrets.yaml
+
+### ── Intermediate experiment runs (not committed) ────────
+# Raw multi-seed experiment dirs (checkpoints, split npz, per-seed logs).
+# Only the aggregated JSON in ml_model/external_evaluations and the exported
+# artifacts in live_continuous/artifacts are committed.
+ml_model/experiments_ml/
+ml_model/experiments_cnn/
+ml_model/experiments_bigru/
+# Intermediate / tuning artifacts that are not the chosen deployment models.
+live_continuous/artifacts/all_rooms_noaug/
+live_continuous/artifacts/allrooms_pw20/
+live_continuous/artifacts/allrooms_pw25/
+live_continuous/artifacts/allrooms_pw33/
+# Legacy root dataset copy (per-room sources live under data_sessions/).
+/dataset/
+# Older classical eval runs kept locally only.
+ml_classical/experiments_svm/eval_20261019_163044/
