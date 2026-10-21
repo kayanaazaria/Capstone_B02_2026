@@ -6,11 +6,19 @@ same manual-label dataset (filtered_windows.npz with X, y_binary, trial_id)
 and reproduces run_comparison.py's trial-grouped fold construction
 (StratifiedKFold over trials, 5 folds, inner-val split, split_seed=42) so the
 numbers are comparable to the deep model. The only difference is the model:
-each 1.5s window [150, 56] is reduced to per-window hand-crafted statistical
-features, then Random Forest / SVM(RBF) / Gradient Boosting / Logistic
-Regression are trained. Fall (positive) metrics mirror the CNN-GRU report.
+each 1.5s window [150, 56] is reduced to per-window features by the SAME
+deployment feature extractor the SVM uses on the Orange Pi
+(live_continuous.features.extract_features_batch, 784 features), then Random
+Forest / SVM(RBF) / Gradient Boosting / Logistic Regression are trained. Fall
+(positive) metrics mirror the CNN-GRU report.
 
-This does NOT modify any existing file. Run from the repository root:
+Using the deployment feature set (not a richer offline fork) keeps every
+classical baseline on the exact feature space the shipped SVM is evaluated and
+run on, so the SVM numbers here are directly comparable to ml_classical's
+train_eval/export and nested-CV results. The SVM hyper-parameters
+(C=2.0, gamma=0.002) are the nested-CV picks from cross_validate_svm.py.
+
+Run from the repository root:
 
     python ml_classical/compare_classical_ml.py
 """
@@ -19,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -30,9 +39,15 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+# Single source of truth for the SVM feature space: the exact pure-NumPy
+# extractor that runs at training time and on the Orange Pi at inference.
+from live_continuous.features import FEATURE_COUNT, extract_features_batch
 DEFAULT_DATA = (
     ROOT
-    / "preprocessing/processed/opi_15win_cutoff10"
+    / "preprocessing/processed/all_rooms_15win_cutoff10"
     / "manual_labels/filtered_windows.npz"
 )
 
@@ -94,99 +109,6 @@ def make_fold_assignments(data: dict):
     return assignments
 
 
-def extract_features(X: np.ndarray) -> np.ndarray:
-    """Per-window hand-crafted features from [N, 150, 56] -> [N, F].
-
-    Goal: describe the physical signature of a fall sharply enough that the
-    model separates fall from non-fall better, so BOTH false negatives and
-    false positives fall together (a smarter model, not a more trigger-happy
-    one). No threshold or class-weight changes are made here.
-
-    Feature groups
-    --------------
-    1. Per-channel statistics (as before): mean, std, min, max, range,
-       mean-abs-diff (motion), energy, max deviation from channel mean.
-    2. Per-channel dynamics NEW:
-         - jerk: mean & max absolute second difference (sudden onset of a fall)
-         - velocity peak: max absolute first difference (fastest change)
-         - crest factor: peak / rms (impulsive transient vs steady motion)
-    3. Per-channel frequency NEW: fraction of spectral energy in low
-       (0-2.5 Hz) / mid (2.5-5 Hz) / high (5+ Hz) bands and the dominant-bin
-       index. A fall is a fast, broadband transient; walking/bending is slower
-       and narrower, so the band split helps tell them apart.
-    4. Cross-channel energy dynamics (as before) PLUS the time location and
-       sharpness of the whole-body energy peak (a fall is one sharp spike,
-       not a sustained plateau).
-    """
-    N, T, C = X.shape
-
-    # ── Group 1: per-channel statistics (unchanged) ──────────
-    mean = X.mean(axis=1)
-    std = X.std(axis=1)
-    xmin = X.min(axis=1)
-    xmax = X.max(axis=1)
-    rng = xmax - xmin
-    d1 = np.diff(X, axis=1)                       # velocity [N, T-1, C]
-    motion = np.abs(d1).mean(axis=1)
-    energy = (X**2).mean(axis=1)
-    transient = np.abs(X - mean[:, None, :]).max(axis=1)
-
-    # ── Group 2: per-channel dynamics (new) ──────────────────
-    d2 = np.diff(X, n=2, axis=1)                  # jerk [N, T-2, C]
-    jerk_mean = np.abs(d2).mean(axis=1)
-    jerk_max = np.abs(d2).max(axis=1)
-    vel_peak = np.abs(d1).max(axis=1)
-    rms = np.sqrt((X**2).mean(axis=1)) + 1e-9
-    crest = np.abs(X).max(axis=1) / rms           # impulsiveness
-
-    # ── Group 3: per-channel frequency bands (new) ───────────
-    # fs ~= TARGET_SAMPLES / WINDOW_SEC = 150 / 1.5 = 100 Hz nominal; the
-    # exact value only scales the band edges below, which we keep in Hz.
-    fs = 100.0
-    freqs = np.fft.rfftfreq(T, d=1.0 / fs)        # [F]
-    spec = np.abs(np.fft.rfft(X, axis=1))         # [N, F, C]
-    power = spec**2
-    total_power = power.sum(axis=1) + 1e-9        # [N, C]
-    low = power[:, freqs < 2.5, :].sum(axis=1) / total_power
-    mid = power[:, (freqs >= 2.5) & (freqs < 5.0), :].sum(axis=1) / total_power
-    high = power[:, freqs >= 5.0, :].sum(axis=1) / total_power
-    dom_bin = freqs[np.argmax(power, axis=1)]     # [N, C] dominant freq (Hz)
-
-    per_channel = np.concatenate(
-        [
-            mean, std, xmin, xmax, rng, motion, energy, transient,
-            jerk_mean, jerk_max, vel_peak, crest,
-            low, mid, high, dom_bin,
-        ],
-        axis=1,
-    )
-
-    # ── Group 4: cross-channel energy dynamics ───────────────
-    frame_energy = (X**2).sum(axis=2)             # [N, T]
-    frame_motion = np.abs(np.diff(frame_energy, axis=1))  # [N, T-1]
-    fe_mean = frame_energy.mean(axis=1)
-    fe_std = frame_energy.std(axis=1)
-    fe_max = frame_energy.max(axis=1)
-    # Where in the window the whole-body energy peaks (0..1); a fall tends to
-    # spike partway through rather than sit flat.
-    peak_pos = frame_energy.argmax(axis=1) / max(T - 1, 1)
-    # Sharpness of that peak: max relative to the window's own mean.
-    peak_sharp = fe_max / (fe_mean + 1e-9)
-    cross = np.stack(
-        [
-            fe_mean,
-            fe_std,
-            fe_max,
-            frame_motion.mean(axis=1),
-            frame_motion.max(axis=1),
-            peak_pos,
-            peak_sharp,
-        ],
-        axis=1,
-    )
-    return np.concatenate([per_channel, cross], axis=1)
-
-
 def fall_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     precision = tp / (tp + fp) if (tp + fp) else 0.0
@@ -233,7 +155,7 @@ def build_models(seed: int) -> dict:
             n_estimators=300, class_weight="balanced", random_state=seed, n_jobs=-1
         ),
         "svm_rbf": SVC(
-            kernel="rbf", C=10.0, gamma="scale", class_weight="balanced",
+            kernel="rbf", C=2.0, gamma=0.002, class_weight="balanced",
             probability=True, random_state=seed,
         ),
         "gradient_boosting": GradientBoostingClassifier(random_state=seed),
@@ -256,7 +178,8 @@ def main() -> None:
     args = ap.parse_args()
 
     data = load_manual_data(args.data)
-    feats_all = extract_features(data["X"])
+    feats_all = extract_features_batch(data["X"])
+    assert feats_all.shape[1] == FEATURE_COUNT
     assignments = make_fold_assignments(data)
 
     print(f"Windows: {len(data['y'])}  (fall={int((data['y']==1).sum())}, "

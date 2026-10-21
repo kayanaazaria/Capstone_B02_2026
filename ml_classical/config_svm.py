@@ -34,8 +34,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 EXPERIMENT_DIR: Path | None = (
     REPO_ROOT
     / "ml_model"
-    / "experiments"
-    / "dataset_15win_025_150_cutoff10_overlap05_exp_20261017_110535"
+    / "experiments_ml"
+    / "multi_seed_ml_15win_025_150_cutoff10_overlap05_noaug_exp_20261021_162853"
 )
 
 
