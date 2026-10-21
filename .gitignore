@@ -53,6 +53,13 @@ ml_model/**/wandb/
 ml_model/experiments/**/*.npz
 ml_model/experiments/**/*.joblib
 ml_model/experiments/**/*.pt
+# CNN / BiGRU experiment runs: drop large binaries (>100MB split files), keep metrics.
+ml_model/experiments_bigru/**/*.npz
+ml_model/experiments_bigru/**/*.joblib
+ml_model/experiments_bigru/**/*.pt
+ml_model/experiments_cnn/**/*.npz
+ml_model/experiments_cnn/**/*.joblib
+ml_model/experiments_cnn/**/*.pt
 # Classical ML experiment runs: keep lightweight JSON metrics, drop binaries.
 ml_classical/experiments_svm/**/*.npz
 ml_classical/experiments_svm/**/*.joblib
