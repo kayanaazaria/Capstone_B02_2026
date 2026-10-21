@@ -2,7 +2,7 @@
   "pipeline_version": "v1",
   "active_phase_selection": false,
   "window_selection": "all_sliding_windows",
-  "git_commit": "4158706ce96b1513f70d82d03f0a83803d61ec10",
+  "git_commit": "15e25ff0a7a7d1b6417ce8ef3a05b06eece720dc",
   "git_dirty_at_run_time": true,
   "n_windows": 594,
   "window_shape": [
