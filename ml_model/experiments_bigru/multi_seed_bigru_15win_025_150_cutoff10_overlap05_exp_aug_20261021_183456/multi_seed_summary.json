@@ -1,0 +1,53 @@
+{
+  "data_source": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\..\\preprocessing\\processed\\all_rooms_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "model": "CNN1D_BiGRU",
+  "augmentation": true,
+  "pos_weight_override": 2.0,
+  "runs": [
+    {
+      "seed": 42,
+      "validation_metrics": {
+        "accuracy": 0.8454106280193237,
+        "fall_precision": 0.5966386554621849,
+        "fall_recall": 0.8160919540229885,
+        "fall_f1": 0.6893203883495146,
+        "true_negative": 279,
+        "false_positive": 48,
+        "false_negative": 16,
+        "true_positive": 71
+      }
+    },
+    {
+      "seed": 12345,
+      "validation_metrics": {
+        "accuracy": 0.855072463768116,
+        "fall_precision": 0.6134453781512605,
+        "fall_recall": 0.8390804597701149,
+        "fall_f1": 0.70873786407767,
+        "true_negative": 281,
+        "false_positive": 46,
+        "false_negative": 14,
+        "true_positive": 73
+      }
+    },
+    {
+      "seed": 2026,
+      "validation_metrics": {
+        "accuracy": 0.857487922705314,
+        "fall_precision": 0.625,
+        "fall_recall": 0.8045977011494253,
+        "fall_f1": 0.7035175879396984,
+        "true_negative": 285,
+        "false_positive": 42,
+        "false_negative": 17,
+        "true_positive": 70
+      }
+    }
+  ]
+}

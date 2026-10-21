@@ -54,6 +54,36 @@ def main() -> None:
                            "delay_sec": min(hits) - start if hits else None})
     false_alarms = [t for t in candidates if not any(start <= t <= end + args.detection_delay_sec
                                                      for start, end in falls)]
+
+    # Window-level accuracy. Every quality-passed window that produced a
+    # probability is one classified example: prediction = probability >=
+    # threshold, ground truth = the window overlaps a marked fall interval.
+    # Falls are rare, so plain accuracy is dominated by non-fall windows;
+    # precision / recall / f1 for the fall class are reported alongside it.
+    def overlaps_fall(w_start: float, w_end: float) -> bool:
+        return any(w_start < f_end and f_start < w_end for f_start, f_end in falls)
+
+    tp = fp = tn = fn = 0
+    for row in windows:
+        if row["quality"] != "ok" or not row["probability"]:
+            continue
+        predicted_fall = float(row["probability"]) >= args.threshold
+        actual_fall = overlaps_fall(float(row["start_sec"]), float(row["end_sec"]))
+        if predicted_fall and actual_fall:
+            tp += 1
+        elif predicted_fall and not actual_fall:
+            fp += 1
+        elif not predicted_fall and actual_fall:
+            fn += 1
+        else:
+            tn += 1
+    scored_windows = tp + fp + tn + fn
+    accuracy = (tp + tn) / scored_windows if scored_windows else None
+    precision = tp / (tp + fp) if (tp + fp) else None
+    window_recall = tp / (tp + fn) if (tp + fn) else None
+    f1 = (2 * precision * window_recall / (precision + window_recall)
+          if precision and window_recall else None)
+
     def union(intervals):
         merged = []
         for start, end in sorted(intervals):
@@ -81,11 +111,19 @@ def main() -> None:
               "false_alarms": len(false_alarms), "false_alarm_times_sec": false_alarms,
               "nonfall_hours": nonfall_hours,
               "false_alarms_per_nonfall_hour": len(false_alarms) / nonfall_hours if nonfall_hours else None,
+              "window_accuracy": accuracy,
+              "window_precision": precision,
+              "window_recall": window_recall,
+              "window_f1": f1,
+              "scored_windows": scored_windows,
+              "window_confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
               "detections": detections}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("fall_events", "detected_fall_events",
-                                              "false_alarms", "false_alarms_per_nonfall_hour")}, indent=2))
+                                              "false_alarms", "false_alarms_per_nonfall_hour",
+                                              "window_accuracy", "window_precision",
+                                              "window_recall", "window_f1")}, indent=2))
 
 
 if __name__ == "__main__":

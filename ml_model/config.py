@@ -15,12 +15,22 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "opi_15win_cutoff10"
+    / "all_rooms_15win_cutoff10"
     / "manual_labels"
     / "filtered_windows.npz"
 )
 
 EXPERIMENTS_DIR = BASE_DIR / "experiments"
+
+# Separate output path for the augmentation training track (train_aug.py).
+# Keeps augmented runs out of the shared experiments/ folder.
+EXPERIMENTS_ML_DIR = BASE_DIR / "experiments_ml"
+
+# Output path for the pure 1D-CNN track (train_cnn.py), no GRU.
+EXPERIMENTS_CNN_DIR = BASE_DIR / "experiments_cnn"
+
+# Output path for the 1D-CNN + BiGRU track (train_bigru.py).
+EXPERIMENTS_BIGRU_DIR = BASE_DIR / "experiments_bigru"
 
 
 # ============================================================
@@ -28,6 +38,15 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # ============================================================
 
 EXPERIMENT_PREFIX = "multi_opi_15win_025_150_cutoff10_overlap05_exp"
+
+# Prefix for the augmentation training track (train_aug.py).
+EXPERIMENT_ML_PREFIX = "ml_15win_025_150_cutoff10_overlap05_aug_exp"
+
+# Prefix for the pure 1D-CNN track (train_cnn.py), no GRU.
+EXPERIMENT_CNN_PREFIX = "cnn_15win_025_150_cutoff10_overlap05_exp"
+
+# Prefix for the 1D-CNN + BiGRU track (train_bigru.py).
+EXPERIMENT_BIGRU_PREFIX = "bigru_15win_025_150_cutoff10_overlap05_exp"
 
 # ============================================================
 # DATA SPLIT
@@ -73,7 +92,72 @@ TRAINING_CONFIG = {
     "loss": "BCEWithLogitsLoss",
     "scheduler": "CosineAnnealingLR",
 
-    "augmentation": False,
+    "classification_threshold": 0.5,
+}
+
+
+# ============================================================
+# TRAINING (independent _ml track)
+# ============================================================
+# Used only by train_aug.py. Identical to TRAINING_CONFIG above except training
+# augmentation is enabled. Kept as a separate dict so the baseline track above
+
+TRAINING_CONFIG_ML = {
+    "batch_size": 64,
+    "epochs": 30,
+    "optimizer": "AdamW",
+    "learning_rate": 1e-3,
+    "weight_decay": 1e-4,
+    "loss": "BCEWithLogitsLoss",
+    "scheduler": "CosineAnnealingLR",
+
+    # Override bobot kelas fall di BCEWithLogitsLoss. Set angka untuk memakai
+    # nilai tetap; set None untuk rasio otomatis n_neg/n_pos. Perbandingan
+    # continuous (11 session, 42 fall) pada dataset all_rooms: 2.0 adalah titik
+    # seimbang -- recall event 0.38 (mendekati lab-only 0.40) dengan FA/jam 398
+    # (jauh di bawah lab-only 527). Lebih rendah (1.5) menekan FA tapi recall
+    # turun ke 0.31; lebih tinggi tidak memberi recall konsisten lebih baik.
+    "pos_weight_override": 2.0,
+
+    "augmentation": {
+        # Dinonaktifkan: pada dataset all_rooms, augmentasi (jitter/scaling/
+        # magnitude_warp/time_warp) justru MENAIKKAN false positive walk tanpa
+        # memperbaiki recall. Lihat investigasi 2026-10-21.
+        "enabled": False,
+
+        # Additive Gaussian noise on every sample. Simulates measurement noise.
+        "jitter": {
+            "prob": 0.5,
+            "std": 0.08,
+        },
+
+        # Multiply the whole window by one random factor ~ N(1, sigma).
+        # Simulates global amplitude variation (distance / gain changes).
+        "scaling": {
+            "prob": 0.5,
+            "sigma": 0.10,
+        },
+
+        # Smooth multiplicative warp along time, per channel, built from a few
+        # random knots ~ N(1, sigma) interpolated to all 150 timesteps.
+        # Simulates slow, non-uniform amplitude drift within a window.
+        "magnitude_warp": {
+            "prob": 0.5,
+            "sigma": 0.10,
+            "knots": 4,
+        },
+
+        # Non-uniform warp along the TIME axis (speed up / slow down), then
+        # resample back to 150 timesteps. Exposes the model to the same motion
+        # at different tempos so it learns a motion's shape, not its duration.
+        # Directly targets walk<->fall confusion: walking is periodic at a
+        # varying cadence, a fall is a single transient.
+        "time_warp": {
+            "prob": 0.5,
+            "sigma": 0.20,
+            "knots": 4,
+        },
+    },
     "classification_threshold": 0.5,
 }
 
@@ -185,6 +269,70 @@ def find_latest_experiment():
         )
 
     return experiments[-1]
+
+
+def create_experiment_dir_ml():
+    EXPERIMENTS_ML_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    base_name = f"{EXPERIMENT_ML_PREFIX}_{timestamp}"
+
+    experiment_dir = EXPERIMENTS_ML_DIR / base_name
+
+    counter = 1
+    while experiment_dir.exists():
+        experiment_dir = EXPERIMENTS_ML_DIR / f"{base_name}_{counter:02d}"
+        counter += 1
+
+    experiment_dir.mkdir(
+        parents=True,
+        exist_ok=False,
+    )
+
+    return experiment_dir
+
+
+def find_latest_experiment_ml():
+    """Find the latest experiment produced by the _ml track."""
+    if not EXPERIMENTS_ML_DIR.exists():
+        raise FileNotFoundError(
+            "No experiments_ml directory found. Run train_aug.py first."
+        )
+
+    experiments = sorted(
+        [
+            p
+            for p in EXPERIMENTS_ML_DIR.iterdir()
+            if p.is_dir()
+            and p.name.startswith(f"{EXPERIMENT_ML_PREFIX}_")
+        ],
+        key=lambda p: p.name,
+    )
+
+    if not experiments:
+        raise FileNotFoundError(
+            "No _ml experiment found."
+        )
+
+    return experiments[-1]
+
+
+def create_base_config_ml(experiment_dir):
+    """Create the configuration snapshot for one _ml experiment.
+
+    Identical to create_base_config but records TRAINING_CONFIG_ML (which has
+    training augmentation enabled) under the "training" key.
+    """
+    config = create_base_config(experiment_dir)
+    config["training"] = {
+        **deepcopy(TRAINING_CONFIG_ML),
+        "random_seed": TRAINING_SEED,
+        "pos_weight": None,
+    }
+    return config
 
 
 def create_base_config(experiment_dir):

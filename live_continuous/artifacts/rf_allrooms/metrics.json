@@ -1,0 +1,72 @@
+{
+  "created_at": "2026-10-21T17:34:54",
+  "artifact": "rf_allrooms",
+  "model_type": "random_forest",
+  "n_estimators": 300,
+  "class_weight": "balanced",
+  "threshold": 0.5,
+  "source_experiment": "D:/CAPSTONE/github/Capstone_B02_2026-kay-livecont/ml_model/experiments_ml/multi_seed_ml_15win_025_150_cutoff10_overlap05_noaug_exp_20261021_162853",
+  "n_windows": {
+    "train": 1923,
+    "val": 414,
+    "test": 415
+  },
+  "feature_count": 784,
+  "crossval_metrics": {
+    "protocol": "trial-grouped 5-fold OOF, threshold=0.5, seed=42",
+    "n_trials": 273,
+    "per_window": {
+      "n_windows": 2752,
+      "tp": 417,
+      "fn": 212,
+      "fp": 93,
+      "tn": 2030,
+      "accuracy": 0.8892,
+      "fall_recall": 0.663,
+      "fall_precision": 0.8176,
+      "fall_f1": 0.7322
+    },
+    "per_event": {
+      "n_windows": 273,
+      "tp": 85,
+      "fn": 15,
+      "fp": 27,
+      "tn": 146,
+      "accuracy": 0.8462,
+      "fall_recall": 0.85,
+      "fall_precision": 0.7589,
+      "fall_f1": 0.8019
+    }
+  },
+  "single_split_metrics": {
+    "note": "DIAGNOSTIC ONLY; read crossval_metrics for real FP/FN.",
+    "splits": {
+      "val": {
+        "n_windows": 414,
+        "tp": 40,
+        "fn": 47,
+        "fp": 32,
+        "tn": 295,
+        "accuracy": 0.8092,
+        "fall_recall": 0.4598,
+        "fall_precision": 0.5556,
+        "fall_f1": 0.5031
+      },
+      "test": {
+        "n_windows": 415,
+        "tp": 60,
+        "fn": 37,
+        "fp": 11,
+        "tn": 307,
+        "accuracy": 0.8843,
+        "fall_recall": 0.6186,
+        "fall_precision": 0.8451,
+        "fall_f1": 0.7143
+      }
+    }
+  },
+  "parity": {
+    "max_probability_diff": 0.0,
+    "numpy_matches_sklearn": true
+  }
+}

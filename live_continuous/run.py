@@ -7,7 +7,7 @@ import csv
 import json
 from pathlib import Path
 
-from .model import NumpyFallModel
+from .loader import load_model
 from .packets import CAPTURE_FIELDS, capture_row, parse_csi_line, read_csv, unwrap_timestamps
 from .stream import StreamPreprocessor
 
@@ -40,9 +40,9 @@ def main() -> None:
     if not 0 < args.threshold < 1 or args.cooldown_sec < 0:
         parser.error("threshold must be between 0 and 1 and cooldown must be nonnegative")
 
-    primary = NumpyFallModel(args.model)
-    comparator = NumpyFallModel(args.compare_model) if args.compare_model else None
-    if comparator and comparator.manifest["preprocessing"] != primary.manifest["preprocessing"]:
+    primary = load_model(args.model)
+    comparator = load_model(args.compare_model) if args.compare_model else None
+    if comparator and comparator.manifest.get("preprocessing") != primary.manifest.get("preprocessing"):
         raise ValueError("Models use different preprocessing")
     stream = StreamPreprocessor(fs_hz=args.fs_hz, startup_sec=args.startup_sec,
                                 min_rate_hz=args.min_rate_hz, max_gap_sec=args.max_gap_sec)

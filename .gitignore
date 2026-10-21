@@ -53,6 +53,17 @@ ml_model/**/wandb/
 ml_model/experiments/**/*.npz
 ml_model/experiments/**/*.joblib
 ml_model/experiments/**/*.pt
+# CNN / BiGRU experiment runs: drop large binaries (>100MB split files), keep metrics.
+ml_model/experiments_bigru/**/*.npz
+ml_model/experiments_bigru/**/*.joblib
+ml_model/experiments_bigru/**/*.pt
+ml_model/experiments_cnn/**/*.npz
+ml_model/experiments_cnn/**/*.joblib
+ml_model/experiments_cnn/**/*.pt
+# Classical ML experiment runs: keep lightweight JSON metrics, drop binaries.
+ml_classical/experiments_svm/**/*.npz
+ml_classical/experiments_svm/**/*.joblib
+ml_classical/experiments_svm/**/*.pt
 # Keep final exported/quantized deployment models -- do NOT ignore these:
 !ml_model/**/exported/*.tflite
 
@@ -75,6 +86,7 @@ data_sessions/*/*/*
 !data_sessions/*/*/annotations/
 !data_sessions/*/*/annotations/*.csv
 live_continuous/*_predictions.csv
+offline_observations/
 
 ### ── OPi deployment ──────────────────────────────────────
 opi_deployment/**/*.log
@@ -85,3 +97,20 @@ opi_deployment/**/benchmarks/*.raw
 *.tar.gz
 .env
 secrets.yaml
+
+### ── Intermediate experiment runs (not committed) ────────
+# Raw multi-seed CNN-GRU augmentation runs; the final ones live in
+# external_evaluations and the exported artifacts.
+ml_model/experiments_ml/
+# Intermediate / tuning artifacts that are not the chosen deployment models.
+live_continuous/artifacts/all_rooms_noaug/
+live_continuous/artifacts/allrooms_pw20/
+live_continuous/artifacts/allrooms_pw25/
+live_continuous/artifacts/allrooms_pw33/
+# Legacy root dataset copy (per-room sources live under data_sessions/).
+/dataset/
+# Older classical eval runs kept locally only.
+ml_classical/experiments_svm/eval_20261019_163044/
+
+# Local-only final comparison notebook (not published).
+model_comparison_final.ipynb

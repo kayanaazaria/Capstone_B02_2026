@@ -1,0 +1,184 @@
+{
+  "created_at": "2026-10-19T15:22:16",
+  "data": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\..\\preprocessing\\processed\\opi_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "target_recall": 0.9,
+  "outer_folds": 5,
+  "inner_folds": 4,
+  "split_seed": 42,
+  "grid_size": 30,
+  "feature_count": 784,
+  "design": "nested trial-grouped CV; hyper-params + threshold chosen on inner folds, evaluated once per outer test fold",
+  "selection_rule": "fewest mean inner FP among candidates with mean inner recall >= 0.9",
+  "outer_folds_detail": [
+    {
+      "fold": 1,
+      "chosen": {
+        "kernel": "rbf",
+        "C": 2.0,
+        "gamma": 0.002,
+        "mean_val_fp": 11.25,
+        "mean_val_recall": 0.9240250000000001,
+        "mean_threshold": 0.2668919418520813
+      },
+      "applied_threshold": 0.2668919418520813,
+      "test": {
+        "n_windows": 225,
+        "tp": 46,
+        "fn": 8,
+        "fp": 5,
+        "tn": 166,
+        "accuracy": 0.9422,
+        "fall_recall": 0.8519,
+        "fall_precision": 0.902,
+        "fall_f1": 0.8762
+      },
+      "test_trials": 22
+    },
+    {
+      "fold": 2,
+      "chosen": {
+        "kernel": "rbf",
+        "C": 2.0,
+        "gamma": 0.002,
+        "mean_val_fp": 14.0,
+        "mean_val_recall": 0.9101499999999999,
+        "mean_threshold": 0.28029500726021983
+      },
+      "applied_threshold": 0.28029500726021983,
+      "test": {
+        "n_windows": 225,
+        "tp": 41,
+        "fn": 14,
+        "fp": 3,
+        "tn": 167,
+        "accuracy": 0.9244,
+        "fall_recall": 0.7455,
+        "fall_precision": 0.9318,
+        "fall_f1": 0.8283
+      },
+      "test_trials": 22
+    },
+    {
+      "fold": 3,
+      "chosen": {
+        "kernel": "rbf",
+        "C": 0.5,
+        "gamma": 0.002,
+        "mean_val_fp": 11.25,
+        "mean_val_recall": 0.9140499999999999,
+        "mean_threshold": 0.2682075847542219
+      },
+      "applied_threshold": 0.2682075847542219,
+      "test": {
+        "n_windows": 226,
+        "tp": 38,
+        "fn": 19,
+        "fp": 2,
+        "tn": 167,
+        "accuracy": 0.9071,
+        "fall_recall": 0.6667,
+        "fall_precision": 0.95,
+        "fall_f1": 0.7835
+      },
+      "test_trials": 22
+    },
+    {
+      "fold": 4,
+      "chosen": {
+        "kernel": "rbf",
+        "C": 2.0,
+        "gamma": 0.002,
+        "mean_val_fp": 14.25,
+        "mean_val_recall": 0.9081,
+        "mean_threshold": 0.23410295292535352
+      },
+      "applied_threshold": 0.23410295292535352,
+      "test": {
+        "n_windows": 226,
+        "tp": 51,
+        "fn": 9,
+        "fp": 6,
+        "tn": 160,
+        "accuracy": 0.9336,
+        "fall_recall": 0.85,
+        "fall_precision": 0.8947,
+        "fall_f1": 0.8718
+      },
+      "test_trials": 22
+    },
+    {
+      "fold": 5,
+      "chosen": {
+        "kernel": "rbf",
+        "C": 1.0,
+        "gamma": "scale",
+        "mean_val_fp": 17.0,
+        "mean_val_recall": 0.9164749999999999,
+        "mean_threshold": 0.22235780525759755
+      },
+      "applied_threshold": 0.22235780525759755,
+      "test": {
+        "n_windows": 225,
+        "tp": 52,
+        "fn": 0,
+        "fp": 8,
+        "tn": 165,
+        "accuracy": 0.9644,
+        "fall_recall": 1.0,
+        "fall_precision": 0.8667,
+        "fall_f1": 0.9286
+      },
+      "test_trials": 22
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.9343400000000001,
+      "std": 0.021252952736031772,
+      "values": [
+        0.9422,
+        0.9244,
+        0.9071,
+        0.9336,
+        0.9644
+      ]
+    },
+    "fall_recall": {
+      "mean": 0.8228200000000001,
+      "std": 0.12582625719618304,
+      "values": [
+        0.8519,
+        0.7455,
+        0.6667,
+        0.85,
+        1.0
+      ]
+    },
+    "fall_precision": {
+      "mean": 0.9090400000000001,
+      "std": 0.032571505952289,
+      "values": [
+        0.902,
+        0.9318,
+        0.95,
+        0.8947,
+        0.8667
+      ]
+    },
+    "fall_f1": {
+      "mean": 0.85768,
+      "std": 0.05463027548896308,
+      "values": [
+        0.8762,
+        0.8283,
+        0.7835,
+        0.8718,
+        0.9286
+      ]
+    },
+    "total_fp": 24,
+    "total_fn": 50,
+    "total_tp": 228,
+    "total_tn": 825
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "model": "live_continuous/artifacts/allrooms_pw25/seed_12345",
+  "sessions": [
+    {
+      "session": "data_sessions/bedroom/2026-10-09_person_m_continuous",
+      "status": "ok",
+      "fall_events": 4,
+      "detected": 2,
+      "event_recall": 0.5,
+      "false_alarms": 16,
+      "fa_per_hour": 587.0591972760454,
+      "nonfall_hours": 0.02725449166666666,
+      "quality_blocked": 0,
+      "scored_windows": 434
+    },
+    {
+      "session": "data_sessions/bedroom/2026-10-09_person_m_continuous_02",
+      "status": "ok",
+      "fall_events": 4,
+      "detected": 1,
+      "event_recall": 0.25,
+      "false_alarms": 24,
+      "fa_per_hour": 698.2425638742843,
+      "nonfall_hours": 0.03437200944444444,
+      "quality_blocked": 0,
+      "scored_windows": 535
+    },
+    {
+      "session": "data_sessions/bedroom/2026-10-16_person_m_continuous_01",
+      "status": "ok",
+      "fall_events": 2,
+      "detected": 0,
+      "event_recall": 0.0,
+      "false_alarms": 8,
+      "fa_per_hour": 659.1531900164933,
+      "nonfall_hours": 0.012136784166666664,
+      "quality_blocked": 214,
+      "scored_windows": 117
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_01",
+      "status": "ok",
+      "fall_events": 4,
+      "detected": 3,
+      "event_recall": 0.75,
+      "false_alarms": 18,
+      "fa_per_hour": 463.03905105577195,
+      "nonfall_hours": 0.03887361111111111,
+      "quality_blocked": 249,
+      "scored_windows": 483
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_02",
+      "status": "ok",
+      "fall_events": 9,
+      "detected": 8,
+      "event_recall": 0.8888888888888888,
+      "false_alarms": 37,
+      "fa_per_hour": 411.77325266864295,
+      "nonfall_hours": 0.08985527777777781,
+      "quality_blocked": 258,
+      "scored_windows": 1197
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_03",
+      "status": "ok",
+      "fall_events": 6,
+      "detected": 1,
+      "event_recall": 0.16666666666666666,
+      "false_alarms": 6,
+      "fa_per_hour": 1139.360692056122,
+      "nonfall_hours": 0.005266111111111121,
+      "quality_blocked": 1009,
+      "scored_windows": 43
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_04a",
+      "status": "ok",
+      "fall_events": 4,
+      "detected": 1,
+      "event_recall": 0.25,
+      "false_alarms": 9,
+      "fa_per_hour": 872.9268761279848,
+      "nonfall_hours": 0.01031014194444445,
+      "quality_blocked": 472,
+      "scored_windows": 91
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_04b",
+      "status": "ok",
+      "fall_events": 4,
+      "detected": 1,
+      "event_recall": 0.25,
+      "false_alarms": 2,
+      "fa_per_hour": 705.8131555729827,
+      "nonfall_hours": 0.0028336111111111123,
+      "quality_blocked": 459,
+      "scored_windows": 22
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_05a",
+      "status": "ok",
+      "fall_events": 1,
+      "detected": 0,
+      "event_recall": 0.0,
+      "false_alarms": 1,
+      "fa_per_hour": 374.882849109654,
+      "nonfall_hours": 0.0026674999999999945,
+      "quality_blocked": 409,
+      "scored_windows": 14
+    },
+    {
+      "session": "data_sessions/lab_n208/2026-10-17_person_m_continuous_05b",
+      "status": "ok",
+      "fall_events": 3,
+      "detected": 1,
+      "event_recall": 0.3333333333333333,
+      "false_alarms": 14,
+      "fa_per_hour": 436.65852263866515,
+      "nonfall_hours": 0.03206166666666666,
+      "quality_blocked": 918,
+      "scored_windows": 314
+    },
+    {
+      "session": "data_sessions/office_room/2026-10-9_person_m_continuous",
+      "status": "ok",
+      "fall_events": 1,
+      "detected": 1,
+      "event_recall": 1.0,
+      "false_alarms": 7,
+      "fa_per_hour": 439.94440289898927,
+      "nonfall_hours": 0.015911101388888887,
+      "quality_blocked": 0,
+      "scored_windows": 240
+    }
+  ],
+  "aggregate": {
+    "fall_events": 42,
+    "detected": 19,
+    "event_recall": 0.4523809523809524,
+    "false_alarms": 142,
+    "nonfall_hours": 0.27154230638888893,
+    "fa_per_hour": 522.9387710828194
+  }
+}
