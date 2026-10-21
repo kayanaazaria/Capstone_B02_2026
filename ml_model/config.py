@@ -15,7 +15,7 @@ DATA_PATH = (
     / ".."
     / "preprocessing"
     / "processed"
-    / "opi_15win_cutoff10"
+    / "all_rooms_15win_cutoff10"
     / "manual_labels"
     / "filtered_windows.npz"
 )
@@ -26,6 +26,12 @@ EXPERIMENTS_DIR = BASE_DIR / "experiments"
 # Keeps augmented runs out of the shared experiments/ folder.
 EXPERIMENTS_ML_DIR = BASE_DIR / "experiments_ml"
 
+# Output path for the pure 1D-CNN track (train_cnn.py), no GRU.
+EXPERIMENTS_CNN_DIR = BASE_DIR / "experiments_cnn"
+
+# Output path for the 1D-CNN + BiGRU track (train_bigru.py).
+EXPERIMENTS_BIGRU_DIR = BASE_DIR / "experiments_bigru"
+
 
 # ============================================================
 # EXPERIMENT
@@ -35,6 +41,12 @@ EXPERIMENT_PREFIX = "multi_opi_15win_025_150_cutoff10_overlap05_exp"
 
 # Prefix for the augmentation training track (train_aug.py).
 EXPERIMENT_ML_PREFIX = "ml_15win_025_150_cutoff10_overlap05_aug_exp"
+
+# Prefix for the pure 1D-CNN track (train_cnn.py), no GRU.
+EXPERIMENT_CNN_PREFIX = "cnn_15win_025_150_cutoff10_overlap05_exp"
+
+# Prefix for the 1D-CNN + BiGRU track (train_bigru.py).
+EXPERIMENT_BIGRU_PREFIX = "bigru_15win_025_150_cutoff10_overlap05_exp"
 
 # ============================================================
 # DATA SPLIT
@@ -99,8 +111,19 @@ TRAINING_CONFIG_ML = {
     "loss": "BCEWithLogitsLoss",
     "scheduler": "CosineAnnealingLR",
 
+    # Override bobot kelas fall di BCEWithLogitsLoss. Set angka untuk memakai
+    # nilai tetap; set None untuk rasio otomatis n_neg/n_pos. Perbandingan
+    # continuous (11 session, 42 fall) pada dataset all_rooms: 2.0 adalah titik
+    # seimbang -- recall event 0.38 (mendekati lab-only 0.40) dengan FA/jam 398
+    # (jauh di bawah lab-only 527). Lebih rendah (1.5) menekan FA tapi recall
+    # turun ke 0.31; lebih tinggi tidak memberi recall konsisten lebih baik.
+    "pos_weight_override": 2.0,
+
     "augmentation": {
-        "enabled": True,
+        # Dinonaktifkan: pada dataset all_rooms, augmentasi (jitter/scaling/
+        # magnitude_warp/time_warp) justru MENAIKKAN false positive walk tanpa
+        # memperbaiki recall. Lihat investigasi 2026-10-21.
+        "enabled": False,
 
         # Additive Gaussian noise on every sample. Simulates measurement noise.
         "jitter": {
@@ -121,6 +144,17 @@ TRAINING_CONFIG_ML = {
         "magnitude_warp": {
             "prob": 0.5,
             "sigma": 0.10,
+            "knots": 4,
+        },
+
+        # Non-uniform warp along the TIME axis (speed up / slow down), then
+        # resample back to 150 timesteps. Exposes the model to the same motion
+        # at different tempos so it learns a motion's shape, not its duration.
+        # Directly targets walk<->fall confusion: walking is periodic at a
+        # varying cadence, a fall is a single transient.
+        "time_warp": {
+            "prob": 0.5,
+            "sigma": 0.20,
             "knots": 4,
         },
     },
