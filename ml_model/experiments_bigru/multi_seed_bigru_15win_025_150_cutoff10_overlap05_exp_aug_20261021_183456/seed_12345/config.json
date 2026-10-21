@@ -1,0 +1,56 @@
+{
+  "data": {
+    "source": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\..\\preprocessing\\processed\\all_rooms_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+    "label_rule": "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> 0; partial overlap below 0.5s -> ambiguous/excluded"
+  },
+  "model": {
+    "type": "CNN1D_BiGRU",
+    "in_channels": 56,
+    "conv_channels": [
+      64,
+      128
+    ],
+    "kernel_sizes": [
+      5,
+      3
+    ],
+    "pooling": [
+      2,
+      2
+    ],
+    "gru_hidden_size": 64,
+    "gru_num_layers": 1,
+    "bidirectional": true,
+    "fc_hidden_size": 32,
+    "dropout_rate": 0.3
+  },
+  "preprocessing": {
+    "version": "v1",
+    "target_fs_hz": 100,
+    "dc_ema_tau_sec": 3.0,
+    "butterworth_order": 4,
+    "butterworth_cutoff_hz": 10.0,
+    "window_sec": 1.5,
+    "stride_sec": 0.25,
+    "target_samples": 150,
+    "quality_gate": {
+      "max_duration_sec": 6.0,
+      "min_real_samples_per_sec": 30
+    },
+    "active_phase_detection": false,
+    "pca": false
+  },
+  "training": {
+    "random_seed": 12345,
+    "pos_weight": 2.0,
+    "epochs": 30,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "classification_threshold": 0.5
+  },
+  "results": {
+    "best_epoch": 18,
+    "best_val_loss": 0.4544014553516959
+  }
+}

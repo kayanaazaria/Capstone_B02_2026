@@ -92,12 +92,9 @@ opi_deployment/**/benchmarks/*.raw
 secrets.yaml
 
 ### ── Intermediate experiment runs (not committed) ────────
-# Raw multi-seed experiment dirs (checkpoints, split npz, per-seed logs).
-# Only the aggregated JSON in ml_model/external_evaluations and the exported
-# artifacts in live_continuous/artifacts are committed.
+# Raw multi-seed CNN-GRU augmentation runs; the final ones live in
+# external_evaluations and the exported artifacts.
 ml_model/experiments_ml/
-ml_model/experiments_cnn/
-ml_model/experiments_bigru/
 # Intermediate / tuning artifacts that are not the chosen deployment models.
 live_continuous/artifacts/all_rooms_noaug/
 live_continuous/artifacts/allrooms_pw20/

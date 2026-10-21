@@ -1,0 +1,15 @@
+{
+  "seed": 12345,
+  "best_epoch": 15,
+  "best_val_loss": 0.5395841658979222,
+  "validation_metrics": {
+    "accuracy": 0.8285024154589372,
+    "fall_precision": 0.5615384615384615,
+    "fall_recall": 0.8390804597701149,
+    "fall_f1": 0.6728110599078341,
+    "true_negative": 270,
+    "false_positive": 57,
+    "false_negative": 14,
+    "true_positive": 73
+  }
+}
