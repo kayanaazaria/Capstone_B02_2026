@@ -104,3 +104,6 @@ live_continuous/artifacts/allrooms_pw33/
 /dataset/
 # Older classical eval runs kept locally only.
 ml_classical/experiments_svm/eval_20261019_163044/
+
+# Local-only final comparison notebook (not published).
+model_comparison_final.ipynb
