@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "model_type": "random_forest",
+  "n_trees": 300,
+  "input_shape": [
+    150,
+    56
+  ],
+  "feature_count": 784,
+  "feature_names_sha256": "9562681a1fe26856e48e4e8a664fa89d0226bbca90deb7d56300df36b256d359",
+  "weights_file": "weights.npz",
+  "weights_sha256": "ab26f3886c04da4daa3ff74f641e2841f1dc18553dc660dcf3eaa4dd1c31c50c",
+  "source_experiment": "D:/CAPSTONE/github/Capstone_B02_2026-kay-livecont/ml_model/experiments_ml/multi_seed_ml_15win_025_150_cutoff10_overlap05_noaug_exp_20261021_162853",
+  "class_weight": "balanced",
+  "max_features": "sqrt",
+  "threshold": 0.5
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "model_type": "cnn_1d",
+  "seed": 2026,
+  "input_shape": [
+    150,
+    56
+  ],
+  "weights_file": "weights.npz",
+  "weights_sha256": "54afb848ee35114bb1e07e55c0bd12c6791d97a5d51718f2d780760b262c0ea8",
+  "source_checkpoint": "ml_model/experiments_cnn/multi_seed_cnn_15win_025_150_cutoff10_overlap05_exp_aug_20261021_175617/seed_2026/best_model.pt",
+  "source_dataset": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\..\\preprocessing\\processed\\all_rooms_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "threshold": 0.5,
+  "label_rule": "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> 0; partial overlap below 0.5s -> ambiguous/excluded"
+}

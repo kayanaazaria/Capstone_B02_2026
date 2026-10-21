@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "model_type": "cnn_bigru",
+  "seed": 42,
+  "input_shape": [
+    150,
+    56
+  ],
+  "weights_file": "weights.npz",
+  "weights_sha256": "ec2c8539efb9af3de15beaef4a82a6eb9f219318f1f6cc7c86cdef285ea4c644",
+  "source_checkpoint": "ml_model/experiments_bigru/multi_seed_bigru_15win_025_150_cutoff10_overlap05_exp_noaug_20261021_181531/seed_42/best_model.pt",
+  "source_dataset": "D:\\CAPSTONE\\github\\Capstone_B02_2026-kay-livecont\\ml_model\\..\\preprocessing\\processed\\all_rooms_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+  "threshold": 0.5,
+  "label_rule": "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> 0; partial overlap below 0.5s -> ambiguous/excluded"
+}
