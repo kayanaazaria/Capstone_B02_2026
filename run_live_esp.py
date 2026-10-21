@@ -47,7 +47,10 @@ if hasattr(sys.stdout, "reconfigure"):
 import numpy as np
 
 # Import modul internal live_continuous (tidak diubah sama sekali)
-from live_continuous.model import NumpyFallModel
+# load_model memilih backend yang tepat (CNN-GRU / SVM / RF / CNN-only / BiGRU)
+# berdasarkan manifest.json di folder artefak, sehingga --model bisa menunjuk
+# ke artefak model apa pun tanpa mengubah kode.
+from live_continuous.loader import load_model
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import (
     CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS, unwrap_timestamps
@@ -310,7 +313,9 @@ def main():
                 continue
 
     # 3. Inisialisasi Model & StreamPreprocessor
-    model = NumpyFallModel(args.model)
+    # load_model membaca manifest.json dan mengembalikan backend yang cocok.
+    model = load_model(args.model)
+    print(f"[*] Tipe Model     : {model.manifest.get('model_type', 'cnn_gru')}")
     stream = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 

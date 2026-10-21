@@ -10,6 +10,9 @@ need to know which family they loaded.
 Backend is chosen by the manifest's ``model_type`` field:
   - "cnn_gru" (or missing, for the original CNN-GRU artifacts) -> NumpyFallModel
   - "svm"                                                       -> NumpySVMFallModel
+  - "random_forest"                                            -> NumpyRFFallModel
+  - "cnn_1d"                                                   -> NumpyCNNFallModel
+  - "cnn_bigru"                                                -> NumpyBiGRUFallModel
 """
 
 from __future__ import annotations
@@ -19,6 +22,9 @@ from pathlib import Path
 
 from .model import NumpyFallModel
 from .svm_model import NumpySVMFallModel
+from .rf_model import NumpyRFFallModel
+from .model_cnn import NumpyCNNFallModel
+from .model_bigru import NumpyBiGRUFallModel
 
 # Single config file that selects the active model without touching code.
 # Edit active_model.json's "model_dir" to switch between CNN-GRU and SVM.
@@ -81,7 +87,13 @@ def load_model(artifact_dir: str | Path):
         return NumpyFallModel(artifact_dir)
     if model_type == "svm":
         return NumpySVMFallModel(artifact_dir)
+    if model_type == "random_forest":
+        return NumpyRFFallModel(artifact_dir)
+    if model_type == "cnn_1d":
+        return NumpyCNNFallModel(artifact_dir)
+    if model_type == "cnn_bigru":
+        return NumpyBiGRUFallModel(artifact_dir)
     raise ValueError(
         f"Unknown model_type {model_type!r} in {artifact_dir}. "
-        "Expected 'cnn_gru' or 'svm'."
+        "Expected 'cnn_gru', 'svm', 'random_forest', 'cnn_1d', or 'cnn_bigru'."
     )
