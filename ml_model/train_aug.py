@@ -140,14 +140,22 @@ def train_model(experiment_dir=None, training_seed=None, split_path=None):
     if n_pos == 0:
         raise ValueError("No fall samples found in the training set.")
 
-    pos_weight_val = (n_neg / n_pos)
+    # pos_weight: pakai override dari config bila diset (angka), selain itu
+    # jatuh ke rasio otomatis n_neg/n_pos (perilaku lama).
+    override = TRAINING_CONFIG_ML.get("pos_weight_override")
+    if override is not None:
+        pos_weight_val = float(override)
+        print(f"[INFO] Pos weight OVERRIDE dari config: {pos_weight_val:.2f} "
+              f"(otomatis n_neg/n_pos = {n_neg / n_pos:.2f})")
+    else:
+        pos_weight_val = (n_neg / n_pos)
+        print(f"[INFO] Pos weight for Fall class: {pos_weight_val:.2f}")
 
     pos_weight = torch.tensor(
         [pos_weight_val],
         dtype=torch.float32,
     ).to(device)
 
-    print(f"[INFO] Pos weight for Fall class: {pos_weight_val:.2f}")
     config["training"]["pos_weight"] = (float(pos_weight_val))
     save_config(config, experiment_dir)
 
