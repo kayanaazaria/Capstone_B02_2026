@@ -48,17 +48,21 @@ class StreamPreprocessor:
     """
 
     def __init__(self, fs_hz: float | None = None, startup_sec: float = 2.0,
-                 min_rate_hz: float = 30.0, max_gap_sec: float = 0.15):
+                 min_rate_hz: float = 30.0, max_gap_sec: float = 0.15,
+                 norm_mode: str = "none", a_ref: float = 20.0):
         self.fs_hz = fs_hz
         self.startup_sec = startup_sec
         self.min_rate_hz = min_rate_hz
         self.allowed_gap_sec = max_gap_sec
+        self.norm_mode = norm_mode
+        self.a_ref = float(a_ref)
         self.startup: list[Packet] = []
         self.previous: Packet | None = None
         self.origin_us: int | None = None
         self.next_grid = 0
         self.warm: list[np.ndarray] = []
         self.baseline: np.ndarray | None = None
+        self.init_baseline: np.ndarray | None = None
         self.sos: np.ndarray | None = None
         self.sos_state = np.zeros((2, 2, 56), dtype=np.float64)
         self.values: deque[np.ndarray] = deque()
@@ -118,7 +122,8 @@ class StreamPreprocessor:
             fixed_rate = self.fs_hz
             rejected = self.rejected_packets + 1
             self.__init__(fs_hz=fixed_rate, startup_sec=self.startup_sec,
-                          min_rate_hz=self.min_rate_hz, max_gap_sec=self.allowed_gap_sec)
+                          min_rate_hz=self.min_rate_hz, max_gap_sec=self.allowed_gap_sec,
+                          norm_mode=self.norm_mode, a_ref=self.a_ref)
             self.rejected_packets = rejected
             self.previous = packet
             self.origin_us = packet.timestamp_us
@@ -145,6 +150,7 @@ class StreamPreprocessor:
             if len(self.warm) < self.warm_len:
                 return []
             self.baseline = np.mean(self.warm, axis=0)
+            self.init_baseline = self.baseline.copy()
             result: list[Window] = []
             for index, buffered in enumerate(self.warm):
                 time_us = self.origin_us + index * self.dt_us
@@ -156,7 +162,18 @@ class StreamPreprocessor:
     def _filtered(self, sample: np.ndarray, grid_us: float) -> list[Window]:
         alpha = 1.0 / (self.fs_hz * 3.0)
         self.baseline = alpha * sample + (1 - alpha) * self.baseline
-        y = sample - self.baseline
+        diff = sample - self.baseline
+        if self.norm_mode == "running_global":
+            scale = max(float(np.mean(self.baseline)), 1.0)
+            y = diff * (self.a_ref / scale)
+        elif self.norm_mode == "startup_global":
+            scale = max(float(np.mean(self.init_baseline)), 1.0)
+            y = diff * (self.a_ref / scale)
+        elif self.norm_mode == "per_subcarrier":
+            scale = np.maximum(self.baseline, 2.0)
+            y = diff * (self.a_ref / scale)
+        else:
+            y = diff
         for section, state in zip(self.sos, self.sos_state):
             # Direct form II transposed, same zero initial state as sosfilt.
             out = section[0] * y + state[0]
