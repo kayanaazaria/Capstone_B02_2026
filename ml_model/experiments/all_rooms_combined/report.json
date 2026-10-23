@@ -1,0 +1,63 @@
+{
+  "experiment_type": "pooled_all_rooms_combined",
+  "rooms": [
+    "corridor",
+    "lab_n207",
+    "office_room"
+  ],
+  "split_seed": 42,
+  "training_seeds": [
+    2026,
+    12345,
+    42
+  ],
+  "threshold": 0.5,
+  "selected_seed": 42,
+  "runs": [
+    {
+      "seed": 2026,
+      "best_epoch": 27,
+      "best_validation_loss": 0.42791129400332767,
+      "val_metrics": {
+        "accuracy": 0.8651079136690647,
+        "fall_precision": 0.6488095238095238,
+        "fall_recall": 0.872,
+        "fall_f1": 0.7440273037542663,
+        "true_negative": 372,
+        "false_positive": 59,
+        "false_negative": 16,
+        "true_positive": 109
+      }
+    },
+    {
+      "seed": 12345,
+      "best_epoch": 23,
+      "best_validation_loss": 0.406422544684675,
+      "val_metrics": {
+        "accuracy": 0.8741007194244604,
+        "fall_precision": 0.6519337016574586,
+        "fall_recall": 0.944,
+        "fall_f1": 0.7712418300653595,
+        "true_negative": 368,
+        "false_positive": 63,
+        "false_negative": 7,
+        "true_positive": 118
+      }
+    },
+    {
+      "seed": 42,
+      "best_epoch": 22,
+      "best_validation_loss": 0.3905028700828552,
+      "val_metrics": {
+        "accuracy": 0.8669064748201439,
+        "fall_precision": 0.6349206349206349,
+        "fall_recall": 0.96,
+        "fall_f1": 0.7643312101910827,
+        "true_negative": 362,
+        "false_positive": 69,
+        "false_negative": 5,
+        "true_positive": 120
+      }
+    }
+  ]
+}
