@@ -170,15 +170,19 @@ def main():
                     if fire:
                         alarm_count += 1
                         last_alarm_us = w.end_us
+                        t_sec_alarm = (w.end_us - origin_us) / 1e6
+                        print(
+                            f"\n🚨 [ALARM #{alarm_count}] Terdeteksi Jatuh! | Waktu: {t_sec_alarm:6.1f}s | "
+                            f"Model: {args.variant.upper()} ({args.norm_mode.upper()}) | Prob: {prob:.4f} (Threshold: {args.threshold:.2f})"
+                        )
 
                     t_sec = (w.end_us - origin_us) / 1e6
                     base_mean = float(np.mean(stream.baseline)) if stream.baseline is not None else 0.0
-                    badge = "🚨ALARM" if above else "      "
                     rssi_s = f"{w.mean_rssi:.0f}dBm" if w.mean_rssi is not None else "--"
                     prob_s = f"{prob:.2f}" if prob is not None else " -- "
                     print(
                         f"[{t_sec:6.1f}s | {w.real_rate_hz:5.1f}Hz | {rssi_s:>6s} | Base:{base_mean:4.1f}] "
-                        f"[{args.variant.upper()}-{args.norm_mode[:3].upper()}:{prob_s}{badge}] | Total Alarm: {alarm_count:<3d}   ",
+                        f"[{args.variant.upper()}-{args.norm_mode[:3].upper()}: {prob_s}] | Total Alarm: {alarm_count:<3d}   ",
                         end="\r", flush=True
                     )
 
