@@ -88,5 +88,6 @@
     "fc_hidden_size": 32,
     "dropout_rate": 0.3
   },
-  "threshold": 0.7
+  "threshold": 0.7,
+  "model_type": "cnn_bigru"
 }

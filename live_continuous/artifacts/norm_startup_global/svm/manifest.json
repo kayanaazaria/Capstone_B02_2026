@@ -854,6 +854,7 @@
     60
   ],
   "weights_file": "weights.npz",
-  "weights_sha256": "d534dd80c3ff69680f992dee38829c9d74ac82fc0880b444a5d52026816765b3",
-  "threshold": 0.7
+  "weights_sha256": "4376ddad58cffc88aef65d0ca328372f553f9971dc57155e2b62fb55a4758929",
+  "threshold": 0.7,
+  "gamma": 0.0012755102040816326
 }

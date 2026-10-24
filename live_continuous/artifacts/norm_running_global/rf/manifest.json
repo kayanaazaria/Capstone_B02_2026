@@ -855,5 +855,6 @@
   "weights_file": "weights.npz",
   "weights_sha256": "f0e1ed4deaba675f9459d9a5731ecb0ad13def1e580bb826d405631acbc43961",
   "n_estimators": 300,
-  "threshold": 0.7
+  "threshold": 0.7,
+  "n_trees": 300
 }
