@@ -1,265 +1,105 @@
-"""Multi-Model Live Real-Time Fall Detector dari ESP32 Serial.
+#!/usr/bin/env python3
+"""
+=============================================================================
+run_live_multimodel.py — [FILE 3] Concurrent Multi-Model Live Fall Detector
+                         (5 Model Lama [NONE] vs 5 Model Baru [NORMALIZED])
+=============================================================================
+Menjalankan evaluasi real-time serentak untuk membandingkan langsung:
+  1. KELIMA MODEL LAMA (Tanpa Normalisasi Amplitudo / norm_mode="none")
+  2. KELIMA MODEL BARU (Dengan Normalisasi Amplitudo / running_global atau startup_global)
+secara berdampingan pada stream paket CSI yang sama persis!
 
-Menjalankan 5 varian model sekaligus secara simultan pada laptop:
-  1. CNN-GRU (allrooms seed 2026)
-  2. CNN-only (aug allrooms seed 2026)
-  3. CNN-BiGRU (allrooms seed 12345)
-  4. Random Forest (allrooms)
-  5. SVM-RBF (allrooms)
+Opsi mode (`--set`):
+  --set both  (Default: jalankan 5 Model Lama + 5 Model Baru sekaligus = 10 model)
+  --set new   (Hanya 5 Model Baru dengan normalisasi amplitudo)
+  --set old   (Hanya 5 Model Lama tanpa normalisasi amplitudo)
+=============================================================================
 """
 
-from __future__ import annotations
+import os
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import argparse
 import csv
+from datetime import datetime
 import multiprocessing as mp
-import os
 import queue
 import signal
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
-# Pastikan stdout UTF-8
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 import numpy as np
 
 from live_continuous.loader import load_model
-from live_continuous.markers import MarkerRecorder, MarkerServer
 from live_continuous.packets import (
-    CHANNEL_ORDER,
     CAPTURE_FIELDS,
     Packet,
     capture_row,
     unwrap_timestamps,
 )
 from live_continuous.stream import StreamPreprocessor
+from run_live_legacy import auto_detect_serial_port, serial_ingest_process
 
-MODELS_CONFIG_NORM = [
-    {
-        "id": "cnngru",
-        "name": "CNN-GRU",
-        "path": Path("live_continuous/artifacts/norm_running_global/cnn_gru"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "cnn_only",
-        "name": "CNN",
-        "path": Path("live_continuous/artifacts/norm_running_global/cnn_only"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "bigru",
-        "name": "BiGRU",
-        "path": Path("live_continuous/artifacts/norm_running_global/bigru"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "rf",
-        "name": "RF",
-        "path": Path("live_continuous/artifacts/norm_running_global/rf"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "svm",
-        "name": "SVM",
-        "path": Path("live_continuous/artifacts/norm_running_global/svm"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-]
 
-MODELS_CONFIG_LEGACY = [
-    {
-        "id": "cnngru",
-        "name": "CNN-GRU",
-        "path": Path("live_continuous/artifacts/allrooms_pw20_final/seed_2026"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "cnn_only",
-        "name": "CNN",
-        "path": Path("live_continuous/artifacts/cnn_aug_allrooms/seed_2026"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "bigru",
-        "name": "BiGRU",
-        "path": Path("live_continuous/artifacts/bigru_allrooms/seed_12345"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "rf",
-        "name": "RF",
-        "path": Path("live_continuous/artifacts/rf_allrooms"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
-    {
-        "id": "svm",
-        "name": "SVM",
-        "path": Path("live_continuous/artifacts/svm_rbf_allrooms"),
-        "thresh": 0.70,
-        "cooldown": 4.0,
-    },
+OLD_MODELS_CFG = [
+    {"id": "old_cnngru", "name": "CNN-GRU", "path": Path("live_continuous/artifacts/allrooms_pw20_final/seed_2026")},
+    {"id": "old_cnn",    "name": "CNN",     "path": Path("live_continuous/artifacts/cnn_aug_allrooms/seed_2026")},
+    {"id": "old_bigru",  "name": "BiGRU",   "path": Path("live_continuous/artifacts/bigru_allrooms/seed_12345")},
+    {"id": "old_rf",     "name": "RF",      "path": Path("live_continuous/artifacts/rf_allrooms")},
+    {"id": "old_svm",    "name": "SVM",     "path": Path("live_continuous/artifacts/svm_rbf_allrooms")},
 ]
 
 
-def serial_ingest_process(
-    port: str,
-    baud: int,
-    packet_queue: mp.Queue,
-    stats_queue: mp.Queue,
-    stop_event: mp.Event,
-):
-    try:
-        import serial
-    except ImportError:
-        print("[ERROR] pyserial belum terpasang.")
-        return
+def get_new_models_cfg(norm_mode: str) -> list[dict]:
+    folder = "norm_startup_global" if norm_mode == "startup_global" else "norm_running_global"
+    base = Path("live_continuous/artifacts") / folder
+    return [
+        {"id": "new_cnngru", "name": "CNN-GRU", "path": base / "cnn_gru"},
+        {"id": "new_cnn",    "name": "CNN",     "path": base / "cnn_only"},
+        {"id": "new_bigru",  "name": "BiGRU",   "path": base / "bigru"},
+        {"id": "new_rf",     "name": "RF",      "path": base / "rf"},
+        {"id": "new_svm",    "name": "SVM",     "path": base / "svm"},
+    ]
 
-    print(f"[*] [Process A] Membuka port serial {port} @ {baud}...")
-    try:
-        ser = serial.Serial(port, baud, timeout=1.0)
-        if hasattr(ser, "set_buffer_size"):
-            try:
-                ser.set_buffer_size(rx_size=131072)
-            except Exception:
-                pass
-        try:
-            ser.dtr = True
-            ser.rts = True
-        except Exception:
-            pass
-        ser.reset_input_buffer()
-        print(f"[+] [Process A] Port serial {port} berhasil dibuka!")
-    except Exception as e:
-        print(f"[ERROR] [Process A] Gagal membuka port serial: {e}")
-        stop_event.set()
-        return
 
-    _CHANNEL_ORDER_ARR = np.array(list(CHANNEL_ORDER), dtype=np.intp)
-    buffer = bytearray()
-    last_seq = None
-    seq_gaps = 0
-    pkt_ok = 0
-    pkt_bad = 0
-    queue_dropped = 0
-    last_rssi = None
-    last_stat_time = time.time()
-
-    while not stop_event.is_set():
-        try:
-            waiting = getattr(ser, "in_waiting", 1)
-            chunk = ser.read(min(waiting if waiting > 0 else 1, 8192))
-            if not chunk:
-                continue
-            buffer.extend(chunk)
-
-            while b"\n" in buffer:
-                line_end = buffer.find(b"\n")
-                line_bytes = buffer[:line_end]
-                del buffer[:line_end + 1]
-
-                line = line_bytes.decode("utf-8", errors="ignore").strip()
-                if not line:
-                    continue
-                if line.startswith("CSI_STATS,") or line.startswith("[ESP]"):
-                    continue
-                if "CSI_DATA" not in line or "[" not in line or "]" not in line:
-                    pkt_bad += 1
-                    continue
-
-                try:
-                    left = line.index("[")
-                    right = line.rindex("]")
-                    parts = line[:left].rstrip(',"').split(",")
-                    if len(parts) < 14:
-                        pkt_bad += 1
-                        continue
-
-                    raw_str = line[left + 1:right].strip()
-                    vals = [float(x) for x in raw_str.split(",") if x]
-                    if len(vals) != 128:
-                        pkt_bad += 1
-                        continue
-
-                    raw = np.array(vals, dtype=np.float64)
-                    if not np.isfinite(raw).all():
-                        pkt_bad += 1
-                        continue
-                    amp = np.hypot(raw[::2], raw[1::2])[_CHANNEL_ORDER_ARR].astype(np.float32)
-
-                    ts_us = int(parts[9])
-                    seq = int(parts[1]) if parts[1] else None
-                    rssi = float(parts[3]) if parts[3] else None
-                    if rssi is not None:
-                        last_rssi = rssi
-
-                    pkt_ok += 1
-                    if seq is not None:
-                        if last_seq is not None:
-                            diff = (seq - last_seq - 1) % 65536
-                            if 0 < diff < 1000:
-                                seq_gaps += diff
-                        last_seq = seq
-
-                    try:
-                        packet_queue.put_nowait((ts_us, seq, rssi, amp))
-                    except queue.Full:
-                        try:
-                            packet_queue.get_nowait()
-                            queue_dropped += 1
-                        except queue.Empty:
-                            pass
-                        packet_queue.put_nowait((ts_us, seq, rssi, amp))
-
-                except Exception:
-                    pkt_bad += 1
-
-            now = time.time()
-            if now - last_stat_time >= 1.0:
-                dt = now - last_stat_time
-                rx_rate = pkt_ok / dt
-                drop_pct = (100.0 * seq_gaps / max(pkt_ok + seq_gaps, 1))
-                try:
-                    stats_queue.put_nowait((rx_rate, drop_pct, seq_gaps, pkt_ok, pkt_bad, queue_dropped, last_rssi))
-                except queue.Full:
-                    pass
-                pkt_ok = 0
-                seq_gaps = 0
-                pkt_bad = 0
-                last_stat_time = now
-
-        except Exception as e:
-            time.sleep(0.01)
-
-    ser.close()
-    print("[*] [Process A] Serial reader ditutup dengan aman.")
+def format_group_boxes(models_list: list[dict], probs: dict[str, float | None], thresh: float) -> tuple[str, int]:
+    boxes = []
+    n_active = 0
+    for m in models_list:
+        p = probs.get(m["id"])
+        if p is None:
+            boxes.append(f"[{m['name']}: -- ]")
+        else:
+            is_hi = p >= thresh
+            if is_hi:
+                n_active += 1
+            flag = "🚨" if is_hi else " "
+            boxes.append(f"[{m['name']}:{p:.2f}{flag}]")
+    return "".join(boxes), n_active
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Multi-Model Live Fall Detector (5 Models Concurrent)")
-    parser.add_argument("--port", "-p", default="COM13", help="Port serial ESP32 (default: COM13)")
+    default_port = auto_detect_serial_port()
+    parser = argparse.ArgumentParser(description="[FILE 3] Multi-Model Live Fall Detector (5 Old + 5 New Concurrent)")
+    parser.add_argument("--port", "-p", default=default_port, help=f"Port serial ESP32 (default: {default_port})")
     parser.add_argument("--baud", "-b", type=int, default=921600, help="Baud rate (default: 921600)")
+    parser.add_argument("--set", "-s", choices=["both", "new", "old"], default="both",
+                        help="Pilih grup model: both (5 Lama + 5 Baru) | new (5 Baru) | old (5 Lama) (default: both)")
+    parser.add_argument("--norm-mode", "-n", choices=["running_global", "startup_global"], default="running_global",
+                        help="Mode normalisasi untuk grup model BARU (default: running_global)")
     parser.add_argument("--threshold", "-t", type=float, default=0.70, help="Ambang batas probabilitas alarm (default: 0.70)")
-    parser.add_argument("--norm-mode", default="running_global", choices=["running_global", "startup_global", "none"], help="Mode normalisasi amplitudo (default: running_global)")
+    parser.add_argument("--cooldown", type=float, default=4.0, help="Cooldown alarm per model dalam detik (default: 4.0)")
     parser.add_argument("--capture", "-c", type=Path, help="Custom capture CSV path")
     parser.add_argument("--no-capture", action="store_true", help="Jangan simpan capture CSV")
     parser.add_argument("--output", "-o", type=Path, help="Custom multi-model predictions CSV path")
-    parser.add_argument("--marker-port", type=int, help="Port server marker aktivitas TCP")
-    parser.add_argument("--marker-bind", default="127.0.0.1", help="Bind IP server marker")
-    parser.add_argument("--marker-events", type=Path, help="Path events.csv untuk marker")
     args = parser.parse_args()
 
     ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -269,39 +109,41 @@ def main():
         args.output = Path(f"data_sessions/predictions/pred_multimodel_{ts_tag}.csv")
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
-    print("=" * 85)
-    print("      MULTI-MODEL LIVE REAL-TIME FALL DETECTOR (5 MODEL CONCURRENT)")
-    print("=" * 85)
+    run_old = args.set in ("both", "old")
+    run_new = args.set in ("both", "new")
+
+    print("=" * 92)
+    print(">>> [FILE 3] MULTI-MODEL LIVE FALL DETECTOR (KOMPARASI MODEL LAMA vs MODEL BARU)")
+    print("=" * 92)
     print(f"[*] Port Serial    : {args.port} @ {args.baud} baud")
-    print(f"[*] Mode Norm Amp  : {args.norm_mode.upper()} (A_ref = 20.0)")
-    print(f"[*] Ambang Batas   : {args.threshold:.2f} (Alarm dipicu jika prob >= {args.threshold:.2f})")
+    print(f"[*] Mode Evaluasi  : {args.set.upper()} | Norm Model Baru: {args.norm_mode.upper()} (A_ref=20.0)")
+    print(f"[*] Ambang Batas   : {args.threshold:.2f} | Cooldown: {args.cooldown:.1f}s")
     print(f"[*] File Prediksi  : {args.output}")
     if not args.no_capture:
         print(f"[*] File Capture   : {args.capture}")
 
-    active_models_cfg = MODELS_CONFIG_LEGACY if args.norm_mode == "none" else MODELS_CONFIG_NORM
-    # Memuat kelima model dengan threshold yang ditentukan
-    print("\n[*] Memuat 5 varian model artefak...")
-    loaded_models = []
-    for mcfg in active_models_cfg:
-        if not mcfg["path"].exists():
-            print(f"[FATAL] Artefak tidak ditemukan: {mcfg['path']}")
-            sys.exit(1)
-        m = load_model(mcfg["path"])
-        thresh = args.threshold if args.threshold is not None else mcfg["thresh"]
-        loaded_models.append({
-            **mcfg,
-            "thresh": thresh,
-            "model_obj": m,
-            "last_alarm_us": None,
-            "alarm_count": 0,
-        })
-        print(f"  [+] {mcfg['name']:<10} loaded ({type(m).__name__}) | Thresh: {thresh:.2f} | {mcfg['path'].as_posix()}")
+    old_models = []
+    new_models = []
 
-    stream = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15, norm_mode=args.norm_mode, a_ref=20.0)
+    if run_old:
+        print("\n[*] Memuat 5 Model LAMA (Tanpa Normalisasi / NONE):")
+        for mcfg in OLD_MODELS_CFG:
+            m = load_model(mcfg["path"])
+            old_models.append({**mcfg, "model_obj": m, "last_alarm_us": None, "alarm_count": 0})
+            print(f"  [OLD] {mcfg['name']:<8} <- {mcfg['path'].as_posix()}")
 
-    packet_queue = mp.Queue(maxsize=1000)
-    stats_queue = mp.Queue(maxsize=10)
+    if run_new:
+        print(f"\n[*] Memuat 5 Model BARU (Normalisasi {args.norm_mode.upper()}):")
+        for mcfg in get_new_models_cfg(args.norm_mode):
+            m = load_model(mcfg["path"])
+            new_models.append({**mcfg, "model_obj": m, "last_alarm_us": None, "alarm_count": 0})
+            print(f"  [NEW] {mcfg['name']:<8} <- {mcfg['path'].as_posix()}")
+
+    stream_old = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15, norm_mode="none") if run_old else None
+    stream_new = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15, norm_mode=args.norm_mode, a_ref=20.0) if run_new else None
+
+    packet_queue = mp.Queue(maxsize=1500)
+    stats_queue = mp.Queue(maxsize=100)
     stop_event = mp.Event()
 
     capture_writer = None
@@ -312,168 +154,170 @@ def main():
         capture_writer = csv.DictWriter(capture_f, fieldnames=CAPTURE_FIELDS)
         capture_writer.writeheader()
 
-    marker_recorder = None
-    marker_server = None
-    if args.marker_port is not None:
-        marker_log_path = args.marker_events.with_name(args.marker_events.stem + ".markers.csv")
-        marker_recorder = MarkerRecorder(args.marker_events, marker_log_path)
-        marker_server = MarkerServer(args.marker_bind, args.marker_port, marker_recorder)
-        marker_server.start()
-        print(f"[*] Marker Server aktif di {args.marker_bind}:{args.marker_port}")
-
     ingest_proc = mp.Process(
         target=serial_ingest_process,
         args=(args.port, args.baud, packet_queue, stats_queue, stop_event),
         daemon=True,
     )
     ingest_proc.start()
-    print("[+] Proses Serial Ingestion aktif di Core terpisah!")
+    print("\n[+] Proses Serial Ingestion aktif di background!")
     print("[*] Menunggu data CSI pertama dari ESP32...")
 
     stop_requested = False
-    def sig_handler(sig, frame):
+    def handle_sigint(sig, frame):
         nonlocal stop_requested
         if not stop_requested:
             stop_requested = True
             print("\n[!] Ctrl+C diterima. Menyelesaikan paket terakhir...")
-        else:
-            sys.exit(0)
-    signal.signal(signal.SIGINT, sig_handler)
+    signal.signal(signal.SIGINT, handle_sigint)
 
-    def packet_generator():
+    def packet_iter():
         while not stop_requested and not stop_event.is_set():
             try:
                 ts_us, seq, rssi, amp = packet_queue.get(timeout=0.2)
-                yield Packet(ts_us, seq, rssi, amp)
+                yield Packet(timestamp_us=ts_us, seq=seq, rssi=rssi, amp=amp)
             except queue.Empty:
                 continue
 
-    # Setup CSV output fields
-    csv_fields = ["start_sec", "end_sec", "quality", "rssi"]
-    for m in loaded_models:
-        csv_fields.extend([f"prob_{m['id']}", f"alarm_{m['id']}"])
-    csv_fields.extend(["consensus_votes", "consensus_alarm"])
+    active_all = old_models + new_models
+    pred_fields = ["start_us", "end_us", "start_sec", "end_sec", "quality", "real_rate_hz", "mean_rssi", "carrier_base_mean"]
+    for m in active_all:
+        pred_fields.extend([f"prob_{m['id']}", f"alarm_{m['id']}"])
 
-    t0 = None
+    origin_us = None
     total_packets = 0
     total_windows = 0
-    cur_hz = 0.0
-    cur_rssi = -70
 
     try:
-        with open(args.output, "w", newline="", encoding="utf-8") as out_f:
-            writer = csv.DictWriter(out_f, fieldnames=csv_fields)
-            writer.writeheader()
+        with args.output.open("w", newline="", encoding="utf-8") as pred_f:
+            pred_writer = csv.DictWriter(pred_f, fieldnames=pred_fields)
+            pred_writer.writeheader()
 
-            for pkt in unwrap_timestamps(packet_generator()):
+            for pkt in unwrap_timestamps(packet_iter()):
                 total_packets += 1
-                if t0 is None:
-                    t0 = pkt.timestamp_us
-                    print("[+] Paket pertama diterima! Mengunci sampling baseline (2 detik)...")
+                if origin_us is None:
+                    origin_us = pkt.timestamp_us
+                    print("[+] Paket pertama diterima! Mengunci baseline & kalibrasi (2 detik)...")
 
                 if capture_writer is not None:
                     capture_writer.writerow(capture_row(pkt))
+                    if total_packets % 100 == 0:
+                        capture_f.flush()
 
-                if marker_recorder is not None:
-                    marker_recorder.update_packet(pkt.timestamp_us, pkt.seq)
+                wins_old = stream_old.push(pkt) if stream_old is not None else []
+                wins_new = stream_new.push(pkt) if stream_new is not None else []
+                n_wins = max(len(wins_old), len(wins_new))
 
-                while not stats_queue.empty():
-                    try:
-                        rx_rate, drop_pct, gaps, ok_n, bad_n, q_drop, r_val = stats_queue.get_nowait()
-                        cur_hz = rx_rate
-                        if r_val is not None:
-                            cur_rssi = int(r_val)
-                    except queue.Empty:
-                        break
-
-                windows = stream.push(pkt)
-                for w in windows:
+                for idx in range(n_wins):
                     total_windows += 1
-                    start_sec = (w.start_us - t0) / 1_000_000.0
-                    end_sec = (w.end_us - t0) / 1_000_000.0
+                    w_ref = wins_new[idx] if idx < len(wins_new) else wins_old[idx]
+                    t_sec = (w_ref.end_us - origin_us) / 1e6
+                    start_sec = (w_ref.start_us - origin_us) / 1e6
+                    base_stream = stream_new if stream_new is not None else stream_old
+                    base_mean = float(np.mean(base_stream.baseline)) if (base_stream and base_stream.baseline is not None) else 0.0
 
-                    row_dict = {
-                        "start_sec": f"{start_sec:.2f}",
-                        "end_sec": f"{end_sec:.2f}",
-                        "quality": w.reason if not w.valid else "ok",
-                        "rssi": cur_rssi,
+                    row = {
+                        "start_us": w_ref.start_us,
+                        "end_us": w_ref.end_us,
+                        "start_sec": round(start_sec, 4),
+                        "end_sec": round(t_sec, 4),
+                        "quality": w_ref.reason,
+                        "real_rate_hz": round(w_ref.real_rate_hz, 2),
+                        "mean_rssi": round(w_ref.mean_rssi, 1) if w_ref.mean_rssi is not None else "",
+                        "carrier_base_mean": round(base_mean, 2),
                     }
 
-                    votes = 0
-                    boxes_display = []
-                    alarms_this_win = []
+                    probs_map: dict[str, float | None] = {}
 
-                    if not w.valid:
-                        for m in loaded_models:
-                            row_dict[f"prob_{m['id']}"] = "0.0000"
-                            row_dict[f"alarm_{m['id']}"] = "0"
-                            boxes_display.append(f"[{m['name']}: -- ]")
-                        row_dict["consensus_votes"] = "0"
-                        row_dict["consensus_alarm"] = "0"
-                        writer.writerow(row_dict)
-                        status_line = f"[{end_sec:5.1f}s | {cur_hz:4.1f}Hz | {cur_rssi:3d}dBm] " + " ".join(boxes_display)
-                        print(f"{status_line:<110}", end="\r", flush=True)
-                        continue
+                    if run_old and idx < len(wins_old):
+                        wo = wins_old[idx]
+                        for m in old_models:
+                            if wo.valid:
+                                p = float(m["model_obj"].probability(wo.values))
+                                probs_map[m["id"]] = p
+                                is_hi = p >= args.threshold
+                                fire = is_hi and (m["last_alarm_us"] is None or (wo.end_us - m["last_alarm_us"]) >= args.cooldown * 1e6)
+                                if fire:
+                                    m["last_alarm_us"] = wo.end_us
+                                    m["alarm_count"] += 1
+                                row[f"prob_{m['id']}"] = round(p, 4)
+                                row[f"alarm_{m['id']}"] = int(fire)
+                            else:
+                                probs_map[m["id"]] = None
+                                row[f"prob_{m['id']}"] = ""
+                                row[f"alarm_{m['id']}"] = 0
 
-                    # Evaluasi kelima model
-                    for m in loaded_models:
-                        prob = float(m["model_obj"].probability(w.values))
-                        is_above = prob >= m["thresh"]
-                        is_alarm = False
-                        if is_above:
-                            votes += 1
-                            if m["last_alarm_us"] is None or (w.end_us - m["last_alarm_us"]) >= m["cooldown"] * 1_000_000:
-                                is_alarm = True
-                                m["last_alarm_us"] = w.end_us
-                                m["alarm_count"] += 1
-                                alarms_this_win.append((m["name"], prob))
+                    if run_new and idx < len(wins_new):
+                        wn = wins_new[idx]
+                        for m in new_models:
+                            if wn.valid:
+                                p = float(m["model_obj"].probability(wn.values))
+                                probs_map[m["id"]] = p
+                                is_hi = p >= args.threshold
+                                fire = is_hi and (m["last_alarm_us"] is None or (wn.end_us - m["last_alarm_us"]) >= args.cooldown * 1e6)
+                                if fire:
+                                    m["last_alarm_us"] = wn.end_us
+                                    m["alarm_count"] += 1
+                                row[f"prob_{m['id']}"] = round(p, 4)
+                                row[f"alarm_{m['id']}"] = int(fire)
+                            else:
+                                probs_map[m["id"]] = None
+                                row[f"prob_{m['id']}"] = ""
+                                row[f"alarm_{m['id']}"] = 0
 
-                        row_dict[f"prob_{m['id']}"] = f"{prob:.4f}"
-                        row_dict[f"alarm_{m['id']}"] = "1" if is_alarm else "0"
+                    pred_writer.writerow(row)
+                    pred_f.flush()
 
-                        # Tampilan kotak per model dengan badge alarm di samping angka
-                        alarm_badge = "🚨" if is_above else "  "
-                        boxes_display.append(f"[{m['name']}:{prob:4.2f}{alarm_badge}]")
+                    rssi_s = f"{w_ref.mean_rssi:.0f}dB" if w_ref.mean_rssi is not None else "--"
+                    if args.set == "both":
+                        old_str, n_old = format_group_boxes(old_models, probs_map, args.threshold)
+                        new_str, n_new = format_group_boxes(new_models, probs_map, args.threshold)
+                        print(
+                            f"[{t_sec:5.1f}s|{w_ref.real_rate_hz:4.0f}Hz|{rssi_s}|B:{base_mean:4.1f}] "
+                            f"OLD({n_old}/5):{old_str} || NEW({n_new}/5):{new_str}  ",
+                            end="\r", flush=True
+                        )
+                    elif args.set == "new":
+                        new_str, n_new = format_group_boxes(new_models, probs_map, args.threshold)
+                        print(
+                            f"[{t_sec:5.1f}s | {w_ref.real_rate_hz:4.1f}Hz | {rssi_s} | Base:{base_mean:4.1f}] "
+                            f"NEW({n_new}/5): {new_str}   ",
+                            end="\r", flush=True
+                        )
+                    else:
+                        old_str, n_old = format_group_boxes(old_models, probs_map, args.threshold)
+                        print(
+                            f"[{t_sec:5.1f}s | {w_ref.real_rate_hz:4.1f}Hz | {rssi_s}] "
+                            f"OLD({n_old}/5): {old_str}   ",
+                            end="\r", flush=True
+                        )
 
-                    consensus_alarm = 1 if len(alarms_this_win) >= 2 else 0
-                    row_dict["consensus_votes"] = str(votes)
-                    row_dict["consensus_alarm"] = str(consensus_alarm)
-                    writer.writerow(row_dict)
-
-                    # Tampilan kompak 1 baris yang ter-refresh di tempat (tanpa baris baru)
-                    boxes_str = " ".join(boxes_display)
-                    consensus_tag = f" 🚨({votes}/5)" if votes > 0 else "      "
-                    status_line = f"[{end_sec:5.1f}s | {cur_hz:4.1f}Hz | {cur_rssi:3d}dBm] {boxes_str}{consensus_tag}"
-                    print(f"{status_line:<110}", end="\r", flush=True)
-
-    except KeyboardInterrupt:
-        print("\n[!] Dihentikan oleh user (Ctrl+C).")
     finally:
         stop_event.set()
-        if marker_server is not None:
-            marker_server.shutdown()
-            marker_server.server_close()
-        if marker_recorder is not None:
-            marker_recorder.close()
-        if capture_f:
+        if capture_f is not None:
             capture_f.close()
         ingest_proc.terminate()
+        ingest_proc.join(timeout=1.0)
 
-        print("\n" + "=" * 70)
-        print("          RINGKASAN SESI LIVE MULTI-MODEL")
-        print("=" * 70)
-        print(f"Ambang Batas Alarm (Threshold) : {args.threshold:.2f}")
-        print(f"Total Paket CSI Diterima       : {total_packets}")
-        print(f"Total Window Dievaluasi        : {total_windows}")
-        print("\nRekap Alarm per Model:")
-        for m in loaded_models:
-            print(f"  * {m['name']:<10} : {m['alarm_count']} alarm dipicu")
-        print("=" * 70)
-        print(f"[SUCCESS] Hasil prediksi tersimpan di : {args.output.resolve()}")
-        if not args.no_capture:
-            print(f"[SUCCESS] Rekaman mentah CSI di        : {args.capture.resolve()}")
+    print("\n\n" + "=" * 75)
+    print("          RINGKASAN SESI LIVE MULTI-MODEL (LAMA vs BARU)")
+    print("=" * 75)
+    print(f"Total Paket CSI Diterima : {total_packets}")
+    print(f"Total Window Dievaluasi  : {total_windows}")
+    if run_old and run_new:
+        print("\nPerbandingan Jumlah Alarm Dipicu (Cooldown 4.0s):")
+        print(f"  {'Arsitektur':<12} | {'Model LAMA (NONE)':<22} | {f'Model BARU ({args.norm_mode.upper()})':<25}")
+        print("  " + "-" * 65)
+        for mo, mn in zip(old_models, new_models):
+            print(f"  {mo['name']:<12} | {mo['alarm_count']:>4d} alarm dipicu      | {mn['alarm_count']:>4d} alarm dipicu")
+    else:
+        for m in active_all:
+            print(f"  * {m['id']:<12} ({m['name']}) : {m['alarm_count']} alarm dipicu")
+    print("=" * 75)
+    print(f"[SUCCESS] Hasil prediksi tersimpan di : {args.output.resolve()}")
+    if not args.no_capture:
+        print(f"[SUCCESS] Rekaman mentah CSI di        : {args.capture.resolve()}")
 
 
 if __name__ == "__main__":
-    mp.freeze_support()
     main()
