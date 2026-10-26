@@ -5,8 +5,9 @@ Run from the repository root, for example:
     python preprocessing/pipeline/annotate_fall.py --file dataset_opi/fall_forward/csi_fall_forward_001_144042.csv
 
 Use the Matplotlib toolbar to zoom or pan first. Turn the selected toolbar mode
-off, then left-click the fall start and end. The exact times are read from the
-plot's x coordinates; they do not need to land on an axis tick.
+off, then hover over the plot to read the exact time shown by the cursor guide.
+Left-click the fall start and end. The times do not need to land on an axis
+tick.
 """
 
 import argparse
@@ -79,7 +80,36 @@ def show_trial(path: Path, previous):
                 color="gold",
                 alpha=0.25,
             )
-    fig.suptitle("Zoom if needed, turn Zoom off, then click fall START and END. Close to cancel.")
+
+    # Show the current x-coordinate while the user chooses the interval. This
+    # makes sub-second selections visible even when the nearest axis tick is
+    # much farther away (for example, selecting 0.170 s).
+    cursor_lines = [ax.axvline(0, color="lime", lw=1.2, ls="--", visible=False) for ax in axes]
+    cursor_text = axes[1].text(
+        0.99,
+        0.95,
+        "Cursor: --",
+        transform=axes[1].transAxes,
+        ha="right",
+        va="top",
+        color="white",
+        bbox={"facecolor": "black", "alpha": 0.65, "pad": 3},
+    )
+
+    def update_cursor(event):
+        if event.inaxes not in axes or event.xdata is None:
+            return
+        for line in cursor_lines:
+            line.set_xdata([event.xdata, event.xdata])
+            line.set_visible(True)
+        cursor_text.set_text(f"Cursor: {event.xdata:.3f} s")
+        fig.canvas.draw_idle()
+
+    fig.canvas.mpl_connect("motion_notify_event", update_cursor)
+    fig.suptitle(
+        "Hover to read the exact time, then click fall START and END. "
+        "Zoom if needed; close to cancel."
+    )
     fig.tight_layout()
     plt.show(block=False)
     clicks = plt.ginput(2, timeout=0, show_clicks=True)
@@ -119,13 +149,13 @@ def main():
         print("No changes saved.")
         return
     start, end = interval
-    print(f"Selected {source_csv}: {start:.2f}s to {end:.2f}s")
+    print(f"Selected {source_csv}: {start:.3f}s to {end:.3f}s")
     if input("Save this interval? [y/N] ").strip().lower() != "y":
         print("No changes saved.")
         return
 
-    row["fall_start_sec"] = f"{start:.2f}"
-    row["fall_end_sec"] = f"{end:.2f}"
+    row["fall_start_sec"] = f"{start:.3f}"
+    row["fall_end_sec"] = f"{end:.3f}"
     with args.annotations.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
