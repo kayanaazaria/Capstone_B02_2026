@@ -1,0 +1,183 @@
+{
+  "experiment_type": "multiroom_whole_room_held_out",
+  "train_rooms": [
+    "lab_n207",
+    "office_room"
+  ],
+  "test_room": "corridor",
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "threshold": 0.5,
+  "training_only_scaler": true,
+  "selection_metric": "validation_loss_on_training_rooms_only",
+  "sources": [
+    {
+      "room": "lab_n207",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\lab_n207_15win_cutoff10_revised\\manual_labels\\filtered_windows.npz",
+      "sha256": "1971edad0ab780bf3151c89f2434460d8abd6c24da7f4d9ab53d91cc22425141",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\lab_n207_15win_cutoff10_revised\\manifest.json",
+      "excluded_ambiguous": 91
+    },
+    {
+      "room": "corridor",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "sha256": "998f3712aee76c339fae849b904de5fcadb9f526a2681fe28e7394eff3d0fe81",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manifest.json",
+      "excluded_ambiguous": 45
+    },
+    {
+      "room": "office_room",
+      "person": "person_f",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_f_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "sha256": "818226d5ee10088d9c071219cfcce803c7d01df8392b2812f536239abb1892b3",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_f_15win_cutoff10\\manifest.json",
+      "excluded_ambiguous": 56
+    },
+    {
+      "room": "office_room",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+      "sha256": "c0a49af66baa68d61d4dc4a909446f834723b7ecabbca9e3f70f175e7d8fb092",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\office_m_15win_cutoff10\\manifest.json",
+      "excluded_ambiguous": 67
+    }
+  ],
+  "split_assignments": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\REV_multiroom\\train_lab_office_test_corridor\\split_assignments.csv",
+  "scaler": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\REV_multiroom\\train_lab_office_test_corridor\\v1_scaler.joblib",
+  "runs": [
+    {
+      "room": "corridor",
+      "sessions": [
+        {
+          "room": "corridor",
+          "person": "person_m",
+          "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+          "window_metrics": {
+            "accuracy": 0.8214936247723132,
+            "fall_precision": 0.5700934579439252,
+            "fall_recall": 0.5398230088495575,
+            "fall_f1": 0.5545454545454545,
+            "true_negative": 390,
+            "false_positive": 46,
+            "false_negative": 52,
+            "true_positive": 61
+          },
+          "trial_metrics": {
+            "fall_trials": 20,
+            "fall_trials_detected": 13,
+            "fall_trial_recall": 0.65,
+            "nonfall_trials": 34,
+            "nonfall_trials_with_false_alarm": 12
+          }
+        }
+      ],
+      "pooled_window_metrics": {
+        "accuracy": 0.8214936247723132,
+        "fall_precision": 0.5700934579439252,
+        "fall_recall": 0.5398230088495575,
+        "fall_f1": 0.5545454545454545,
+        "true_negative": 390,
+        "false_positive": 46,
+        "false_negative": 52,
+        "true_positive": 61
+      },
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\REV_multiroom\\train_lab_office_test_corridor\\seed_42\\heldout_predictions.csv",
+      "seed": 42,
+      "best_epoch": 27,
+      "best_validation_loss": 0.34813422461350757,
+      "pos_weight": 4.017191977077364
+    },
+    {
+      "room": "corridor",
+      "sessions": [
+        {
+          "room": "corridor",
+          "person": "person_m",
+          "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+          "window_metrics": {
+            "accuracy": 0.8397085610200364,
+            "fall_precision": 0.6262626262626263,
+            "fall_recall": 0.5486725663716814,
+            "fall_f1": 0.5849056603773586,
+            "true_negative": 399,
+            "false_positive": 37,
+            "false_negative": 51,
+            "true_positive": 62
+          },
+          "trial_metrics": {
+            "fall_trials": 20,
+            "fall_trials_detected": 13,
+            "fall_trial_recall": 0.65,
+            "nonfall_trials": 34,
+            "nonfall_trials_with_false_alarm": 11
+          }
+        }
+      ],
+      "pooled_window_metrics": {
+        "accuracy": 0.8397085610200364,
+        "fall_precision": 0.6262626262626263,
+        "fall_recall": 0.5486725663716814,
+        "fall_f1": 0.5849056603773586,
+        "true_negative": 399,
+        "false_positive": 37,
+        "false_negative": 51,
+        "true_positive": 62
+      },
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\REV_multiroom\\train_lab_office_test_corridor\\seed_12345\\heldout_predictions.csv",
+      "seed": 12345,
+      "best_epoch": 18,
+      "best_validation_loss": 0.35969068136838106,
+      "pos_weight": 4.017191977077364
+    },
+    {
+      "room": "corridor",
+      "sessions": [
+        {
+          "room": "corridor",
+          "person": "person_m",
+          "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\corridor_m_15win_cutoff10\\manual_labels\\filtered_windows.npz",
+          "window_metrics": {
+            "accuracy": 0.8378870673952641,
+            "fall_precision": 0.6111111111111112,
+            "fall_recall": 0.584070796460177,
+            "fall_f1": 0.5972850678733032,
+            "true_negative": 394,
+            "false_positive": 42,
+            "false_negative": 47,
+            "true_positive": 66
+          },
+          "trial_metrics": {
+            "fall_trials": 20,
+            "fall_trials_detected": 15,
+            "fall_trial_recall": 0.75,
+            "nonfall_trials": 34,
+            "nonfall_trials_with_false_alarm": 12
+          }
+        }
+      ],
+      "pooled_window_metrics": {
+        "accuracy": 0.8378870673952641,
+        "fall_precision": 0.6111111111111112,
+        "fall_recall": 0.584070796460177,
+        "fall_f1": 0.5972850678733032,
+        "true_negative": 394,
+        "false_positive": 42,
+        "false_negative": 47,
+        "true_positive": 66
+      },
+      "predictions_csv": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\multiroom_experiments\\REV_multiroom\\train_lab_office_test_corridor\\seed_2026\\heldout_predictions.csv",
+      "seed": 2026,
+      "best_epoch": 25,
+      "best_validation_loss": 0.3306970356015472,
+      "pos_weight": 4.017191977077364
+    }
+  ],
+  "selected_seed_by_training_room_validation_loss": 2026,
+  "note": "Isolated trial windows; not continuous alarms per hour. Never select a seed or threshold using this held-out room and then report that same room as untouched test."
+}
