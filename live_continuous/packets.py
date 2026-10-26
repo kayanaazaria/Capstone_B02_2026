@@ -58,7 +58,8 @@ def read_csv(path: Path) -> Iterator[Packet]:
                 yield Packet(timestamp, int(float(row["seq"])) if row.get("seq") else None,
                              float(row["rssi"]) if row.get("rssi") else None, amp)
             except (ValueError, TypeError) as exc:
-                raise ValueError(f"{path}:{row_number}: invalid packet: {exc}") from exc
+                # Skip incomplete or corrupted trailing rows (common when interrupted by Ctrl+C)
+                continue
 
 
 def capture_row(packet: Packet) -> dict[str, object]:

@@ -8,7 +8,10 @@ import socket
 import time
 from datetime import datetime, timezone
 
-from .markers import ACTIVITIES, INSTANT_MARKERS
+try:
+    from .markers import ACTIVITIES, INSTANT_MARKERS
+except (ImportError, ValueError):
+    from markers import ACTIVITIES, INSTANT_MARKERS
 
 
 def send_marker(host: str, port: int, action: str, event_type: str | None) -> dict:
