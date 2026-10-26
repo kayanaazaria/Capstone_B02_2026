@@ -1,0 +1,38 @@
+{
+  "pipeline_version": "v1",
+  "active_phase_selection": false,
+  "window_selection": "all_sliding_windows",
+  "git_commit": "9562b96ccd75584906d074c3475313a285125012",
+  "git_dirty_at_run_time": false,
+  "n_windows": 1210,
+  "window_shape": [
+    150,
+    12
+  ],
+  "filtered_window_shape": [
+    150,
+    56
+  ],
+  "class_counts": {
+    "bend": 110,
+    "fall_backward": 110,
+    "fall_forward": 110,
+    "fall_sideways": 110,
+    "fall_sitting": 110,
+    "sit_down": 110,
+    "sit_stand": 110,
+    "squat_down": 110,
+    "squat_stand": 110,
+    "static": 110,
+    "walk": 110
+  },
+  "butter_cutoff_hz": 10.0,
+  "butter_order": 4,
+  "dc_ema_tau_sec": 3.0,
+  "expected_trial_sec": 4.0,
+  "window_sec": 1.5,
+  "stride_sec": 0.25,
+  "pca_explained_variance": 0.9921865611359442,
+  "pca_scaler_fit_scope": "FULL DATASET, no train/test split -- not valid for held-out evaluation because it leaks test-trial statistics. The current CNN-GRU evaluation reads manual_labels derived from shared_filtered and fits transforms inside each training fold.",
+  "temporal_context_note": "No active-phase/event-based selection. All valid sliding windows from the filtered trial are retained so each 1.5s sequence preserves its temporal context for downstream CNN + GRU evaluation."
+}
