@@ -46,7 +46,7 @@ from live_continuous.packets import (
 )
 
 LEGACY_VARIANTS = {
-    "cnngru": Path("live_continuous/artifacts/allrooms_pw20_final/seed_2026"),
+    "cnngru": Path("live_continuous/artifacts/all_rooms_model/seed_42"),
     "cnn":    Path("live_continuous/artifacts/cnn_aug_allrooms/seed_2026"),
     "bigru":  Path("live_continuous/artifacts/bigru_allrooms/seed_12345"),
     "rf":     Path("live_continuous/artifacts/rf_allrooms"),
