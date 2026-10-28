@@ -53,7 +53,7 @@ from live_continuous.packets import (
     CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS, unwrap_timestamps
 )
 
-DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/cutoff10/seed_2026")
+DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/all_rooms_revised/seed_2026")
 
 PREDICTION_FIELDS = (
     "start_us", "end_us", "start_sec", "end_sec", "quality",

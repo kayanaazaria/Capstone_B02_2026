@@ -1,0 +1,15 @@
+# Core numerical and data processing
+numpy
+pandas
+scipy
+
+# Machine learning and model persistence
+scikit-learn
+torch
+joblib
+
+# Plotting and diagnostics
+matplotlib
+
+# Serial CSI acquisition
+pyserial

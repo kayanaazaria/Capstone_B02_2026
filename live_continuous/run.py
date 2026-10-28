@@ -11,7 +11,7 @@ from .model import NumpyFallModel
 from .packets import CAPTURE_FIELDS, capture_row, parse_csi_line, read_csv, unwrap_timestamps
 from .stream import StreamPreprocessor
 
-DEFAULT_MODEL = Path("live_continuous/artifacts/cutoff10/seed_2026")
+DEFAULT_MODEL = Path("live_continuous/artifacts/all_rooms_revised/seed_2026")
 PREDICTION_FIELDS = ("start_us", "end_us", "start_sec", "end_sec", "quality",
                      "real_rate_hz", "max_gap_sec", "mean_rssi", "probability",
                      "comparison_probability", "above_threshold", "alarm")
