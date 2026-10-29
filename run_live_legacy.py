@@ -6,12 +6,12 @@ run_live_legacy.py — [FILE 1] Live Fall Detector TANPA Normalisasi (Model Lama
 File ini menjalankan pipeline LAMA (norm_mode="none") menggunakan model-model
 sebelum normalisasi amplitudo, namun memudahkan Anda mengganti varian model
 lama menggunakan flag `--variant`:
-  --variant cnngru  -> live_continuous/artifacts/allrooms_pw20_final/seed_2026
+  --variant cnngru  -> live_continuous/artifacts/all_rooms_revised/seed_2026
   --variant cnn     -> live_continuous/artifacts/cnn_aug_allrooms/seed_2026
   --variant bigru   -> live_continuous/artifacts/bigru_allrooms/seed_12345
   --variant rf      -> live_continuous/artifacts/rf_allrooms
   --variant svm     -> live_continuous/artifacts/svm_rbf_allrooms
-  --variant lab     -> live_continuous/artifacts/cutoff10/seed_2026
+  --variant lab     -> live_continuous/artifacts/all_rooms_model/seed_42
 =============================================================================
 """
 
@@ -46,12 +46,12 @@ from live_continuous.packets import (
 )
 
 LEGACY_VARIANTS = {
-    "cnngru": Path("live_continuous/artifacts/all_rooms_model/seed_42"),
+    "cnngru": Path("live_continuous/artifacts/all_rooms_revised/seed_2026"),
     "cnn":    Path("live_continuous/artifacts/cnn_aug_allrooms/seed_2026"),
     "bigru":  Path("live_continuous/artifacts/bigru_allrooms/seed_12345"),
     "rf":     Path("live_continuous/artifacts/rf_allrooms"),
     "svm":    Path("live_continuous/artifacts/svm_rbf_allrooms"),
-    "lab":    Path("live_continuous/artifacts/cutoff10/seed_2026"),
+    "lab":    Path("live_continuous/artifacts/all_rooms_model/seed_42"),
 }
 
 PREDICTION_FIELDS = (

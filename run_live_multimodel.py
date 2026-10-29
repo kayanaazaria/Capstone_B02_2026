@@ -50,7 +50,7 @@ from run_live_legacy import auto_detect_serial_port, serial_ingest_process
 
 
 OLD_MODELS_CFG = [
-    {"id": "old_cnngru", "name": "CNN-GRU", "path": Path("live_continuous/artifacts/allrooms_pw20_final/seed_2026")},
+    {"id": "old_cnngru", "name": "CNN-GRU", "path": Path("live_continuous/artifacts/all_rooms_revised/seed_2026")},
     {"id": "old_cnn",    "name": "CNN",     "path": Path("live_continuous/artifacts/cnn_aug_allrooms/seed_2026")},
     {"id": "old_bigru",  "name": "BiGRU",   "path": Path("live_continuous/artifacts/bigru_allrooms/seed_12345")},
     {"id": "old_rf",     "name": "RF",      "path": Path("live_continuous/artifacts/rf_allrooms")},

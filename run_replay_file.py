@@ -31,7 +31,7 @@ from live_continuous.model import NumpyFallModel
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import Packet, read_csv, unwrap_timestamps
 
-DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/cutoff10/seed_2026")
+DEFAULT_MODEL_DIR = Path("live_continuous/artifacts/all_rooms_revised/seed_2026")
 CANDIDATE_FILES = [
     Path("realtime_record_20261009_155342.csv"),
     Path("dataset_baru/dataset_realtime/fall_detector_project/realtime_record_20261009_155342.csv"),
