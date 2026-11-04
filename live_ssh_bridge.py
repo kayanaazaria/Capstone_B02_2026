@@ -16,12 +16,16 @@ Fitur:
 import argparse
 import asyncio
 import json
+import logging
 import os
 import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+# Sembunyikan peringatan handshake terputus dari browser saat reload
+logging.getLogger("websockets.server").setLevel(logging.CRITICAL)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
@@ -401,7 +405,7 @@ async def main_async(args):
                     webbrowser.open(ui_file.as_uri())
 
             if args.sim:
-                await run_sim_stream(args.sim_csv)
+                asyncio.create_task(run_sim_stream(args.sim_csv))
             elif args.auto_start:
                 await start_remote_ssh(DEFAULT_CONFIG)
 
