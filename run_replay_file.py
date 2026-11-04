@@ -21,13 +21,15 @@ import os
 import sys
 import time
 from pathlib import Path
+import numpy as np
 
 # Pastikan encoding UTF-8 aman di terminal Windows maupun Linux
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # Import modul internal live_continuous (tidak diubah sama sekali)
-from live_continuous.model import NumpyFallModel
+from live_continuous.loader import load_model
+from live_continuous.post_impact import PostImpactVerifier
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import Packet, read_csv, unwrap_timestamps
 
@@ -209,6 +211,10 @@ def main():
 
     parser = argparse.ArgumentParser(description="Replay Fall Detector dari file CSV rekaman & Verifikasi Parity")
     parser.add_argument(
+        "file", nargs="?", type=Path, default=None,
+        help="Path file CSV CSI rekaman (opsi posisional)"
+    )
+    parser.add_argument(
         "--input", "-i", type=Path, default=None,
         help=f"Path file CSV CSI rekaman (default: auto-detect capture terbaru / {default_input})"
     )
@@ -233,13 +239,25 @@ def main():
         help="Jeda waktu antar alarm dalam detik (default: 4.0)"
     )
     parser.add_argument(
+        "--stillness", action="store_true", default=False,
+        help="Aktifkan filter verifikasi sinyal diam pasca-jatuh (Post-Impact Stillness Verifier)"
+    )
+    parser.add_argument(
+        "--stillness-delay", type=float, default=1.5,
+        help="Durasi observasi sinyal diam setelah benturan dalam detik (default: 1.5s)"
+    )
+    parser.add_argument(
+        "--stillness-std", type=float, default=1.40,
+        help="Ambang batas standar deviasi sinyal diam (default: 1.40)"
+    )
+    parser.add_argument(
         "--realtime", action="store_true",
         help="Simulasikan pemutaran kecepatan nyata (1x real-time clock)"
     )
     args = parser.parse_args()
 
-    input_path = args.input if args.input is not None else default_input
-    if not input_path.exists():
+    input_path = args.input or args.file or default_input
+    if input_path is None or not input_path.exists():
         print(f"[ERROR] File input tidak ditemukan: {input_path}")
         print("Silakan tentukan path file dengan opsi: --input <path_file.csv>")
         sys.exit(1)
@@ -261,12 +279,21 @@ def main():
     print(f"[*] Model          : {args.model}")
     print(f"[*] Threshold      : {args.threshold:.2f}")
     print(f"[*] Cooldown       : {args.cooldown:.1f} detik")
+    print(f"[*] Post-Stillness : {'AKTIF (Observasi ' + str(args.stillness_delay) + 's, std<=' + str(args.stillness_std) + ')' if args.stillness else 'Nonaktif (Alarm Langsung)'}")
     print(f"[*] Mode Kecepatan : {'1x Real-Time (Disimulasikan)' if args.realtime else 'Fast Replay (Maksimum CPU)'}")
     print("=" * 70)
 
     # 1. Inisialisasi Model & Preprocessor
-    model = NumpyFallModel(args.model)
+    model = load_model(args.model)
     stream = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15)
+    verifier = None
+    if args.stillness:
+        verifier = PostImpactVerifier(
+            threshold=args.threshold,
+            still_std=args.stillness_std,
+            post_end_sec=args.stillness_delay,
+            cooldown_sec=args.cooldown
+        )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -312,33 +339,59 @@ def main():
                     invalid_windows += not w.valid
 
                     above = bool(w.valid and prob is not None and prob >= args.threshold)
-                    fire = bool(
-                        above and (
-                            last_alarm_us is None or
-                            (w.end_us - last_alarm_us) >= (args.cooldown * 1e6)
-                        )
-                    )
-
                     t_sec = (w.end_us - origin_us) / 1e6
                     start_w_sec = (w.start_us - origin_us) / 1e6
+                    tot_std = float(np.std(w.values)) if w.valid else 0.0
 
-                    if fire:
-                        alarm_count += 1
-                        last_alarm_us = w.end_us
-                        alarms_log.append({
-                            "no": alarm_count,
-                            "t_sec": t_sec,
-                            "start_sec": start_w_sec,
-                            "end_sec": t_sec,
-                            "prob": prob,
-                            "rate": w.real_rate_hz,
-                            "quality": w.reason,
-                        })
-                        print(
-                            f"\n[ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
-                            f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
-                            f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
+                    if verifier is not None:
+                        step = verifier.push(start_w_sec, t_sec, prob if prob is not None else 0.0, tot_std)
+                        if step.status == "CANDIDATE":
+                            print(f"\n[⚠️ KANDIDAT BENTURAN JATUH] t={t_sec:6.2f}s | Prob={step.prob:.3f} | {step.message}")
+
+                        fire = False
+                        if step.status == "CONFIRMED":
+                            fire = True
+                            alarm_count += 1
+                            last_alarm_us = w.end_us
+                            alarms_log.append({
+                                "no": alarm_count,
+                                "t_sec": step.t_sec,
+                                "start_sec": start_w_sec,
+                                "end_sec": t_sec,
+                                "prob": step.prob,
+                                "rate": w.real_rate_hz,
+                                "quality": w.reason,
+                            })
+                            print(
+                                f"\n[🚨 ALARM JATUH TERKONFIRMASI #{alarm_count}] t={step.t_sec:6.2f}s | "
+                                f"Prob={step.prob:.3f} | {step.message}"
+                            )
+                        elif step.status == "REJECTED":
+                            print(f"\n[🛡️ DITOLAK SEBAGAI ADL] t={step.t_sec:6.2f}s | {step.message}")
+                    else:
+                        fire = bool(
+                            above and (
+                                last_alarm_us is None or
+                                (w.end_us - last_alarm_us) >= (args.cooldown * 1e6)
+                            )
                         )
+                        if fire:
+                            alarm_count += 1
+                            last_alarm_us = w.end_us
+                            alarms_log.append({
+                                "no": alarm_count,
+                                "t_sec": t_sec,
+                                "start_sec": start_w_sec,
+                                "end_sec": t_sec,
+                                "prob": prob,
+                                "rate": w.real_rate_hz,
+                                "quality": w.reason,
+                            })
+                            print(
+                                f"\n[ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
+                                f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
+                                f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
+                            )
 
                     # Cetak status berkala tiap 5 detik waktu stream
                     if t_sec - last_status_print_sec >= 5.0:

@@ -114,3 +114,51 @@ ml_classical/experiments_svm/eval_20261019_163044/
 
 # Local-only final comparison notebook (not published).
 model_comparison_final.ipynb
+
+### ── Video & Large Media Assets (Exclude from GitHub) ───────
+**/*.mp4
+**/*.mov
+**/*.avi
+**/*.mkv
+**/*.webm
+**/*.orig_full.mp4
+**/*.tmp.mp4
+Tampilan UI/**/Potongan_Video_Jatuh/
+Tampilan UI/**/*.bak.html
+Tampilan UI/Rekaman_Continuous_Matched/
+Tampilan UI/Ruang Dosen Label/
+Tampilan UI/**/Screen Recording*
+Tampilan UI/Ruang Kerja - Orang */*.csv
+
+### ── Temporary SSH Credentials & Live Session Data ─────────
+.ssh_helper/
+askpass.bat
+askpass.exe
+data_sessions/captures/*.csv
+data_sessions/predictions/*.csv
+data_sessions/events_*.csv
+data_sessions/model_comparisons_*
+dataset_baru/
+datasets_opi/
+datasets/2026-10-26_*
+comparison_results/
+
+### ── CAD, 3D Models & Render Previews ─────────────────────
+*.blend
+*.blend1
+*.scad
+*.stl
+preview_*.png
+test_*.png
+test_*.scad
+view_*.png
+plot_*.png
+axis_crop.png
+end_view_*.png
+front_view.png
+user_upload_full.png
+collision_out.echo
+stl_exports/
+*.pt
+best_multiclass_model.pt
+

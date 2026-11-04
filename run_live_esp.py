@@ -52,6 +52,7 @@ import numpy as np
 # ke artefak model apa pun tanpa mengubah kode.
 from live_continuous.loader import load_model
 from live_continuous.markers import MarkerRecorder, MarkerServer
+from live_continuous.post_impact import PostImpactVerifier
 from live_continuous.stream import StreamPreprocessor
 from live_continuous.packets import (
     CHANNEL_ORDER, Packet, capture_row, CAPTURE_FIELDS, unwrap_timestamps
@@ -260,6 +261,18 @@ def main():
         "--cooldown", type=float, default=4.0,
         help="Jeda waktu antar alarm dalam detik (default: 4.0)"
     )
+    parser.add_argument(
+        "--stillness", action="store_true", default=False,
+        help="Aktifkan filter verifikasi sinyal diam pasca-jatuh (Post-Impact Stillness Verifier)"
+    )
+    parser.add_argument(
+        "--stillness-delay", type=float, default=1.5,
+        help="Durasi observasi sinyal diam setelah benturan dalam detik (default: 1.5s)"
+    )
+    parser.add_argument(
+        "--stillness-std", type=float, default=1.40,
+        help="Ambang batas standar deviasi sinyal diam (default: 1.40)"
+    )
     parser.add_argument("--marker-port", type=int,
                         help="Enable a network activity marker server on this TCP port")
     parser.add_argument("--marker-bind", default="127.0.0.1",
@@ -297,6 +310,7 @@ def main():
     print(f"[*] Model          : {args.model}")
     print(f"[*] Threshold      : {args.threshold:.2f}")
     print(f"[*] Cooldown       : {args.cooldown:.1f} detik")
+    print(f"[*] Post-Stillness : {'AKTIF (Observasi ' + str(args.stillness_delay) + 's, std<=' + str(args.stillness_std) + ')' if args.stillness else 'Nonaktif (Alarm Langsung)'}")
     print("=" * 70)
 
     # 1. Buat IPC Queue dan Sinkronisasi Antar-Proses
@@ -340,6 +354,15 @@ def main():
     print(f"[*] Tipe Model     : {model.manifest.get('model_type', 'cnn_gru')}")
     stream = StreamPreprocessor(startup_sec=2.0, min_rate_hz=30.0, max_gap_sec=0.15)
     args.output.parent.mkdir(parents=True, exist_ok=True)
+
+    verifier = None
+    if args.stillness:
+        verifier = PostImpactVerifier(
+            threshold=args.threshold,
+            still_std=args.stillness_std,
+            post_end_sec=args.stillness_delay,
+            cooldown_sec=args.cooldown
+        )
 
     capture_writer = None
     capture_f = None
@@ -398,33 +421,59 @@ def main():
                     invalid_windows += not w.valid
 
                     above = bool(w.valid and prob is not None and prob >= args.threshold)
-                    fire = bool(
-                        above and (
-                            last_alarm_us is None or
-                            (w.end_us - last_alarm_us) >= (args.cooldown * 1e6)
-                        )
-                    )
-
                     t_sec = (w.end_us - origin_us) / 1e6
                     start_w_sec = (w.start_us - origin_us) / 1e6
+                    tot_std = float(np.std(w.values)) if w.valid else 0.0
 
-                    if fire:
-                        alarm_count += 1
-                        last_alarm_us = w.end_us
-                        alarms_log.append({
-                            "no": alarm_count,
-                            "t_sec": t_sec,
-                            "start_sec": start_w_sec,
-                            "end_sec": t_sec,
-                            "prob": prob,
-                            "rate": w.real_rate_hz,
-                            "quality": w.reason,
-                        })
-                        print(
-                            f"\n[🚨 ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
-                            f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
-                            f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
+                    if verifier is not None:
+                        step = verifier.push(start_w_sec, t_sec, prob if prob is not None else 0.0, tot_std)
+                        if step.status == "CANDIDATE":
+                            print(f"\n[⚠️ KANDIDAT BENTURAN JATUH] t={t_sec:6.2f}s | Prob={step.prob:.3f} | {step.message}")
+
+                        fire = False
+                        if step.status == "CONFIRMED":
+                            fire = True
+                            alarm_count += 1
+                            last_alarm_us = w.end_us
+                            alarms_log.append({
+                                "no": alarm_count,
+                                "t_sec": step.t_sec,
+                                "start_sec": start_w_sec,
+                                "end_sec": t_sec,
+                                "prob": step.prob,
+                                "rate": w.real_rate_hz,
+                                "quality": w.reason,
+                            })
+                            print(
+                                f"\n[🚨 ALARM JATUH TERKONFIRMASI #{alarm_count}] t={step.t_sec:6.2f}s | "
+                                f"Prob={step.prob:.3f} | {step.message}"
+                            )
+                        elif step.status == "REJECTED":
+                            print(f"\n[🛡️ DITOLAK SEBAGAI ADL] t={step.t_sec:6.2f}s | {step.message}")
+                    else:
+                        fire = bool(
+                            above and (
+                                last_alarm_us is None or
+                                (w.end_us - last_alarm_us) >= (args.cooldown * 1e6)
+                            )
                         )
+                        if fire:
+                            alarm_count += 1
+                            last_alarm_us = w.end_us
+                            alarms_log.append({
+                                "no": alarm_count,
+                                "t_sec": t_sec,
+                                "start_sec": start_w_sec,
+                                "end_sec": t_sec,
+                                "prob": prob,
+                                "rate": w.real_rate_hz,
+                                "quality": w.reason,
+                            })
+                            print(
+                                f"\n[🚨 ALARM JATUH #{alarm_count}] t={t_sec:6.2f}s (window: {start_w_sec:5.2f}s - {t_sec:5.2f}s) | "
+                                f"Probabilitas: {prob:.3f} ({prob*100:5.1f}%) | "
+                                f"Rate: {w.real_rate_hz:5.1f} Hz | Quality: {w.reason}"
+                            )
 
                     writer.writerow({
                         "start_us": w.start_us,
@@ -467,11 +516,18 @@ def main():
                     last_win_quality = windows[-1].reason if windows else "init"
                     last_win_gap = windows[-1].max_gap_sec if windows else 0.0
                     rssi_str = f"{latest_rssi:.0f}dBm" if latest_rssi is not None else "--"
+                    still_status = ""
+                    if verifier is not None:
+                        if verifier._cand_last_end is not None:
+                            still_status = " | Stillness:OBSERVING"
+                        else:
+                            still_status = " | Stillness:IDLE"
 
                     print(
                         f"[STATUS] t={stream_t:5.1f}s | "
                         f"Rx:{latest_rx_hz:4.1f}Hz (SeqDrop:{latest_drop_pct:4.1f}%) | "
-                        f"RSSI:{rssi_str} | "
+                        f"RSSI:{rssi_str}"
+                        f"{still_status} | "
                         f"Stream:{last_win_rate:4.1f}Hz (gap:{last_win_gap*1000:3.0f}ms) | "
                         f"Win:{scored_windows} (blk:{invalid_windows},{last_win_quality}) | "
                         f"Q:{q_size:3d} (Drop:{latest_queue_dropped}) | "

@@ -23,6 +23,10 @@
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_now.h"
+#include "esp_timer.h"
+#include "esp_pm.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #define CONFIG_LESS_INTERFERENCE_CHANNEL   13
 
@@ -33,7 +37,7 @@
 #define CONFIG_WIFI_2G_PROTOCOL             WIFI_PROTOCOL_11N
 #define CONFIG_WIFI_5G_PROTOCOL             WIFI_PROTOCOL_11N
 #else
-#define CONFIG_WIFI_BANDWIDTH           WIFI_BW40
+#define CONFIG_WIFI_BANDWIDTH           WIFI_BW20
 #endif
 
 #define CONFIG_ESP_NOW_PHYMODE           WIFI_PHY_MODE_HT20
@@ -83,12 +87,25 @@ static void wifi_init()
     };
     ESP_ERROR_CHECK(esp_wifi_set_bandwidths(ESP_IF_WIFI_STA, &bandwidth));
 #else
-    ESP_ERROR_CHECK(esp_wifi_set_bandwidth(ESP_IF_WIFI_STA, CONFIG_WIFI_BANDWIDTH));
     ESP_ERROR_CHECK(esp_wifi_start());
-
+    ESP_ERROR_CHECK(esp_wifi_set_bandwidth(ESP_IF_WIFI_STA, CONFIG_WIFI_BANDWIDTH));
 #endif
 
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+
+    /* ── 1. Set Country Code Manual agar Channel 13 tidak di-clamp/dibatasi ── */
+    wifi_country_t country = {
+        .cc = "01",                         // World-wide safe
+        .schan = 1,
+        .nchan = 13,
+        .max_tx_power = 80,                 // 80 unit = 20.0 dBm (Maksimum Hardware)
+        .policy = WIFI_COUNTRY_POLICY_MANUAL
+    };
+    ESP_ERROR_CHECK(esp_wifi_set_country(&country));
+
+    /* ── 2. Paksa Daya Pancar RF ke Maksimum 20 dBm (80 x 0.25 dBm) ── */
+    ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(80));
+
 #if CONFIG_IDF_TARGET_ESP32C5
     if ((CONFIG_WIFI_BAND_MODE == WIFI_BAND_MODE_2G_ONLY && CONFIG_WIFI_2G_BANDWIDTHS == WIFI_BW_HT20)
             || (CONFIG_WIFI_BAND_MODE == WIFI_BAND_MODE_5G_ONLY && CONFIG_WIFI_5G_BANDWIDTHS == WIFI_BW_HT20)) {
@@ -155,9 +172,16 @@ void app_main()
     };
     wifi_esp_now_init(peer);
 
+    int8_t actual_pwr = 0;
+    esp_wifi_get_max_tx_power(&actual_pwr);
+
     ESP_LOGI(TAG, "================ CSI SEND ================");
-    ESP_LOGI(TAG, "wifi_channel: %d, send_frequency: %d, mac: " MACSTR,
-             CONFIG_LESS_INTERFERENCE_CHANNEL, CONFIG_SEND_FREQUENCY, MAC2STR(CONFIG_CSI_SEND_MAC));
+    ESP_LOGI(TAG, "wifi_channel: %d, send_frequency: %d, tx_power: %.2f dBm, mac: " MACSTR,
+             CONFIG_LESS_INTERFERENCE_CHANNEL, CONFIG_SEND_FREQUENCY, actual_pwr * 0.25f, MAC2STR(CONFIG_CSI_SEND_MAC));
+
+    /* Lock loop timing to exact 100 Hz without sleep/clock-jitter */
+    const int64_t interval_us = 1000000 / CONFIG_SEND_FREQUENCY;
+    int64_t next_send_us = esp_timer_get_time() + interval_us;
 
     for (uint32_t count = 0; ; ++count) {
         esp_err_t ret = esp_now_send(peer.peer_addr, (const uint8_t *)&count, sizeof(count));
@@ -165,6 +189,14 @@ void app_main()
             ESP_LOGW(TAG, "free_heap: %ld <%s> ESP-NOW send error", esp_get_free_heap_size(), esp_err_to_name(ret));
         }
 
-        usleep(1000 * 1000 / CONFIG_SEND_FREQUENCY);
+        int64_t now_us = esp_timer_get_time();
+        int64_t remaining_us = next_send_us - now_us;
+        if (remaining_us > 1500) {
+            vTaskDelay(pdMS_TO_TICKS(remaining_us / 1000));
+        }
+        while (esp_timer_get_time() < next_send_us) {
+            // Precise sub-millisecond wait
+        }
+        next_send_us += interval_us;
     }
 }
