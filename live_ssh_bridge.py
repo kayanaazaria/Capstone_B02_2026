@@ -285,11 +285,6 @@ async def ws_handler(websocket):
                 elif action == "stop":
                     print("[*] [Web UI Signal] Permintaan STOP diterima dari browser.")
                     await stop_remote_ssh()
-                elif action == "sim":
-                    print("[*] [Web UI Signal] Permintaan MODE SIMULASI OFFLINE diterima dari browser.")
-                    await stop_remote_ssh()
-                    sim_csv = data.get("csv", "Tampilan UI/Lab N208 - Rekaman 1 (152751)/csi_live_norm_20261024_152751.csv")
-                    asyncio.create_task(run_sim_stream(sim_csv))
                 elif action == "ping":
                     await websocket.send(json.dumps({"type": "pong", "time": time.time()}))
             except Exception as e:
@@ -305,74 +300,6 @@ async def ws_handler(websocket):
             await asyncio.sleep(3.0)
             if len(CONNECTED_CLIENTS) == 0:
                 await stop_remote_ssh()
-
-
-async def run_sim_stream(csv_path: str):
-    """Simulate real hardware streaming using a recorded CSV dataset."""
-    import pandas as pd
-    import numpy as np
-
-    p = Path(csv_path)
-    if not p.exists():
-        p = Path("Tampilan UI/Lab N208 - Rekaman 1 (152751)/csi_live_norm_20261024_152751.csv")
-    if not p.exists():
-        print(f"[!] File CSV simulasi tidak ditemukan: {p}")
-        return
-
-    print(f"\n[*] [MODE SIMULASI OFFLINE] Memuat dataset nyata: {p.name}...")
-    df = pd.read_csv(p)
-    sc_cols = ["sc_051", "sc_052", "sc_053", "sc_049", "sc_048"]
-    available_sc = [c for c in sc_cols if c in df.columns]
-    if len(available_sc) < 5:
-        available_sc = [c for c in df.columns if c.startswith("sc_")][:5]
-
-    sig_mat = df[available_sc].to_numpy()
-    means = np.mean(sig_mat, axis=0)
-    sig_centered = sig_mat - means
-
-    print(f"[+] Dataset siap: {len(df)} baris | Subcarrier: {available_sc}")
-    STATS["state"] = "running"
-    STATS["status_msg"] = "🟢 Mode Simulasi Offline Aktif"
-
-    interval = 1.0 / 30.0
-    t_start = time.time()
-    idx = 0
-    total_rows = len(df)
-
-    while True:
-        row_vals = [round(float(v), 2) for v in sig_centered[idx % total_rows]]
-        elapsed = time.time() - t_start
-        var = float(np.var(row_vals))
-        prob = min(0.99, max(0.02, (var / 45.0)))
-        alarm = bool(prob >= 0.70)
-
-        telemetry = {
-            "type": "csi",
-            "t": round(elapsed, 2),
-            "rate": 30.0,
-            "rssi": -75.0,
-            "prob": round(prob, 3),
-            "alarm": alarm,
-            "count": STATS["alarms"],
-            "sc": row_vals
-        }
-
-        if alarm and (time.time() - STATS.get("last_alarm_sim", 0) > 4.0):
-            STATS["alarms"] += 1
-            STATS["last_alarm_sim"] = time.time()
-            alarm_obj = {
-                "type": "alarm",
-                "t": round(elapsed, 2),
-                "prob": round(prob, 4),
-                "fall_no": STATS["alarms"],
-                "msg": f"🚨 JATUH TERDETEKSI! (#{STATS['alarms']})"
-            }
-            await broadcast(json.dumps(alarm_obj))
-            print(f"\n🚨 [SIMULASI ALARM JATUH #{STATS['alarms']}] Prob: {prob:.3f} @ {elapsed:.1f}s")
-
-        await broadcast(json.dumps(telemetry))
-        idx += 1
-        await asyncio.sleep(interval)
 
 
 async def main_async(args):
@@ -404,9 +331,7 @@ async def main_async(args):
                     print(f"[*] Membuka Web Dashboard di browser: {ui_file.name}...", flush=True)
                     webbrowser.open(ui_file.as_uri())
 
-            if args.sim:
-                asyncio.create_task(run_sim_stream(args.sim_csv))
-            elif args.auto_start:
+            if args.auto_start:
                 await start_remote_ssh(DEFAULT_CONFIG)
 
             # Standby menjaga server WebSocket tetap melayani browser
@@ -439,9 +364,6 @@ def main():
 
     parser.add_argument("--auto-start", action="store_true", help="Langsung jalankan SSH saat bridge dinyalakan tanpa menunggu klik di UI")
     parser.add_argument("--open-browser", action="store_true", help="Otomatis buka dashboard di browser saat server siap")
-    parser.add_argument("--sim", action="store_true", help="Mode simulasi offline menggunakan dataset CSV")
-    parser.add_argument("--sim-csv", default="Tampilan UI/Lab N208 - Rekaman 1 (152751)/csi_live_norm_20261024_152751.csv",
-                        help="Path CSV untuk simulasi offline")
 
     args = parser.parse_args()
 
