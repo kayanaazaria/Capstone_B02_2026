@@ -21,6 +21,7 @@ os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import argparse
+import collections
 import csv
 import glob
 import json
@@ -236,12 +237,16 @@ def main():
     parser.add_argument("--baud", "-b", type=int, default=921600, help="Baud rate (default: 921600)")
     parser.add_argument("--norm-mode", "-n", choices=["running_global", "startup_global"], default="running_global",
                         help="Metode normalisasi amplitudo: running_global | startup_global (default: running_global)")
-    parser.add_argument("--variant", "-v", choices=list(NORM_VARIANT_MAP.keys()), default="rf",
-                        help="Varian model: svm | rf | cnn | cnngru | bigru (default: rf)")
+    parser.add_argument("--variant", "-v", choices=list(NORM_VARIANT_MAP.keys()), default="svm",
+                        help="Varian model: svm | rf | cnn | cnngru | bigru (default: svm)")
     parser.add_argument("--model", "-m", type=Path, default=None, help="Override path folder artefak model secara manual")
     parser.add_argument("--a-ref", type=float, default=20.0, help="Target skala amplitudo referensi A_ref (default: 20.0)")
-    parser.add_argument("--threshold", "-t", type=float, default=0.85, help="Ambang batas probabilitas alarm (default: 0.85)")
-    parser.add_argument("--cooldown", type=float, default=4.0, help="Jeda waktu antar alarm dalam detik (default: 4.0)")
+    parser.add_argument("--threshold", "-t", type=float, default=0.70, help="Ambang dasar probabilitas alarm (default: 0.70)")
+    parser.add_argument("--cooldown", type=float, default=7.0, help="Jeda waktu antar alarm dalam detik (default: 7.0)")
+    parser.add_argument("--pca-gate", type=float, default=0.88, help="Maksimal rasio variansi PC1 derau global router (default: 0.88)")
+    parser.add_argument("--cfar-alpha", type=float, default=0.80, help="Bobot adaptif radar CFAR background thresholding (default: 0.80)")
+    parser.add_argument("--cfar-win-sec", type=float, default=6.0, help="Jendela waktu background noise CFAR (default: 6.0s)")
+    parser.add_argument("--min-p2p", type=float, default=10.5, help="Ambang bawah benturan fisik P2P (default: 10.5)")
     parser.add_argument("--stillness", action="store_true", default=True,
                         help="Aktifkan verifikasi fase diam pasca-jatuh (Post-Impact Stillness) untuk mencegah false alarm gerakan biasa (default: True)")
     parser.add_argument("--no-stillness", dest="stillness", action="store_false",
@@ -371,13 +376,17 @@ def main():
         capture_writer = csv.DictWriter(capture_f, fieldnames=CAPTURE_FIELDS)
         capture_writer.writeheader()
 
-    total_packets = total_windows = scored_windows = invalid_windows = alarm_count = 0
+    total_packets = total_windows = scored_windows = invalid_windows = alarm_count = suppressed_count = 0
     origin_us = last_alarm_us = None
     subcarrier_indices = [int(x.strip()) for x in args.subcarriers.split(",") if x.strip().isdigit()]
     last_stream_emit_t = 0.0
     latest_prob = 0.0
     latest_rate = 0.0
     latest_rssi = 0.0
+    latest_dyn_thr = args.threshold
+    latest_pc1_ratio = 0.0
+    latest_p2p = 0.0
+    p2p_history = collections.deque()
 
     try:
         with args.output.open("w", newline="", encoding="utf-8") as out_f:
@@ -414,7 +423,56 @@ def main():
                     alarm_prob = prob
                     alarm_t = t_sec
 
-                    if verifier is not None:
+                    # Cascaded DSP Gates:
+                    p2p_val = float(np.ptp(w.values)) if w.valid else 0.0
+                    latest_p2p = p2p_val
+                    pc1_ratio = 0.0
+                    dyn_thr = args.threshold
+                    suppressed_by = ""
+
+                    if w.valid:
+                        mu = np.mean(w.values, axis=0)
+                        _, s, _ = np.linalg.svd(w.values - mu, full_matrices=False)
+                        pc1_ratio = float((s[0]**2) / max(np.sum(s**2), 1e-6))
+                        latest_pc1_ratio = pc1_ratio
+
+                        p2p_history.append((t_sec, p2p_val))
+                        while p2p_history and (t_sec - p2p_history[0][0]) > (args.cfar_win_sec + 2.0):
+                            p2p_history.popleft()
+
+                        if args.cfar_alpha > 0.0:
+                            bg_p2ps = [p for (t, p) in p2p_history if (t_sec - args.cfar_win_sec) <= t <= (t_sec - 1.0)]
+                            if bg_p2ps:
+                                bg_mean = np.mean(bg_p2ps)
+                                dyn_thr = args.threshold + args.cfar_alpha * min(max((bg_mean - 8.0) / 10.0, 0.0), 0.25)
+                        latest_dyn_thr = dyn_thr
+
+                        if prob is not None and prob >= args.threshold:
+                            if prob < dyn_thr:
+                                suppressed_by = "cfar_shield"
+                            elif pc1_ratio > args.pca_gate:
+                                suppressed_by = "pca_gate"
+                            elif p2p_val < args.min_p2p:
+                                suppressed_by = "p2p_floor"
+                            elif last_alarm_us is not None and (w.end_us - last_alarm_us) < (args.cooldown * 1e6):
+                                suppressed_by = "cooldown"
+
+                    if suppressed_by:
+                        suppressed_count += 1
+                        if args.stream_json:
+                            sys.stdout.write(json.dumps({
+                                "type": "filter_blocked",
+                                "t": round(t_sec, 2),
+                                "prob": round(float(prob), 4),
+                                "reason": suppressed_by,
+                                "dyn_thr": round(dyn_thr, 3),
+                                "pc1": round(pc1_ratio, 2),
+                                "p2p": round(p2p_val, 1),
+                                "message": f"🛡️ False Alarm Ditangkis: [{suppressed_by.upper()}] (P={prob:.2f}, TH_dyn={dyn_thr:.2f})"
+                            }) + "\n")
+                            sys.stdout.flush()
+
+                    if verifier is not None and suppressed_by == "":
                         step = verifier.push(start_w_sec, t_sec, prob if prob is not None else 0.0, tot_std)
                         if step.status == "CANDIDATE":
                             if args.stream_json:
@@ -441,8 +499,8 @@ def main():
                             alarm_prob = step.prob
                             alarm_t = step.t_sec
                     else:
-                        above = bool(w.valid and prob is not None and prob >= args.threshold)
-                        fire = bool(above and (last_alarm_us is None or (w.end_us - last_alarm_us) >= (args.cooldown * 1e6)))
+                        above = bool(w.valid and prob is not None and prob >= dyn_thr and suppressed_by == "")
+                        fire = bool(above)
 
                     if fire:
                         alarm_count += 1
@@ -503,7 +561,11 @@ def main():
                             "prob": round(float(latest_prob), 3),
                             "alarm": is_active_alarm,
                             "count": alarm_count,
-                            "sc": sc_vals
+                            "sc": sc_vals,
+                            "dyn_thr": round(latest_dyn_thr, 3),
+                            "pc1": round(latest_pc1_ratio, 2),
+                            "p2p": round(latest_p2p, 1),
+                            "suppressed_count": suppressed_count
                         }
                         sys.stdout.write(json.dumps(telemetry_obj) + "\n")
                         sys.stdout.flush()
