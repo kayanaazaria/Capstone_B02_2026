@@ -8,7 +8,7 @@ Fitur:
      dieksekusi saat tombol LIVE di Web UI diklik, dan otomatis dihentikan (stop)
      saat dimatikan atau tab browser ditutup.
   2. Menerima telemetri CSI (5 subcarrier) + skor probabilitas AI + status buzzer.
-  3. Membuka server WebSocket lokal (ws://localhost:8765) untuk antarmuka web UI.
+  3. Membuka server WebSocket lokal (ws://localhost:8766) untuk antarmuka web UI.
   4. Mode fallback simulasi offline (--sim) untuk pengujian mandiri tanpa hardware.
 =============================================================================
 """
@@ -355,7 +355,7 @@ def main():
     parser.add_argument("--host", default="orangepizero.local", help="Hostname / IP Orange Pi (default: orangepizero.local)")
     parser.add_argument("--user", default="b02", help="Username SSH (default: b02)")
     parser.add_argument("--password", default="capstone", help="Password SSH Orange Pi (default: capstone)")
-    parser.add_argument("--ws-port", type=int, default=8765, help="Port WebSocket lokal (default: 8765)")
+    parser.add_argument("--ws-port", type=int, default=8766, help="Port WebSocket lokal (default: 8765)")
     parser.add_argument("--buzzer-pin", default="PA7", help="Pin GPIO Buzzer (PA7 / PC1 / PI16) (default: PA7)")
     parser.add_argument("--variant", default="rf", help="Varian model AI (rf | svm | cnn) (default: rf)")
     parser.add_argument("--norm-mode", default="running_global", help="Normalisasi: running_global (default: running_global)")

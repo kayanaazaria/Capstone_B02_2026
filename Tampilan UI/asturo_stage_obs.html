@@ -194,7 +194,7 @@
                   <button id="hostBtnMdns" onclick="setLiveHost('orangepizero.local')" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white">mDNS: orangepizero.local</button>
                 </div>
               </div>
-              <span id="liveBridgeStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded font-medium bg-rose-950/80 text-rose-300 border border-rose-800/80">OFFLINE • Bridge Port 8765 Belum Aktif</span>
+              <span id="liveBridgeStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded font-medium bg-rose-950/80 text-rose-300 border border-rose-800/80">OFFLINE • Bridge Port 8766 Belum Aktif</span>
             </div>
 
             <!-- Hardware Telemetry Gauges -->
@@ -328,7 +328,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span class="text-slate-400 text-[10px]">Status Sensor:</span>
-            <span id="liveControlsStatusText" class="text-rose-300 font-semibold text-[11px]">OFFLINE (Bridge 8765 Belum Aktif)</span>
+            <span id="liveControlsStatusText" class="text-rose-300 font-semibold text-[11px]">OFFLINE (Bridge 8766 Belum Aktif)</span>
           </div>
         </div>
       </div>
@@ -546,7 +546,7 @@
             </div>
             <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
               <span class="text-[9.5px] text-slate-500 block">PORT BRIDGE</span>
-              <span id="diagBridgeVal" class="font-bold text-rose-700 text-xs">8765 (Offline)</span>
+              <span id="diagBridgeVal" class="font-bold text-rose-700 text-xs">8766 (Offline)</span>
             </div>
             <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
               <span class="text-[9.5px] text-slate-500 block">BUZZER GPIO</span>
@@ -596,6 +596,24 @@
     const videoScrubber = document.getElementById('videoScrubber');
     const playPauseBtn = document.getElementById('playPauseBtn');
     const historyLen = 140; // 140 samples @ 30Hz ≈ 4.6 seconds window
+
+    // 5-Channel Visual Hierarchy: Crisp Dominant Foreground to Soft Ambient Glow Background
+    const waveConfigs = [
+      { color: '#00D2FF', width: 2.2, alpha: 1.0, shadowBlur: 8, shadowColor: '#00D2FF' }, // Ch 0: Primary Cyan (Dominan)
+      { color: '#38BDF8', width: 1.8, alpha: 0.85, shadowBlur: 5, shadowColor: '#38BDF8' }, // Ch 1: Sky Blue
+      { color: '#818CF8', width: 1.5, alpha: 0.75, shadowBlur: 4, shadowColor: '#818CF8' }, // Ch 2: Soft Indigo
+      { color: 'rgba(148, 163, 184, 0.45)', width: 1.2, alpha: 0.45, shadowBlur: 8, shadowColor: 'rgba(148, 163, 184, 0.6)' }, // Ch 3: Slate Ambient
+      { color: 'rgba(100, 116, 139, 0.35)', width: 1.0, alpha: 0.35, shadowBlur: 10, shadowColor: 'rgba(100, 116, 139, 0.5)' }  // Ch 4: Dark Slate Ambient
+    ];
+    const wavePal = waveConfigs.map(c => c.color);
+    let waveGain = 4.8; // Default 2.5x gain calibrated for prominent visibility
+
+    function formatTime(sec) {
+      if (isNaN(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
 
     // =========================================================================
     // REAL-TIME SSH LIVE STREAM TELEMETRY & WEBSOCKET ENGINE (REAL HARDWARE ONLY)
@@ -718,12 +736,12 @@
         statusPill.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300';
       }
       if (bridgeBadge) {
-        bridgeBadge.innerText = 'MENGHUBUNGKAN KE ws://127.0.0.1:8765...';
+        bridgeBadge.innerText = 'MENGHUBUNGKAN KE ws://127.0.0.1:8766...';
         bridgeBadge.className = 'text-[11px] px-2.5 py-0.5 rounded font-medium bg-cyan-950/80 text-cyan-200 border border-cyan-800';
       }
 
       try {
-        liveWs = new WebSocket('ws://127.0.0.1:8765');
+        liveWs = new WebSocket('ws://127.0.0.1:8766');
       } catch (err) {
         onWsError(err);
         return;
@@ -743,7 +761,7 @@
           liveStatusText.className = 'text-emerald-400 font-semibold text-[11px]';
         }
         if (diagBridge) {
-          diagBridge.innerText = '8765 (Online)';
+          diagBridge.innerText = '8766 (Online)';
           diagBridge.className = 'font-bold text-emerald-700 text-xs';
         }
         if (diagBadge) {
@@ -781,7 +799,7 @@
         statusPill.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-950/80 text-rose-300 border border-rose-800/60';
       }
       if (bridgeBadge) {
-        bridgeBadge.innerText = 'OFFLINE • Bridge Port 8765 Belum Aktif';
+        bridgeBadge.innerText = 'OFFLINE • Bridge Port 8766 Belum Aktif';
         bridgeBadge.className = 'text-[11px] px-2.5 py-0.5 rounded font-medium bg-rose-950/80 text-rose-300 border border-rose-800/80';
       }
       if (liveStatusText) {
@@ -789,7 +807,7 @@
         liveStatusText.className = 'text-rose-300 font-semibold text-[11px]';
       }
       if (diagBridge) {
-        diagBridge.innerText = '8765 (Offline)';
+        diagBridge.innerText = '8766 (Offline)';
         diagBridge.className = 'font-bold text-rose-700 text-xs';
       }
       if (diagBadge) {
