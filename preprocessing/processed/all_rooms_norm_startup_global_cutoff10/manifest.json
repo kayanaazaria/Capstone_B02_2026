@@ -1,0 +1,42 @@
+{
+  "pipeline_version": "v1",
+  "norm_mode": "startup_global",
+  "a_ref": 20.0,
+  "merged_from": [
+    "lab_n207",
+    "corridor_m",
+    "office_f",
+    "office_m"
+  ],
+  "merge_trial_id_stride": 1000,
+  "active_phase_selection": false,
+  "window_selection": "all_sliding_windows",
+  "n_windows": 3003,
+  "window_shape": [
+    150,
+    12
+  ],
+  "filtered_window_shape": [
+    150,
+    56
+  ],
+  "class_counts": {
+    "bend": 275,
+    "fall_backward": 275,
+    "fall_forward": 275,
+    "fall_sideways": 275,
+    "fall_sitting": 275,
+    "sit_down": 275,
+    "sit_stand": 275,
+    "squat_down": 275,
+    "squat_stand": 275,
+    "static": 275,
+    "walk": 253
+  },
+  "butter_cutoff_hz": 10.0,
+  "butter_order": 4,
+  "dc_ema_tau_sec": 3.0,
+  "expected_trial_sec": 4.0,
+  "window_sec": 1.5,
+  "stride_sec": 0.25
+}

@@ -90,6 +90,63 @@ so the detector warms up again instead of inventing a long interpolated trace.
 
 ## Evaluate a continuous session
 
+### Mark activities live from a second laptop
+
+Start the detector on the Orange Pi from the repository root. Give this run a
+new session directory. The marker server is optional; it only runs when
+`--marker-port` is supplied. The example binds to the Pi's network interface
+so the other laptop can connect. Use the serial device shown by your Pi.
+
+```bash
+python3 run_live_esp.py --port /dev/ttyACM0 --capture data_sessions/bedroom/live_01/csi_live.csv --output data_sessions/bedroom/live_01/predictions.csv --marker-port 8765 --marker-bind 0.0.0.0 --marker-events data_sessions/bedroom/live_01/events.csv --threshold 0.85
+```
+
+On the **marker laptop**, with this repository's `live_continuous` package
+available, use the Pi's LAN IP address (the `--port` here is the marker TCP
+port, not the ESP serial device):
+
+```powershell
+python -m live_continuous.mark_client --host <ORANGE_PI_IP> --port 8765
+```
+
+Use the original trial keys: `W` walk, `B` bend, `A` squat down, `U` squat
+stand, `D` sit down, `E` sit stand, `T` static, `F` fall forward, `G` fall
+backward, `H` fall sideways, and `J` fall sitting. Type the letter and press
+**Enter at the activity start**; press **Enter again at its end**. There is
+no fixed four second duration. Press `K` then Enter at the moment the person
+gets up after a fall; this creates an instantaneous `got_up` marker. `C` then
+Enter cancels an unfinished activity; `Q` quits. The client displays the CSI
+time and packet sequence acknowledged by the Pi for each press.
+
+The Pi writes `events.csv` for completed intervals and
+`events.markers.csv` for every accepted keypress, including cancelled starts.
+Completed `F/G/H/J` intervals have `event_type=fall` for the existing scorer
+and retain their specific trial label in `activity`. `K` produces a separate
+`got_up` row. Both files use the same first CSI packet as the prediction CSV's
+time origin. Each marker also stores the latest CSI `seq`, unwrapped
+`timestamp_us`, and the age of that packet when the Pi received the keypress.
+This avoids synchronizing laptop clocks. A stale packet age warns of a queue
+delay or CSI gap; check `events.markers.csv` and the raw capture before using
+that boundary. A human keypress and network delivery still occur after the
+physical motion, so these boundaries are operator estimates, not ground truth
+to the millisecond. Have one person perform the action and a second person
+watch and mark it. Keep the raw CSV, predictions, and both marker files together.
+
+After the recording, score the saved predictions against `events.csv`:
+
+```powershell
+python -m live_continuous.score_events --predictions data_sessions/bedroom/live_01/predictions.csv --events data_sessions/bedroom/live_01/events.csv --threshold 0.85 --output data_sessions/bedroom/live_01/event_report.json
+```
+
+Set the scorer threshold and cooldown to the live run's values if you changed
+them. The marker server refuses to overwrite existing marker files; use a new
+session directory for each take. The two laptops must reach each other over
+the chosen TCP port. If the client reports an unconfirmed request, inspect
+the Pi's marker log before retrying: a disconnected acknowledgement does not
+prove whether the Pi saved the marker.
+
+### Annotate a recording afterward
+
 Copy `data_sessions/events.example.csv` to the session as `events.csv` and mark
 falls using seconds relative to the first accepted CSV packet. Leave only the
 header for a no-fall session. Then run:

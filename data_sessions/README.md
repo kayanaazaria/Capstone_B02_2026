@@ -38,6 +38,14 @@ have just the header. `session.json`: copy the example and fill in the setup
 facts (room, person, ESP/Orange Pi placement, obstruction, firmware, recording
 date). Avoid personally identifying names.
 
+For a new live take, `run_live_esp.py --marker-port ... --marker-events
+<session>/events.csv` can create this file from a second laptop's keypresses.
+It adds `activity`, packet sequence, timestamp, and marker ID columns, and
+writes each keypress to `events.markers.csv` for review. Fall activities are
+saved as `event_type=fall`, so `live_continuous.score_events` can read the file
+directly. See [`live_continuous/README.md`](../live_continuous/README.md) for
+the complete commands and key mapping.
+
 The files in each session directory are local data and ignored by Git. Commit
 only deliberately selected reports with anonymous identifiers. Keep training
 trials and continuous recordings separate because trials have isolated

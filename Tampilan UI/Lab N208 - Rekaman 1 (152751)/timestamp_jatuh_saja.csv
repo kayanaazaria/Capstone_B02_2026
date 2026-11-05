@@ -1,0 +1,6 @@
+fall_no,activity,fall_start_sec,fall_end_sec,duration_sec,mm_ss
+1,fall,15.0,18.5,3.5,00:16
+2,fall,38.0,43.0,5.0,00:42
+3,fall,66.5,70.0,3.5,01:08
+4,fall,86.5,90.5,4.0,01:29
+5,fall,119.0,122.5,3.5,02:00

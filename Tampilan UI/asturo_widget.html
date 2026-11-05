@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wi-Fi CSI — Asturo Synced Video & Signal Loop</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --font-display: 'Monocraft', 'Cascadia Mono', monospace;
+      --font-telemetry: 'Monocraft', 'Cascadia Mono', monospace;
+      --font-stretch: normal;
+    }
+
+    .font-pop {
+      font-family: var(--font-display);
+      font-stretch: var(--font-stretch);
+      letter-spacing: 0.03em;
+    }
+    .font-mono {
+      font-family: var(--font-telemetry);
+    }
+
+    /* Palette Kertas Asturo Klasik */
+    .bg-asturo-yellow { background-color: #FFC400; }
+    .bg-asturo-blue { background-color: #0047AB; }
+    .text-asturo-yellow { color: #FFC400; }
+    .text-asturo-blue { color: #0047AB; }
+
+    /* Flat Solid Block Papercraft Style */
+    .asturo-box {
+      border: 3.5px solid #111111;
+      box-shadow: 4px 4px 0px #111111;
+    }
+    .asturo-tag {
+      border: 2px solid #111111;
+      box-shadow: 2px 2px 0px #111111;
+    }
+    .asturo-btn {
+      border: 2.5px solid #111111;
+      box-shadow: 3px 3px 0px #111111;
+      transition: all 0.1s ease;
+    }
+    .asturo-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #111111;
+    }
+
+    /* Comic Alarm Pulsing */
+    @keyframes asturo-alarm {
+      0%, 100% { background-color: #D90429; color: #FFFFFF; }
+      50% { background-color: #FFC400; color: #111111; }
+    }
+    .alarm-blink {
+      animation: asturo-alarm 0.3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-slate-900 antialiased p-1 select-none">
+
+  <!-- Main Container: Asturo Yellow Base Card -->
+  <div class="relative bg-[#FFC400] border-4 border-[#111111] rounded-2xl p-3 shadow-[5px_5px_0px_#111111] max-w-xl mx-auto overflow-hidden">
+    
+    <!-- Top Header Bar -->
+    <div class="flex items-center justify-between mb-2">
+      <!-- Title Badge -->
+      <div class="flex items-center gap-2">
+        <div class="asturo-box bg-[#0047AB] text-[#FFC400] px-3 py-1 rounded-xl font-pop text-sm font-black uppercase flex items-center gap-1.5">
+          <span>📡</span>
+          <span>CSI // ASTURO SYNC</span>
+        </div>
+        <div class="asturo-tag bg-white text-[#111111] px-2 py-0.5 rounded-lg font-mono text-xs font-extrabold">
+          LAB N-207
+        </div>
+      </div>
+
+      <!-- Synchronized Status Badge -->
+      <div id="syncBadge" class="asturo-box bg-white text-[#0047AB] px-3 py-1 rounded-xl font-pop text-xs font-black uppercase flex items-center gap-1.5">
+        <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-[#0047AB] animate-ping"></span>
+        <span id="syncText">NORMAL (BERJALAN)</span>
+      </div>
+    </div>
+
+    <!-- SPLIT LAYOUT: TOP (VIDEO / CCTV REKAMAN) -->
+    <div class="relative asturo-box bg-[#0047AB] rounded-xl overflow-hidden mb-2 p-1.5 border-3 border-[#111111]">
+      <div class="flex items-center justify-between px-2 py-0.5 text-white font-pop text-xs font-black tracking-wide border-b-2 border-white/30 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="bg-[#FFC400] text-[#111111] px-1.5 py-0.2 rounded font-mono text-xs">ATAS</span>
+          <span>REKAMAN KAMERA ORANG NYATA (GROUND TRUTH)</span>
+        </div>
+        <span id="loopTimer" class="font-mono text-xs bg-black/50 text-[#FFC400] px-1.5 rounded">0.0s / 8.0s</span>
+      </div>
+
+      <!-- Video / Camera Screen Area -->
+      <div class="relative w-full h-28 bg-[#002D6B] rounded-lg overflow-hidden flex items-center justify-center">
+        <video id="userVideo" class="w-full h-full object-cover hidden" playsinline muted loop></video>
+        <canvas id="cameraCanvas" class="w-full h-full block" width="540" height="112"></canvas>
+
+        <!-- Fall Alert Flash Overlay -->
+        <div id="cameraFallOverlay" class="absolute inset-0 bg-[#D90429]/85 flex-col items-center justify-center gap-1 hidden pointer-events-none">
+          <div class="asturo-box bg-[#FFC400] text-[#111111] px-3.5 py-1 rounded-xl font-pop font-black text-sm uppercase">
+            🚨 TERJATUH! (IMPACT DETECTED)
+          </div>
+          <div class="text-white font-mono text-xs font-bold">
+            PASCA-JATUH: FASE DIAM TERVERIFIKASI
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPLIT LAYOUT: BOTTOM (GRAFIK CSI TERSINKRONISASI) -->
+    <div class="relative asturo-box bg-[#0047AB] rounded-xl overflow-hidden p-1.5 border-3 border-[#111111]">
+      <div class="flex items-center justify-between px-2 py-0.5 text-white font-pop text-xs font-black tracking-wide border-b-2 border-white/30 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="bg-[#FFC400] text-[#111111] px-1.5 py-0.2 rounded font-mono text-xs">BAWAH</span>
+          <span>GRAFIK GELOMBANG WI-FI CSI (52 SUBCARRIERS)</span>
+        </div>
+        <div class="flex items-center gap-2 font-mono text-xs">
+          <span>VAR: <b id="csiVar" class="text-[#FFC400]">0.080</b></span>
+        </div>
+      </div>
+
+      <!-- Oscilloscope Canvas Area -->
+      <canvas id="csiCanvas" class="w-full h-24 block rounded-lg bg-[#002D6B]" width="540" height="96"></canvas>
+    </div>
+
+    <!-- Bottom Controls: Font Switcher + Custom TTF/MP4 Loaders -->
+    <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2 pt-1">
+      <!-- Font Preset Selector -->
+      <div class="flex items-center gap-1 bg-[#0047AB] px-2 py-1 rounded-xl border-2 border-[#111111] shadow-[2px_2px_0px_#111111]">
+        <span class="text-xs font-pop font-black text-[#FFC400]">FONT:</span>
+        <select id="fontSelect" onchange="changeFontPreset(this.value)" class="bg-white text-[#111111] font-mono text-xs font-bold px-1.5 py-0.5 rounded border border-black cursor-pointer">
+          <option value="scifi">1. Sci-Fi Tech (Bahnschrift)</option>
+          <option value="neopop">2. Neo-Pop Heavy (Segoe Black)</option>
+          <option value="jp">3. VTuber Gothic (Source Han JP)</option>
+          <option value="pixel" selected>4. Retro Pixel (Monocraft)</option>
+          <option value="poster">5. Poster Block (Impact)</option>
+        </select>
+      </div>
+
+      <!-- Custom Font (.ttf/.otf) & Video (.mp4) Buttons -->
+      <div class="flex items-center gap-1.5">
+        <label class="asturo-btn bg-white hover:bg-slate-100 text-[#111111] px-2.5 py-1 rounded-xl font-pop text-xs font-black cursor-pointer flex items-center gap-1">
+          <span>🔤</span>
+          <span>Font .TTF/.OTF</span>
+          <input type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden" onchange="loadCustomFont(event)">
+        </label>
+
+        <label class="asturo-btn bg-white hover:bg-slate-100 text-[#0047AB] px-2.5 py-1 rounded-xl font-pop text-xs font-black cursor-pointer flex items-center gap-1">
+          <span>📂</span>
+          <span>Video MP4</span>
+          <input type="file" accept="video/mp4,video/webm" class="hidden" onchange="loadCustomVideo(event)">
+        </label>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let activeCanvasFont = "'Bahnschrift', sans-serif";
+
+    function changeFontPreset(preset) {
+      const root = document.documentElement;
+      if (preset === 'scifi') {
+        root.style.setProperty('--font-display', "'Bahnschrift', 'Franklin Gothic Heavy', sans-serif");
+        root.style.setProperty('--font-telemetry', "'Cascadia Code', 'Consolas', monospace");
+        root.style.setProperty('--font-stretch', 'semi-condensed');
+        activeCanvasFont = "'Bahnschrift', sans-serif";
+      } else if (preset === 'neopop') {
+        root.style.setProperty('--font-display', "'Segoe UI Black', 'Century Gothic', 'Arial Black', sans-serif");
+        root.style.setProperty('--font-telemetry', "'Segoe UI Black', sans-serif");
+        root.style.setProperty('--font-stretch', 'normal');
+        activeCanvasFont = "'Segoe UI Black', sans-serif";
+      } else if (preset === 'jp') {
+        root.style.setProperty('--font-display', "'Source Han Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif");
+        root.style.setProperty('--font-telemetry', "'Cascadia Code', monospace");
+        root.style.setProperty('--font-stretch', 'normal');
+        activeCanvasFont = "'Source Han Sans JP', sans-serif";
+      } else if (preset === 'pixel') {
+        root.style.setProperty('--font-display', "'Monocraft', 'Cascadia Mono', monospace");
+        root.style.setProperty('--font-telemetry', "'Monocraft', monospace");
+        root.style.setProperty('--font-stretch', 'normal');
+        activeCanvasFont = "'Monocraft', monospace";
+      } else if (preset === 'poster') {
+        root.style.setProperty('--font-display', "'Impact', 'Haettenschweiler', 'Arial Black', sans-serif");
+        root.style.setProperty('--font-telemetry', "'Cascadia Code', monospace");
+        root.style.setProperty('--font-stretch', 'condensed');
+        activeCanvasFont = "'Impact', sans-serif";
+      }
+    }
+
+    async function loadCustomFont(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const buffer = await file.arrayBuffer();
+        const customFont = new FontFace('UserCustomFont', buffer);
+        await customFont.load();
+        document.fonts.add(customFont);
+        const root = document.documentElement;
+        root.style.setProperty('--font-display', "'UserCustomFont', sans-serif");
+        root.style.setProperty('--font-telemetry', "'UserCustomFont', monospace");
+        activeCanvasFont = "'UserCustomFont', sans-serif";
+      } catch (err) {
+        console.error('Failed to load custom font:', err);
+      }
+    }
+
+    const camCanvas = document.getElementById('cameraCanvas');
+    const camCtx = camCanvas.getContext('2d');
+    const csiCanvas = document.getElementById('csiCanvas');
+    const csiCtx = csiCanvas.getContext('2d');
+    const userVideo = document.getElementById('userVideo');
+
+    const loopDuration = 8.0; 
+    let loopTime = 0.0;
+    let customVideoActive = false;
+
+    const numSubcarriers = 3;
+    const historyLength = 120;
+    const waveHistory = [
+      new Array(historyLength).fill(0),
+      new Array(historyLength).fill(0),
+      new Array(historyLength).fill(0)
+    ];
+    const waveColors = ['#FFC400', '#FFFFFF', '#6BB5FF'];
+
+    function loadCustomVideo(e) {
+      const file = e.target.files[0];
+      if (file) {
+        userVideo.src = URL.createObjectURL(file);
+        userVideo.classList.remove('hidden');
+        camCanvas.classList.add('hidden');
+        userVideo.play();
+        customVideoActive = true;
+      }
+    }
+
+    let lastTimestamp = performance.now();
+
+    function render(currentTimestamp) {
+      const dt = (currentTimestamp - lastTimestamp) / 1000.0;
+      lastTimestamp = currentTimestamp;
+
+      if (customVideoActive && userVideo.duration) {
+        loopTime = userVideo.currentTime % loopDuration;
+      } else {
+        loopTime = (loopTime + dt) % loopDuration;
+      }
+
+      document.getElementById('loopTimer').innerText = `${loopTime.toFixed(1)}s / ${loopDuration.toFixed(1)}s`;
+
+      let phase = 'normal';
+      if (loopTime >= 4.0 && loopTime < 5.2) phase = 'fall';
+      else if (loopTime >= 5.2) phase = 'stillness';
+
+      const syncBadge = document.getElementById('syncBadge');
+      const syncText = document.getElementById('syncText');
+      const camOverlay = document.getElementById('cameraFallOverlay');
+
+      if (phase === 'normal') {
+        syncBadge.className = 'asturo-box bg-white text-[#0047AB] px-3 py-1 rounded-xl font-pop text-xs font-black uppercase flex items-center gap-1.5';
+        syncText.innerText = 'NORMAL (BERJALAN)';
+        camOverlay.classList.add('hidden');
+        camOverlay.classList.remove('flex');
+      } else if (phase === 'fall') {
+        syncBadge.className = 'asturo-box alarm-blink px-3 py-1 rounded-xl font-pop text-xs font-black uppercase flex items-center gap-1.5';
+        syncText.innerText = '🚨 JATUH TERDETEKSI!';
+        camOverlay.classList.remove('hidden');
+        camOverlay.classList.add('flex');
+      } else {
+        syncBadge.className = 'asturo-box bg-[#FFC400] text-[#111111] px-3 py-1 rounded-xl font-pop text-xs font-black uppercase flex items-center gap-1.5';
+        syncText.innerText = '🧘 CEK DIAM (STILLNESS)';
+        camOverlay.classList.add('hidden');
+        camOverlay.classList.remove('flex');
+      }
+
+      if (!customVideoActive) drawCameraFootage(loopTime, phase);
+      drawCsiWaveform(dt, loopTime, phase);
+
+      requestAnimationFrame(render);
+    }
+
+    function drawCameraFootage(t, phase) {
+      camCtx.fillStyle = '#00265B';
+      camCtx.fillRect(0, 0, camCanvas.width, camCanvas.height);
+
+      camCtx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      camCtx.lineWidth = 1.5;
+      camCtx.beginPath();
+      camCtx.moveTo(0, 88);
+      camCtx.lineTo(camCanvas.width, 88);
+      camCtx.stroke();
+
+      for (let x = 40; x < camCanvas.width; x += 70) {
+        camCtx.beginPath();
+        camCtx.moveTo(x, 88);
+        camCtx.lineTo(x - 30, camCanvas.height);
+        camCtx.stroke();
+      }
+
+      // TX & RX Tripods
+      camCtx.fillStyle = '#FFC400';
+      camCtx.fillRect(35, 38, 6, 50);
+      camCtx.fillRect(28, 35, 20, 4);
+      camCtx.fillStyle = '#FFFFFF';
+      camCtx.font = `bold 11px ${activeCanvasFont}`;
+      camCtx.fillText('ESP32_TX', 18, 29);
+
+      camCtx.fillStyle = '#FFC400';
+      camCtx.fillRect(camCanvas.width - 45, 38, 6, 50);
+      camCtx.fillRect(camCanvas.width - 52, 35, 20, 4);
+      camCtx.fillStyle = '#FFFFFF';
+      camCtx.fillText('OPI_RX', camCanvas.width - 58, 29);
+
+      if (t < 4.0) {
+        const walkProgress = t / 4.0;
+        const personX = 120 + walkProgress * 150;
+        const personY = 78 + Math.sin(t * 8) * 3;
+        const bodyAngle = 0.08 * Math.sin(t * 8);
+        drawPersonStanding(personX, personY, bodyAngle, t);
+      } else if (t >= 4.0 && t < 5.2) {
+        const fallProgress = (t - 4.0) / 1.2;
+        const personX = 270 + fallProgress * 30;
+        const personY = 78 + fallProgress * 12;
+        const bodyAngle = (Math.PI / 2) * Math.min(1.0, fallProgress * 1.3);
+        drawPersonFalling(personX, personY, bodyAngle);
+      } else {
+        drawPersonLying(300, 90);
+      }
+    }
+
+    function drawPersonStanding(x, y, angle, t) {
+      camCtx.save();
+      camCtx.translate(x, y);
+      camCtx.rotate(angle);
+      camCtx.fillStyle = '#FFC400';
+      camCtx.beginPath();
+      camCtx.arc(0, -40, 6.5, 0, Math.PI * 2);
+      camCtx.fill();
+      camCtx.strokeStyle = '#FFC400';
+      camCtx.lineWidth = 4.5;
+      camCtx.lineCap = 'round';
+      camCtx.beginPath();
+      camCtx.moveTo(0, -33);
+      camCtx.lineTo(0, -11);
+      camCtx.stroke();
+      const swing = Math.sin(t * 8) * 12;
+      camCtx.lineWidth = 3.5;
+      camCtx.beginPath();
+      camCtx.moveTo(0, -28);
+      camCtx.lineTo(-swing, -14);
+      camCtx.moveTo(0, -28);
+      camCtx.lineTo(swing, -14);
+      camCtx.moveTo(0, -11);
+      camCtx.lineTo(-swing, 9);
+      camCtx.moveTo(0, -11);
+      camCtx.lineTo(swing, 9);
+      camCtx.stroke();
+      camCtx.restore();
+    }
+
+    function drawPersonFalling(x, y, angle) {
+      camCtx.save();
+      camCtx.translate(x, y);
+      camCtx.rotate(angle);
+      camCtx.fillStyle = '#FFC400';
+      camCtx.beginPath();
+      camCtx.arc(0, -36, 6.5, 0, Math.PI * 2);
+      camCtx.fill();
+      camCtx.strokeStyle = '#FFC400';
+      camCtx.lineWidth = 4.5;
+      camCtx.lineCap = 'round';
+      camCtx.beginPath();
+      camCtx.moveTo(0, -30);
+      camCtx.lineTo(0, -10);
+      camCtx.moveTo(0, -26);
+      camCtx.lineTo(-14, -32);
+      camCtx.moveTo(0, -26);
+      camCtx.lineTo(15, -18);
+      camCtx.moveTo(0, -10);
+      camCtx.lineTo(-14, 6);
+      camCtx.moveTo(0, -10);
+      camCtx.lineTo(10, 8);
+      camCtx.stroke();
+      camCtx.restore();
+    }
+
+    function drawPersonLying(x, y) {
+      camCtx.save();
+      camCtx.translate(x, y);
+      camCtx.fillStyle = '#FFC400';
+      camCtx.beginPath();
+      camCtx.arc(-24, -4, 6, 0, Math.PI * 2);
+      camCtx.fill();
+      camCtx.strokeStyle = '#FFC400';
+      camCtx.lineWidth = 4.5;
+      camCtx.lineCap = 'round';
+      camCtx.beginPath();
+      camCtx.moveTo(-18, -3);
+      camCtx.lineTo(6, -3);
+      camCtx.moveTo(6, -3);
+      camCtx.lineTo(22, -1);
+      camCtx.stroke();
+      camCtx.restore();
+    }
+
+    function drawCsiWaveform(dt, t, phase) {
+      for (let s = 0; s < numSubcarriers; s++) {
+        let val = 0;
+        const phaseShift = s * 0.7;
+        if (phase === 'normal') {
+          val = Math.sin(t * 9 + phaseShift) * 11 + (Math.random() - 0.5) * 3.5;
+        } else if (phase === 'fall') {
+          const fallElapsed = t - 4.0;
+          const impact = Math.sin(fallElapsed * 28) * 42 * Math.exp(-fallElapsed * 1.5);
+          val = impact + (Math.random() - 0.5) * 16;
+        } else {
+          val = (Math.random() - 0.5) * 1.5;
+        }
+        waveHistory[s].push(val);
+        if (waveHistory[s].length > historyLength) waveHistory[s].shift();
+      }
+
+      const recent = waveHistory[0].slice(-20);
+      const m = recent.reduce((a, b) => a + b, 0) / recent.length;
+      const v = recent.reduce((a, b) => a + Math.pow(b - m, 2), 0) / recent.length;
+      document.getElementById('csiVar').innerText = v.toFixed(3);
+
+      csiCtx.fillStyle = '#00265B';
+      csiCtx.fillRect(0, 0, csiCanvas.width, csiCanvas.height);
+
+      csiCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      csiCtx.lineWidth = 1;
+      for (let y = 16; y < csiCanvas.height; y += 22) {
+        csiCtx.beginPath();
+        csiCtx.moveTo(0, y);
+        csiCtx.lineTo(csiCanvas.width, y);
+        csiCtx.stroke();
+      }
+
+      const centerY = csiCanvas.height / 2;
+      const stepX = csiCanvas.width / (historyLength - 1);
+
+      for (let s = numSubcarriers - 1; s >= 0; s--) {
+        csiCtx.beginPath();
+        csiCtx.strokeStyle = waveColors[s];
+        csiCtx.lineWidth = s === 0 ? 3.2 : 1.8;
+        csiCtx.lineJoin = 'round';
+        for (let i = 0; i < historyLength; i++) {
+          const x = i * stepX;
+          const y = centerY - waveHistory[s][i];
+          if (i === 0) csiCtx.moveTo(x, y);
+          else csiCtx.lineTo(x, y);
+        }
+        csiCtx.stroke();
+      }
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
