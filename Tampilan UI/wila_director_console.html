@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WiLA - Director Controller</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="rooms_data.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #070E1A;
+      color: #F1F5F9;
+      user-select: none;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Clinical slider styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1E293B;
+      height: 6px;
+      border-radius: 3px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #00D2FF;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 210, 255, 0.6);
+    }
+    /* Tab active styles */
+    .btn-scene.active {
+      background-color: #083344;
+      border-color: #06B6D4;
+      color: #67E8F9;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+    }
+    .btn-room-tab.active {
+      border-bottom-color: #00D2FF;
+      color: #00D2FF;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="p-3 bg-[#070E1A] text-slate-100 min-h-screen flex flex-col justify-between max-w-xl mx-auto">
+
+  <div>
+    <!-- HEADER CONTROLLER -->
+    <header class="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-full bg-slate-900 border border-cyan-500/40 p-0.5 overflow-hidden flex items-center justify-center">
+          <img src="wila_logo.png" alt="WiLA" class="w-full h-full object-cover rounded-full" onerror="this.src='b02_badge.png'">
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm text-cyan-400">WiLA DIRECTOR</span>
+            <span class="text-[9.5px] px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono">OBS DOCK</span>
+          </div>
+          <span class="text-[10px] text-slate-400 block">Operator Remote Console • 0 ms BroadcastChannel</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 px-2 py-0.8 rounded bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-[10px] font-medium">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>STAGE TERHUBUNG</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: MASTER SCENE SWITCHER (5 BUTTONS) -->
+    <section class="mt-3">
+      <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase block mb-1.5">PILIH SCENE OBS / PROYEKTOR</span>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnSceneMultiview" onclick="switchScene('multiview')" class="btn-scene active col-span-2 py-2 px-3 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 hover:text-white font-bold text-xs flex items-center justify-between transition-all">
+          <span class="flex items-center gap-2">
+            <span class="text-cyan-400">⊞</span>
+            <span>SCENE 1: 3-KOLOM MULTIVIEW (KOMPARASI SEREMPAK)</span>
+          </span>
+          <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Utama</span>
+        </button>
+
+        <button id="btnSceneRoom1" onclick="switchScene('room1')" class="btn-scene py-2 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all">
+          <span class="text-cyan-400">⌖</span>
+          <span>1. Lab N208 (S1)</span>
+        </button>
+
+        <button id="btnSceneRoom2" onclick="switchScene('room2')" class="btn-scene py-2 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all">
+          <span class="text-cyan-400">⌖</span>
+          <span>2. Lab N208 (S2)</span>
+        </button>
+
+        <button id="btnSceneRoom3" onclick="switchScene('room3')" class="btn-scene py-2 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all">
+          <span class="text-cyan-400">⌖</span>
+          <span>3. Ruang Kerja FK</span>
+        </button>
+
+        <button id="btnSceneLiveOpi" onclick="switchScene('live_opi')" class="btn-scene py-2 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-rose-300 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all">
+          <span class="text-rose-400">⚡</span>
+          <span>Hardware Live OPi</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 2: MASTER PLAYBACK TRANSPORT -->
+    <section class="mt-4 p-3 rounded-lg bg-slate-900/90 border border-slate-800">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">KONTROL PEMUTARAN MASTER</span>
+        <span id="transportTimeDisplay" class="font-mono text-xs font-bold text-cyan-300">00:00 / 02:10</span>
+      </div>
+
+      <!-- Scrubber Slider -->
+      <div class="mb-3">
+        <input id="masterScrubber" type="range" min="0" max="130" step="0.1" value="0" oninput="onScrub(this.value)" class="w-full cursor-pointer">
+      </div>
+
+      <!-- Transport Buttons Bar -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnMasterPlay" onclick="togglePlayPause()" class="flex-1 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-950 transition-all">
+          <span id="playIcon">▶</span>
+          <span id="playText">PUTAR SEMUA</span>
+        </button>
+
+        <!-- Speed Selectors -->
+        <div class="flex items-center rounded-lg bg-slate-800 border border-slate-700 p-0.5 text-xs">
+          <button onclick="setRate(0.5)" class="px-2 py-1 rounded text-slate-300 hover:text-white font-mono" id="rate05">0.5x</button>
+          <button onclick="setRate(1.0)" class="px-2 py-1 rounded bg-cyan-700 text-white font-bold font-mono" id="rate10">1.0x</button>
+          <button onclick="setRate(1.5)" class="px-2 py-1 rounded text-slate-300 hover:text-white font-mono" id="rate15">1.5x</button>
+          <button onclick="setRate(2.0)" class="px-2 py-1 rounded text-slate-300 hover:text-white font-mono" id="rate20">2.0x</button>
+        </div>
+
+        <button onclick="seekTo(0)" title="Restart dari Awal" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs">
+          ↺
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: EVENT NAVIGATION BY ROOM -->
+    <section class="mt-4">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">LOMPAT KEJADIAN &amp; VERIFIKASI SIDANG</span>
+      </div>
+
+      <!-- Room Navigation Tabs -->
+      <div class="flex border-b border-slate-800 text-xs mb-3">
+        <button id="tabRoom1" onclick="selectRoomTab(1)" class="btn-room-tab active py-1.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+          Lab N208 (S1)
+        </button>
+        <button id="tabRoom2" onclick="selectRoomTab(2)" class="btn-room-tab py-1.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+          Lab N208 (S2)
+        </button>
+        <button id="tabRoom3" onclick="selectRoomTab(3)" class="btn-room-tab py-1.5 px-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+          Ruang Kerja FK
+        </button>
+      </div>
+
+      <!-- Active Room Event Cards Container -->
+      <div class="space-y-3">
+        <!-- Falls Section -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-slate-300">Uji Jatuh Lansia (Ground Truth Fall):</span>
+            <span id="fallCountBadge" class="text-[10px] font-mono text-cyan-400">5 Kejadian</span>
+          </div>
+          <div id="fallsContainer" class="grid grid-cols-1 gap-1.5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- ADL Verification Section -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-slate-300">Uji Verifikasi Supresi False Alarm (ADL):</span>
+            <span id="adlCountBadge" class="text-[10px] font-mono text-amber-400">8 Aktivitas</span>
+          </div>
+          <div id="adlsContainer" class="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto pr-1">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FOOTER TIPS & OBS DOCK GUIDE -->
+  <footer class="mt-4 pt-3 border-t border-slate-800 text-[10px] text-slate-500 flex items-center justify-between">
+    <span>WiLA Controller • BroadcastChannel API</span>
+    <button onclick="showObsGuide()" class="text-cyan-400 hover:underline">Cara Pasang di OBS Dock ➔</button>
+  </footer>
+
+  <!-- OBS GUIDE MODAL -->
+  <div id="obsModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-[#0B1526] rounded-xl border border-slate-700 p-4 max-w-sm w-full shadow-2xl">
+      <h3 class="font-bold text-sm text-cyan-300 mb-2">Panduan Pasang Custom Browser Dock di OBS</h3>
+      <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-300 mb-4">
+        <li>Buka software <b>OBS Studio</b> di laptop Anda.</li>
+        <li>Klik menu atas: <b>Docks</b> ➔ <b>Custom Browser Docks...</b></li>
+        <li>Beri Nama: <b>WiLA Director</b>.</li>
+        <li>Masukkan URL controller ini (misal via Live Server atau path file).</li>
+        <li>Klik <b>Apply</b>. Dock controller akan langsung muncul menyatu di dalam jendela OBS Studio!</li>
+      </ol>
+      <button onclick="hideObsGuide()" class="w-full py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-semibold text-xs">
+        Tutup Panduan
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const ROOM_KEYS = [
+      'Lab N208 - Rekaman 1 (152751)',
+      'Lab N208 - Rekaman 2 (153058)',
+      'Ruang Kerja - Orang 2'
+    ];
+
+    let activeScene = 'multiview';
+    let isPlaying = false;
+    let currentRate = 1.0;
+    let selectedRoomIdx = 0; // 0: Room1, 1: Room2, 2: Room3
+
+    const obsBus = new BroadcastChannel('wila_obs_bus');
+
+    function switchScene(sceneName) {
+      activeScene = sceneName;
+      // Update UI buttons
+      document.querySelectorAll('.btn-scene').forEach(btn => btn.classList.remove('active'));
+      if (sceneName === 'multiview') document.getElementById('btnSceneMultiview').classList.add('active');
+      if (sceneName === 'room1') document.getElementById('btnSceneRoom1').classList.add('active');
+      if (sceneName === 'room2') document.getElementById('btnSceneRoom2').classList.add('active');
+      if (sceneName === 'room3') document.getElementById('btnSceneRoom3').classList.add('active');
+      if (sceneName === 'live_opi') document.getElementById('btnSceneLiveOpi').classList.add('active');
+
+      // Send broadcast
+      obsBus.postMessage({ type: 'SET_SCENE', scene: sceneName });
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      updatePlayButtonUI();
+      obsBus.postMessage({ type: isPlaying ? 'PLAY' : 'PAUSE' });
+    }
+
+    function updatePlayButtonUI() {
+      const playIcon = document.getElementById('playIcon');
+      const playText = document.getElementById('playText');
+      const btn = document.getElementById('btnMasterPlay');
+      if (isPlaying) {
+        playIcon.innerText = '⏸';
+        playText.innerText = 'JEDA (PAUSE)';
+        btn.className = 'flex-1 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all';
+      } else {
+        playIcon.innerText = '▶';
+        playText.innerText = 'PUTAR SEMUA';
+        btn.className = 'flex-1 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-950 transition-all';
+      }
+    }
+
+    function onScrub(val) {
+      const time = parseFloat(val);
+      document.getElementById('transportTimeDisplay').innerText = `${formatTime(time)} / 02:10`;
+      obsBus.postMessage({ type: 'SEEK', room: 'all', time: time });
+    }
+
+    function seekTo(time) {
+      document.getElementById('masterScrubber').value = time;
+      document.getElementById('transportTimeDisplay').innerText = `${formatTime(time)} / 02:10`;
+      obsBus.postMessage({ type: 'SEEK', room: 'all', time: time });
+    }
+
+    function setRate(rate) {
+      currentRate = rate;
+      ['05', '10', '15', '20'].forEach(id => {
+        document.getElementById(`rate${id}`).className = 'px-2 py-1 rounded text-slate-300 hover:text-white font-mono';
+      });
+      const key = rate === 0.5 ? '05' : (rate === 1.0 ? '10' : (rate === 1.5 ? '15' : '20'));
+      document.getElementById(`rate${key}`).className = 'px-2 py-1 rounded bg-cyan-700 text-white font-bold font-mono';
+      obsBus.postMessage({ type: 'SET_RATE', rate: rate });
+    }
+
+    function selectRoomTab(roomNum) {
+      selectedRoomIdx = roomNum - 1;
+      document.querySelectorAll('.btn-room-tab').forEach((t, i) => {
+        if (i === selectedRoomIdx) t.classList.add('active');
+        else t.classList.remove('active');
+      });
+      renderEventsForSelectedRoom();
+    }
+
+    function renderEventsForSelectedRoom() {
+      const roomKey = ROOM_KEYS[selectedRoomIdx];
+      const info = window.roomsData ? window.roomsData[roomKey] : null;
+      const fallsContainer = document.getElementById('fallsContainer');
+      const adlsContainer = document.getElementById('adlsContainer');
+
+      fallsContainer.innerHTML = '';
+      adlsContainer.innerHTML = '';
+
+      if (!info) return;
+
+      // Populate Falls
+      const falls = info.falls || [];
+      document.getElementById('fallCountBadge').innerText = `${falls.length} Kejadian`;
+      falls.forEach(f => {
+        const jumpTime = Math.max(0, f.fall_start_sec - 2.0);
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between hover:border-slate-700 transition-all';
+        card.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-rose-950 text-rose-300 border border-rose-800 text-[10px] font-bold flex items-center justify-center">#${f.fall_no}</span>
+            <div>
+              <span class="text-xs font-semibold text-slate-200">Kejadian Jatuh #${f.fall_no}</span>
+              <span class="text-[10px] font-mono text-slate-400 block">${f.mm_ss} • Durasi: ${f.duration_sec}s</span>
+            </div>
+          </div>
+          <button onclick="jumpToEvent(${jumpTime})" class="px-2.5 py-1 rounded bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] flex items-center gap-1 shadow">
+            <span>Lompat</span> <span>⚡</span>
+          </button>
+        `;
+        fallsContainer.appendChild(card);
+      });
+
+      // Populate ADLs
+      const adls = (window.falseAlarmsData && window.falseAlarmsData[roomKey]) ? window.falseAlarmsData[roomKey] : [];
+      document.getElementById('adlCountBadge').innerText = `${adls.length} Aktivitas`;
+      adls.forEach(a => {
+        const jumpTime = Math.max(0, a.time_sec - 1.5);
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded bg-slate-900 border border-slate-800 flex items-center justify-between hover:border-slate-700 transition-all';
+        card.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-950 text-amber-300 border border-amber-800 text-[10px] font-bold flex items-center justify-center">#${a.fa_no}</span>
+            <div>
+              <span class="text-xs font-medium text-slate-200">${a.label}</span>
+              <span class="text-[10px] font-mono text-slate-400 block">${a.mm_ss} • Disaring</span>
+            </div>
+          </div>
+          <button onclick="jumpToEvent(${jumpTime})" class="px-2 py-1 rounded bg-amber-600/90 hover:bg-amber-500 text-white font-medium text-[10px]">
+            Lompat
+          </button>
+        `;
+        adlsContainer.appendChild(card);
+      });
+    }
+
+    function jumpToEvent(timeSec) {
+      seekTo(timeSec);
+      if (!isPlaying) {
+        togglePlayPause();
+      }
+    }
+
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showObsGuide() {
+      document.getElementById('obsModal').classList.remove('hidden');
+    }
+
+    function hideObsGuide() {
+      document.getElementById('obsModal').classList.add('hidden');
+    }
+
+    // Spacebar shortcut for Play/Pause
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderEventsForSelectedRoom();
+    });
+  </script>
+</body>
+</html>
