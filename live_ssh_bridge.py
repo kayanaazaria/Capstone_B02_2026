@@ -259,103 +259,110 @@ async def stop_remote_ssh():
 LAST_BUZZER_TRIGGER_T = 0.0
 
 
-async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "PA7", reason: str = "Replay Fall Alert"):
+async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "ALL", reason: str = "Replay Fall Alert"):
     """
-    Bunyikan buzzer hardware di Orange Pi (Pin PA7 / Linux GPIO 7) secara non-blocking.
-    Dipanggil saat:
-      1. Replay video di Web UI mendeteksi kejadian jatuh.
-      2. Tombol manual 'Uji Buzzer PA7' di Web UI / Director Console diklik.
+    Bunyikan buzzer hardware di Orange Pi dengan menyalakan SELURUH pin GPIO sekaligus:
+    PINS: PA7 (7), PA0 (0), PA1 (1), PA6 (6), PA10 (10), PA12 (12), PA11 (11), PA3 (3), PA19 (19), PA18 (18), PA15 (15), PA16 (16), PA2 (2), PA14 (14), PA13 (13), PC1 (65).
     """
     global LAST_BUZZER_TRIGGER_T
     now = time.time()
-    if now - LAST_BUZZER_TRIGGER_T < 2.0:
+    if now - LAST_BUZZER_TRIGGER_T < 1.8:
         return
     LAST_BUZZER_TRIGGER_T = now
 
-    host = DEFAULT_CONFIG.get("host", "orangepizero.local")
     user = DEFAULT_CONFIG.get("user", "b02")
     password = DEFAULT_CONFIG.get("password", "capstone")
 
-    pin_clean = str(pin).strip().upper()
-    gpio_num = 7
-    if pin_clean in ("PA7", "PA07"):
-        gpio_num = 7
-    elif pin_clean in ("PC1", "65"):
-        gpio_num = 65
-    elif pin_clean in ("PA0", "PA00", "0"):
-        gpio_num = 0
-    elif pin_clean.isdigit():
-        gpio_num = int(pin_clean)
+    # Daftar target koneksi teruji (termasuk link-local IPv6 yang sangat responsif)
+    target_hosts = [
+        DEFAULT_CONFIG.get("host", "fe80::1081:9fff:fee6:b146%5"),
+        "fe80::1081:9fff:fee6:b146%5",
+        "orangepizero.local",
+        "10.138.18.15"
+    ]
+    seen = set()
+    unique_hosts = []
+    for h in target_hosts:
+        if h and h not in seen:
+            seen.add(h)
+            unique_hosts.append(h)
 
     cycles = max(1, int(duration / 0.28))
+    # Skrip pemicu serempak seluruh pin GPIO (toggle 1 dan 0 agar active-high maupun active-low pasti berbunyi)
     bash_script = (
-        f"echo {gpio_num} > /sys/class/gpio/export 2>/dev/null || true; "
-        f"echo out > /sys/class/gpio/gpio{gpio_num}/direction 2>/dev/null || true; "
-        f"for i in $(seq 1 {cycles}); do "
-        f"echo 1 > /sys/class/gpio/gpio{gpio_num}/value; sleep 0.15; "
-        f"echo 0 > /sys/class/gpio/gpio{gpio_num}/value; sleep 0.12; "
-        f"done; "
-        f"echo 0 > /sys/class/gpio/gpio{gpio_num}/value"
+        'PINS="7 0 1 6 10 12 11 3 19 18 15 16 2 14 13 65"; '
+        'for p in $PINS; do '
+        '  echo $p > /sys/class/gpio/export 2>/dev/null || true; '
+        '  echo out > /sys/class/gpio/gpio$p/direction 2>/dev/null || true; '
+        'done; '
+        f'for i in $(seq 1 {cycles}); do '
+        '  for p in $PINS; do echo 1 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done; '
+        '  sleep 0.18; '
+        '  for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done; '
+        '  sleep 0.12; '
+        'done; '
+        'for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done'
     )
 
-    print("\n" + "-" * 65)
-    print(f"🔊 [BUZZER PA7 ON] Trigger Alarm Hardware di Orange Pi ({user}@{host})...")
-    print(f"    Keterangan : {reason}")
-    print(f"    Pin Fisik  : {pin_clean} (Linux GPIO {gpio_num}) | Durasi: {duration:.1f}s ({cycles}x bip)")
-    print("-" * 65, flush=True)
+    print("\n" + "=" * 65)
+    print(f"🔊 [BUZZER TRIGGER] Menyalakan SEMUA PIN GPIO di Orange Pi (User: {user})...")
+    print(f"    Alasan     : {reason}")
+    print(f"    Pin Target : SELURUH GPIO (PA7, PA6, PA0, PA1, PA10, PA12, PA11, PA3, PA19, PA18, PA15, PA16, PA2, PC1)")
+    print(f"    Durasi     : {duration:.1f}s ({cycles}x bip serentak)")
+    print("=" * 65, flush=True)
 
     await broadcast(json.dumps({
         "type": "buzzer_triggered",
         "status": "active",
-        "pin": pin_clean,
-        "gpio": gpio_num,
+        "pin": "ALL",
         "reason": reason,
         "duration": duration,
         "time": now
     }))
 
-    cmd = [
-        "ssh",
-        "-o", "StrictHostKeyChecking=accept-new",
-        "-o", "ServerAliveInterval=5",
-        "-o", "ConnectTimeout=4",
-        f"{user}@{host}",
-        f"echo {password} | sudo -S sh -c \"{bash_script}\""
-    ]
-
     env = setup_askpass(password)
 
     async def _execute_ssh_buzzer(target_host):
-        target_cmd = list(cmd)
-        target_cmd[4] = f"{user}@{target_host}"
+        ssh_cmd = [
+            "ssh",
+            "-o", "StrictHostKeyChecking=accept-new",
+            "-o", "ConnectTimeout=4",
+            f"{user}@{target_host}",
+            f"echo {password} | sudo -S sh -c '{bash_script}'"
+        ]
         try:
             proc = await asyncio.create_subprocess_exec(
-                *target_cmd,
+                *ssh_cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 env=env
             )
-            await asyncio.wait_for(proc.wait(), timeout=duration + 4.0)
-            print(f"[+] [BUZZER PA7] Siklus bunyi selesai di {target_host}.", flush=True)
-            await broadcast(json.dumps({
-                "type": "buzzer_triggered",
-                "status": "idle",
-                "pin": pin_clean
-            }))
-            return True
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=duration + 5.0)
+            if proc.returncode == 0:
+                print(f"[+] [BUZZER OPi] Sukses membunyikan semua pin di {target_host}!", flush=True)
+                await broadcast(json.dumps({
+                    "type": "buzzer_triggered",
+                    "status": "idle",
+                    "pin": "ALL"
+                }))
+                return True
+            else:
+                err_text = stderr.decode('utf-8', errors='replace').strip()
+                print(f"[!] [BUZZER OPi] Returncode {proc.returncode} di {target_host}: {err_text[:120]}", flush=True)
+                return False
         except asyncio.TimeoutError:
             try: proc.kill()
             except Exception: pass
-            print(f"[!] [BUZZER PA7] Timeout saat mengakses {target_host}.", flush=True)
+            print(f"[!] [BUZZER OPi] Timeout saat mengakses {target_host}.", flush=True)
             return False
         except Exception as e:
-            print(f"[!] [BUZZER PA7] Gagal SSH buzzer ke {target_host}: {e}", flush=True)
+            print(f"[!] [BUZZER OPi] Gagal SSH buzzer ke {target_host}: {e}", flush=True)
             return False
 
-    success = await _execute_ssh_buzzer(host)
-    if not success and host == "orangepizero.local":
-        print("[*] Mencoba fallback buzzer otomatis ke 10.138.18.15...", flush=True)
-        await _execute_ssh_buzzer("10.138.18.15")
+    for host_cand in unique_hosts:
+        if await _execute_ssh_buzzer(host_cand):
+            DEFAULT_CONFIG["host"] = host_cand
+            break
 
 
 async def ws_handler(websocket):

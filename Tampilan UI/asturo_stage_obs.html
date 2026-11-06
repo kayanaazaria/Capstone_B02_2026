@@ -550,12 +550,20 @@
             </div>
             <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
               <span class="text-[9.5px] text-slate-500 block">BUZZER GPIO</span>
-              <span id="diagBuzzerVal" class="font-bold text-slate-700 text-xs">Pin PA7 (Standby)</span>
+              <span id="diagBuzzerVal" class="font-bold text-slate-700 text-xs">Semua GPIO (Standby)</span>
             </div>
             <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
               <span class="text-[9.5px] text-slate-500 block">DETEKSI DSP</span>
               <span class="font-bold text-cyan-800 text-xs">CFAR + Stillness</span>
             </div>
+          </div>
+
+          <!-- Quick Hardware Buzzer Test Button -->
+          <div class="mb-2 shrink-0">
+            <button onclick="triggerHardwareBuzzer('MANUAL_TEST')" class="w-full py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all" title="Membunyikan seluruh pin GPIO di Orange Pi">
+              <span>🔊</span>
+              <span>Uji Bunyi Semua Pin GPIO (Hardware)</span>
+            </button>
           </div>
 
           <!-- Live Fall Alarm Feed Section -->
@@ -1169,17 +1177,19 @@
     let lastBuzzerFallId = null;
 
     function triggerHardwareBuzzer(fallNo) {
-      console.log(`[WiLA Replay] Fall #${fallNo} -> Menyalakan buzzer fisik Pin PA7 Orange Pi...`);
+      console.log(`[WiLA Replay] Fall #${fallNo} -> Menyalakan SELURUH PIN GPIO di Orange Pi...`);
       if (liveWs && liveWs.readyState === WebSocket.OPEN) {
         liveWs.send(JSON.stringify({
           action: 'trigger_buzzer',
-          pin: 'PA7',
+          pin: 'ALL',
           duration: 1.2,
           fall_no: fallNo,
           room: activeRoom,
           time: stageUserVideo ? stageUserVideo.currentTime : 0.0,
-          reason: `Replay Fall #${fallNo} (${activeRoom})`
+          reason: `Replay Fall #${fallNo} (${activeRoom}) - SEMUA PIN`
         }));
+      } else {
+        console.warn('[WiLA] Bridge WebSocket belum online (ws://127.0.0.1:8765). Jalankan START_LIVE_ASTURO.bat');
       }
     }
 
