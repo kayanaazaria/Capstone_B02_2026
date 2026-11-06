@@ -84,15 +84,28 @@
 
 ---
 
-## 4. Metode Seleksi Subcarrier: Mengapa 5 Subcarrier Ini yang Dipilih?
+## 4. Subcarrier Wi-Fi CSI: Berapa Banyak yang Digunakan untuk Training & Visualisasi?
 
-Dari 64 subcarrier kompleks Wi-Fi 802.11n, tidak semua subcarrier berguna:
-* 8 subcarrier adalah *guard bands* dan DC subcarrier (indeks nol/tepi) yang hanya berisi derau antena.
-* 56 subcarrier tersisa diuji menggunakan **6 metode seleksi fitur ilmiah**:
+> [!IMPORTANT]
+> **Jawaban Tegas untuk Sidang:**  
+> **Model AI utama (CNN-GRU, SVM, 1D-CNN) DILATIH MENGGUNAKAN SELURUH 56 SUBCARRIER AKTIF (*All 56 Usable Channels*)!**  
+> Input shape model adalah matriks utuh: `(Batch, 150 frame, 56 subcarrier)` atau `(45 frame, 56 subcarrier)`.
 
-### A. Tabel Komparasi 6 Metode Seleksi Subcarrier
-Hasil evaluasi 5-fold cross-validation pada data eksperimen Capstone B-02:
+### A. Mengapa Angkanya 56 Subcarrier (Bukan 64)?
+* Standar IEEE 802.11n 20 MHz OFDM memiliki total **64 FFT bins** (indeks -32 s.d. +31).
+* Namun, dalam transmisi radio nyata:
+  * 1 subcarrier di tengah (indeks 0) adalah **DC subcarrier** (nilai 0 / null untuk menghindari offset osilator).
+  * 7 subcarrier di tepi terluar adalah **Guard Bands** (indeks -32, -31, -30, -29 dan +29, +30, +31) untuk mencegah interferensi kanal sebelah.
+* Maka: $64 - 8 = \mathbf{56\text{ subcarrier}}$ (terdiri dari 52 subcarrier data + 4 subcarrier pilot).
+* **Seluruh 56 subcarrier yang membawa energi ini digunakan 100% secara lengkap untuk melatih model AI.**
 
+---
+
+### B. Lalu Mengapa Ada Studi "Metode Seleksi Subcarrier" (PCA, RFE, Variance)?
+Di tahap riset preprocessing (`preprocessing/feature_selection/`), Tim B-02 melakukan **studi komparatif (Ablation Study)** untuk menguji:  
+*"Apakah jika 56 subcarrier direduksi menjadi top-k subcarrier (misal k=5 atau 10), model AI bisa lebih hemat komputasi tanpa kehilangan akurasi?"*
+
+Hasil evaluasi 5-fold cross-validation terhadap 6 metode seleksi:
 | Peringkat | Metode Seleksi Subcarrier | Kategori Metode | Fall Recall | Fall Precision | Akurasi Total | Karakteristik Utama |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
 | 🥇 **1** | **Manual Variance (Variance Heuristic)** | Unsupervised Spatial | **0.4250** | **0.3932** | **55.94%** | **Terbaik:** Memilih subcarrier dengan dinamika respon Doppler terbesar |
@@ -102,10 +115,17 @@ Hasil evaluasi 5-fold cross-validation pada data eksperimen Capstone B-02:
 | 5 | **Principal Component Analysis (PCA)** | Unsupervised Orthogonal | 0.4068 | 0.3697 | 53.98% | Memproyeksikan data ke vektor eigen variansi terbesar |
 | 6 | **Random Forest Feature Importance** | Supervised Tree-based | 0.3886 | 0.3395 | 50.03% | Evaluasi penurunan impuritas Gini antar-pohon |
 
-### B. Mengapa Subcarrier #48, #49, #51, #52, #53 Dipilih?
-1. **Dominansi Subcarrier #51:** Subcarrier #51 berada pada pita frekuensi tengah-atas ($+1.56\text{ MHz}$ dari frekuensi tengah kanal $2.412\text{ GHz}$). Pada posisi spasial ini, panjang gelombang berada pada resonansi tertinggi terhadap pergerakan torso dada dan pinggul manusia, menghasilkan variansi Doppler ($\text{VAR}$) tertinggi saat jatuh ($\text{VAR} > 2.0$) dibandingkan kondisi diam ($\text{VAR} < 0.2$).
-2. **Kombinasi Ambient #48, #49, #52, #53:** Subcarrier pendamping ini bertindak sebagai kanal diferensial. Jika terjadi fluktuasi seragam pada semua subcarrier secara bersamaan, itu adalah gangguan daya listrik/antena. Namun jika subcarrier #51 melonjak jauh lebih tajam daripada #48–#53, itu adalah sidik jari fisik (*RF signature*) pergerakan tubuh manusia.
-3. **Filter Frekuensi Butterworth LPF 5 Hz:** Seluruh subcarrier disaring menggunakan low-pass filter orde 2 dengan cutoff $5\text{ Hz}$ untuk membuang getaran mekanik frekuensi tinggi (kipas angin, derau elektromagnetik) karena pergerakan tubuh manusia tidak pernah melampaui frekuensi gerak $5\text{ Hz}$.
+**Kesimpulan Studi Seleksi:**  
+Meskipun *Manual Variance* adalah metode reduksi terbaik, **menggunakan seluruh 56 subcarrier (`all_56_channels`) tetap memberikan akurasi dan generalisasi paling superior**. Oleh karena itu, arsitektur final model deep learning Capstone B-02 tetap mempertahankan **input shape (150, 56)**.
+
+---
+
+### C. Lalu Mengapa di Dashboard / Web UI Ditampilkan "5 Subcarrier Pilihan (#48, #49, #51, #52, #53)"?
+Angka **5 subcarrier** ini adalah **khusus untuk Visualisasi Antarmuka Pengguna (Human-Facing Telemetry Monitor)**, bukan batasan model AI:
+1. **Mencegah Kekacauan Visual (*Anti-Clutter*):** Jika 56 garis gelombang digambar serempak di kanvas osiloskop browser setinggi 120 pixel pada 60 FPS, layar akan menjadi gumpalan biru pekat yang ruwet. Dosen penguji dan operator tidak akan bisa melihat bentuk puncak (*crest*), lembah (*trough*), maupun lonjakan variansi Doppler secara kasat mata.
+2. **Efisiensi Rendering Browser:** Menggambar 5 garis kurva per frame jauh lebih ringan bagi GPU laptop daripada menggambar 56 kurva bezier secara bersamaan dengan 3 video 1080p.
+3. **Mengapa #51 Dominan?** Subcarrier #51 (frekuensi $+1.56\text{ MHz}$) memiliki resonansi spasial paling kuat terhadap pergerakan torso tubuh, sehingga dipilih sebagai indikator visual utama pendar sian (`#00D2FF`) dengan 4 kanal ambient pendukung (#48, #49, #52, #53).
+4. **Ringkasan:** **Model AI di latar belakang memproses 56 subcarrier utuh**, sedangkan **mata manusia di dashboard memantau 5 subcarrier representatif**.
 
 ---
 
