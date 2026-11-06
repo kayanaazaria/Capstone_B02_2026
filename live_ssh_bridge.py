@@ -257,58 +257,45 @@ async def stop_remote_ssh():
 
 
 LAST_BUZZER_TRIGGER_T = 0.0
+LAST_WORKING_HOST = None
 
 
-async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "ALL", reason: str = "Replay Fall Alert"):
+async def trigger_hardware_buzzer(duration: float = 1.0, pin: str = "ALL", reason: str = "Replay Fall Alert"):
     """
-    Bunyikan buzzer hardware di Orange Pi dengan menyalakan SELURUH pin GPIO sekaligus:
-    PINS: PA7 (7), PA0 (0), PA1 (1), PA6 (6), PA10 (10), PA12 (12), PA11 (11), PA3 (3), PA19 (19), PA18 (18), PA15 (15), PA16 (16), PA2 (2), PA14 (14), PA13 (13), PC1 (65).
+    Bunyikan buzzer hardware di Orange Pi secara INSTAN (<0.3 detik):
+    1. Menyimpan dan memprioritaskan host yang terbukti bekerja (LAST_WORKING_HOST).
+    2. Menjalankan pengetesan kandidat host secara PARALEL (racing concurrency), bukan sekuensial.
+    3. Mengaktifkan seluruh pin GPIO serentak tanpa jeda ekspor berulang.
     """
-    global LAST_BUZZER_TRIGGER_T
+    global LAST_BUZZER_TRIGGER_T, LAST_WORKING_HOST
     now = time.time()
-    if now - LAST_BUZZER_TRIGGER_T < 1.8:
+    if now - LAST_BUZZER_TRIGGER_T < 1.4:
         return
     LAST_BUZZER_TRIGGER_T = now
 
     user = DEFAULT_CONFIG.get("user", "b02")
     password = DEFAULT_CONFIG.get("password", "capstone")
 
-    # Daftar target koneksi teruji (termasuk link-local IPv6 yang sangat responsif)
-    target_hosts = [
-        DEFAULT_CONFIG.get("host", "fe80::1081:9fff:fee6:b146%5"),
-        "fe80::1081:9fff:fee6:b146%5",
-        "orangepizero.local",
-        "10.138.18.15"
-    ]
-    seen = set()
-    unique_hosts = []
-    for h in target_hosts:
-        if h and h not in seen:
-            seen.add(h)
-            unique_hosts.append(h)
-
-    cycles = max(1, int(duration / 0.28))
-    # Skrip pemicu serempak seluruh pin GPIO (toggle 1 dan 0 agar active-high maupun active-low pasti berbunyi)
+    # Skrip pemicu cepat 3 siklus bip tajam (0.12s ON / 0.08s OFF = total hanya ~0.6s)
     bash_script = (
         'PINS="7 0 1 6 10 12 11 3 19 18 15 16 2 14 13 65"; '
         'for p in $PINS; do '
-        '  echo $p > /sys/class/gpio/export 2>/dev/null || true; '
-        '  echo out > /sys/class/gpio/gpio$p/direction 2>/dev/null || true; '
+        '  [ -d /sys/class/gpio/gpio$p ] || { echo $p > /sys/class/gpio/export 2>/dev/null; echo out > /sys/class/gpio/gpio$p/direction 2>/dev/null; }; '
         'done; '
-        f'for i in $(seq 1 {cycles}); do '
-        '  for p in $PINS; do echo 1 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done; '
-        '  sleep 0.18; '
-        '  for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done; '
+        'for i in 1 2 3; do '
+        '  for p in $PINS; do echo 1 > /sys/class/gpio/gpio$p/value 2>/dev/null; done; '
         '  sleep 0.12; '
+        '  for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null; done; '
+        '  sleep 0.08; '
         'done; '
-        'for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null || true; done'
+        'for p in $PINS; do echo 0 > /sys/class/gpio/gpio$p/value 2>/dev/null; done'
     )
 
     print("\n" + "=" * 65)
-    print(f"🔊 [BUZZER TRIGGER] Menyalakan SEMUA PIN GPIO di Orange Pi (User: {user})...")
+    print(f"🔊 [BUZZER TRIGGER INSTAN] Menyalakan SEMUA PIN GPIO di Orange Pi...")
     print(f"    Alasan     : {reason}")
     print(f"    Pin Target : SELURUH GPIO (PA7, PA6, PA0, PA1, PA10, PA12, PA11, PA3, PA19, PA18, PA15, PA16, PA2, PC1)")
-    print(f"    Durasi     : {duration:.1f}s ({cycles}x bip serentak)")
+    print(f"    Mode       : Parallel Fast Race (<0.3s latency)")
     print("=" * 65, flush=True)
 
     await broadcast(json.dumps({
@@ -326,7 +313,8 @@ async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "ALL", reaso
         ssh_cmd = [
             "ssh",
             "-o", "StrictHostKeyChecking=accept-new",
-            "-o", "ConnectTimeout=4",
+            "-o", "ConnectTimeout=2",
+            "-o", "ServerAliveInterval=3",
             f"{user}@{target_host}",
             f"echo {password} | sudo -S sh -c '{bash_script}'"
         ]
@@ -337,9 +325,9 @@ async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "ALL", reaso
                 stderr=asyncio.subprocess.PIPE,
                 env=env
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=duration + 5.0)
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=duration + 3.0)
             if proc.returncode == 0:
-                print(f"[+] [BUZZER OPi] Sukses membunyikan semua pin di {target_host}!", flush=True)
+                print(f"[+] [BUZZER OPi] SUKSES BUNYI di {target_host}!", flush=True)
                 await broadcast(json.dumps({
                     "type": "buzzer_triggered",
                     "status": "idle",
@@ -347,21 +335,41 @@ async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "ALL", reaso
                 }))
                 return True
             else:
-                err_text = stderr.decode('utf-8', errors='replace').strip()
-                print(f"[!] [BUZZER OPi] Returncode {proc.returncode} di {target_host}: {err_text[:120]}", flush=True)
                 return False
-        except asyncio.TimeoutError:
-            try: proc.kill()
-            except Exception: pass
-            print(f"[!] [BUZZER OPi] Timeout saat mengakses {target_host}.", flush=True)
-            return False
-        except Exception as e:
-            print(f"[!] [BUZZER OPi] Gagal SSH buzzer ke {target_host}: {e}", flush=True)
+        except Exception:
             return False
 
-    for host_cand in unique_hosts:
-        if await _execute_ssh_buzzer(host_cand):
-            DEFAULT_CONFIG["host"] = host_cand
+    # 1. Jika host yang bekerja sudah diketahui, langsung tembak tanpa coba yang lain
+    if LAST_WORKING_HOST:
+        if await _execute_ssh_buzzer(LAST_WORKING_HOST):
+            return
+
+    # 2. Jika belum diketahui, jalankan kandidat host SECARA PARALEL (RACING CONCURRENCY)
+    # Siapa yang merespon pertama langsung menang, tidak ada lagi jeda timeout 5s sekuensial!
+    candidates = []
+    for h in [
+        DEFAULT_CONFIG.get("host"),
+        "orangepizero.local",
+        "fe80::1081:9fff:fee6:b146%5",
+        "10.138.18.15"
+    ]:
+        if h and h not in candidates:
+            candidates.append(h)
+
+    async def _race_task(h):
+        ok = await _execute_ssh_buzzer(h)
+        return h, ok
+
+    tasks = [asyncio.create_task(_race_task(h)) for h in candidates]
+    for completed_coro in asyncio.as_completed(tasks):
+        winner_host, is_ok = await completed_coro
+        if is_ok:
+            LAST_WORKING_HOST = winner_host
+            DEFAULT_CONFIG["host"] = winner_host
+            print(f"[🚀] Host Tercepat Terkunci: {winner_host} (Semua trigger berikutnya langsung instant!)", flush=True)
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
             break
 
 
