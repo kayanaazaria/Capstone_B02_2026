@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WiLA - OBS Telemetry Stage</title>
+  <title>WiLA - OBS Telemetry Stage (Clinical Light)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="rooms_data.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,8 +12,8 @@
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #060B13;
-      color: #E2E8F0;
+      background-color: #F1F5F9;
+      color: #1E293B;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -22,7 +22,7 @@
     .font-mono {
       font-family: 'JetBrains Mono', monospace;
     }
-    /* Smooth transitions between scenes */
+    /* Strictly control scene visibility with !important */
     .scene-view {
       display: none !important;
     }
@@ -32,41 +32,51 @@
     #scene-multiview.active {
       display: grid !important;
     }
-    /* Custom pulse animations */
-    @keyframes alertPulse {
-      0%, 100% { border-color: rgba(220, 38, 38, 0.9); box-shadow: 0 0 15px rgba(220, 38, 38, 0.4); }
-      50% { border-color: rgba(239, 68, 68, 1); box-shadow: 0 0 25px rgba(239, 68, 68, 0.7); }
+    /* Clinical Card Styling */
+    .clinical-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
     }
-    .border-alert-pulse {
-      animation: alertPulse 1.2s infinite;
+    /* Custom pulse animations for medical alerts */
+    @keyframes alertBorderPulse {
+      0%, 100% { border-color: rgba(220, 38, 38, 0.7); box-shadow: 0 0 12px rgba(220, 38, 38, 0.3); }
+      50% { border-color: rgba(239, 68, 68, 1); box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
     }
-    /* Subtle scrollbar hiding for clean broadcast */
+    .card-alert-pulse {
+      animation: alertBorderPulse 1.2s infinite;
+      border-color: #DC2626 !important;
+    }
     ::-webkit-scrollbar { display: none; }
   </style>
 </head>
-<body class="h-screen w-screen flex flex-col bg-[#050A12] text-slate-100">
+<body class="h-screen w-screen flex flex-col bg-[#F1F5F9] text-slate-800">
 
-  <!-- TOP CLINICAL BROADCAST HEADER (52px height) -->
-  <header class="h-[52px] px-4 flex items-center justify-between border-b border-slate-800/80 bg-[#070E1A]/95 backdrop-blur z-30 shrink-0">
-    <!-- Left: WiLA Identity -->
+  <!-- ================================================================= -->
+  <!-- TOP CLINICAL BROADCAST HEADER (Deep Navy #0B192C matching logo)   -->
+  <!-- ================================================================= -->
+  <header class="h-[52px] px-4 flex items-center justify-between border-b border-slate-800 bg-[#0B192C] text-white shadow-md z-30 shrink-0">
+    <!-- Left: WiLA Identity & Medical Badge -->
     <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-full border border-cyan-500/40 bg-slate-900 overflow-hidden flex items-center justify-center p-0.5 shadow-sm shadow-cyan-950">
-        <img src="wila_logo.png" alt="WiLA" class="w-full h-full object-cover rounded-full" onerror="this.src='b02_badge.png'">
+      <div class="relative flex-shrink-0">
+        <img src="wila_logo.png" alt="WiLA Logo" class="w-8 h-8 rounded-full ring-1 ring-cyan-400/50 object-cover bg-[#0B192C]" onerror="this.src='b02_badge.png'" />
+        <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-400 border border-[#0B192C] rounded-full"></span>
       </div>
       <div class="flex flex-col">
         <div class="flex items-center gap-2">
-          <span class="font-extrabold text-sm tracking-wider text-cyan-400">WiLA</span>
-          <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 tracking-wider">TELEMETRY STAGE</span>
-          <span class="text-xs text-slate-500">|</span>
-          <span class="text-xs font-medium text-slate-300">Deteksi Jatuh Wi-Fi CSI Lansia</span>
+          <span class="font-extrabold text-sm tracking-wider text-white">WiLA</span>
+          <span class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-cyan-950/90 text-[#00D2FF] border border-cyan-800/60 font-mono tracking-wider">TELEMETRI STAGE</span>
+          <img src="b02_badge.png" alt="Tim B-02" class="w-5 h-5 rounded-full ring-1 ring-white/20 object-cover" title="Capstone Tim B-02 DTETI FT UGM" />
+          <span class="text-xs text-slate-400">|</span>
+          <span class="text-xs font-medium text-slate-200">Deteksi Jatuh Lansia Wi-Fi CSI</span>
         </div>
         <span class="text-[10px] text-slate-400">Tim B-02 DTETI FT UGM • Cascaded DSP (CFAR + Stillness) &amp; RF-CNN</span>
       </div>
     </div>
 
-    <!-- Center: Active Scene Pill -->
+    <!-- Center: Active Scene Badge Pill -->
     <div class="flex items-center gap-2">
-      <div id="scenePill" class="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/70 text-cyan-300 border border-cyan-700/60 text-xs font-semibold tracking-wide shadow-sm">
+      <div id="scenePill" class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/90 text-cyan-300 border border-slate-700 text-xs font-semibold tracking-wide shadow-inner">
         <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
         <span id="sceneTitleText">SCENE 1: 3-KOLOM MULTIVIEW (KOMPARASI SEREMPAK)</span>
       </div>
@@ -74,276 +84,298 @@
 
     <!-- Right: Telemetry & Director Bus Status -->
     <div class="flex items-center gap-3">
-      <div class="flex items-center gap-2 px-2.5 py-1 rounded bg-slate-900/90 border border-slate-800 text-xs">
+      <div class="flex items-center gap-2 px-2.5 py-1 rounded bg-slate-900/90 border border-slate-700 text-xs">
         <span class="text-slate-400 text-[11px]">TIMECODE:</span>
         <span id="headerTimecode" class="font-mono font-bold text-cyan-300 text-xs">00:00 / 02:10</span>
       </div>
-      <div id="busStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/70 border border-emerald-800/60 text-emerald-300 text-[11px] font-medium">
+      <div id="busStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/90 border border-emerald-800 text-emerald-300 text-[11px] font-medium">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         <span id="busStatusText">OBS SYNC AKTIF</span>
       </div>
-      <button id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F)" class="p-1.5 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs">
+      <button id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F)" class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- MAIN SCENE CONTAINER (Fill available height, zero scroll) -->
-  <main class="flex-1 relative w-full h-[calc(100vh-52px)] overflow-hidden">
+  <!-- ================================================================= -->
+  <!-- BROADCAST TRANSITION STINGER OVERLAY (Deep Navy #0B192C + Cyan)   -->
+  <!-- ================================================================= -->
+  <div id="transitionOverlay" class="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-[#0B192C]/95 backdrop-blur-sm opacity-0 transition-all duration-300 transform scale-105">
+    <div class="relative flex flex-col items-center p-6 rounded-2xl bg-[#071322] border border-cyan-500/30 shadow-2xl max-w-md w-full mx-4">
+      <!-- Outer Glowing Pulsing Ring -->
+      <div class="w-16 h-16 rounded-full bg-[#0B192C] border-2 border-cyan-400 p-1 shadow-[0_0_25px_rgba(0,210,255,0.4)] flex items-center justify-center animate-pulse mb-3">
+        <img src="wila_logo.png" alt="WiLA Logo" class="w-full h-full object-cover rounded-full" onerror="this.src='b02_badge.png'">
+      </div>
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-[11px] font-mono font-bold text-cyan-400 tracking-widest uppercase">WiLA TELEMETRY SWITCH</span>
+      </div>
+      <div id="transTargetScene" class="text-sm font-extrabold text-white text-center tracking-wide">
+        MEMUAT SCENE...
+      </div>
+      <!-- Progress Bar Sweep -->
+      <div class="w-56 h-1.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
+        <div id="transProgressBar" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-300 w-0 transition-all duration-300"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN SCENE CONTAINER (Fill available height, zero scroll, light background) -->
+  <main class="flex-1 relative w-full h-[calc(100vh-52px)] overflow-hidden bg-[#F1F5F9]">
 
     <!-- ================================================================= -->
-    <!-- SCENE 1: 3-COLUMN MULTIVIEW (SIDE-BY-SIDE ALL 3 ROOMS)            -->
+    <!-- SCENE 1: 3-COLUMN MULTIVIEW (WHITE CLINICAL CARDS)                -->
     <!-- ================================================================= -->
     <div id="scene-multiview" class="scene-view active w-full h-full p-2.5 grid grid-cols-3 gap-2.5">
 
       <!-- COLUMN 1: LAB N208 (SESI 1) -->
-      <div id="colCard1" class="flex flex-col bg-[#08101E] rounded-lg border border-slate-800 overflow-hidden shadow-lg transition-all duration-200">
+      <div id="colCard1" class="clinical-card flex flex-col rounded-xl overflow-hidden transition-all duration-200">
         <!-- Room Pod Header -->
-        <div class="px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            <span class="text-xs font-bold text-white tracking-wide">LAB N208 (SESI 1)</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+            <span class="text-xs font-bold text-slate-800 tracking-wide">LAB N208 (SESI 1)</span>
           </div>
-          <span id="colStatusPill1" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/70">AMAN</span>
+          <span id="colStatusPill1" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">AMAN</span>
         </div>
 
         <!-- Video Viewport -->
-        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0">
+        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0 border-b border-slate-200">
           <video id="vid1" class="w-full h-full object-contain" playsinline muted loop></video>
           <!-- Dynamic Alert Banner Overlay -->
-          <div id="colAlert1" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded bg-rose-600/95 text-white font-bold text-[11px] text-center border border-rose-400 shadow-lg shadow-rose-950/80 animate-pulse tracking-wide">
+          <div id="colAlert1" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-[11px] text-center border border-rose-300 shadow-lg shadow-rose-950/50 animate-pulse tracking-wide">
             JATUH TERDETEKSI! Skor AI: 98.4%
           </div>
           <!-- Dynamic ADL Pill Overlay -->
-          <div id="colAdl1" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded bg-amber-600/95 text-white font-semibold text-[10px] text-center border border-amber-400 shadow-md">
+          <div id="colAdl1" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded-lg bg-amber-500 text-white font-semibold text-[10px] text-center border border-amber-300 shadow-md">
             Momen ADL Disaring (CFAR + Stillness)
           </div>
           <span id="colTimecode1" class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-cyan-300 border border-slate-800">00:00 / 02:10</span>
         </div>
 
-        <!-- CSI Oscilloscope Canvas Container -->
-        <div class="flex-1 flex flex-col p-2 bg-[#060C16] border-t border-slate-800/80 min-h-0">
-          <div class="flex items-center justify-between mb-1 shrink-0">
+        <!-- CSI Oscilloscope Canvas Container (Deep Monitor Inset inside White Card) -->
+        <div class="flex-1 flex flex-col p-2 bg-white min-h-0">
+          <div class="flex items-center justify-between mb-1 shrink-0 px-0.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold text-slate-300 tracking-wider">CSI OSILOSKOP (5 SC)</span>
-              <span class="text-[9px] text-slate-500">• 30 Hz</span>
+              <span class="text-[10.5px] font-bold text-slate-700 tracking-wider">CSI OSILOSKOP (5 SC)</span>
+              <span class="text-[9px] text-slate-400">• 30 Hz</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[9.5px] text-slate-400">VAR:</span>
-              <span id="colVar1" class="font-mono text-[10px] font-bold text-cyan-400">0.000</span>
+              <span class="text-[9.5px] text-slate-500 font-medium">VAR:</span>
+              <span id="colVar1" class="font-mono text-[10.5px] font-bold text-cyan-700">0.000</span>
             </div>
           </div>
-          <div class="flex-1 relative w-full h-full min-h-[75px] rounded bg-[#070E1A] border border-slate-800/90 overflow-hidden">
+          <div class="flex-1 relative w-full h-full min-h-[75px] rounded-lg bg-[#070E1A] border border-slate-300/80 overflow-hidden shadow-inner">
             <canvas id="colCanvas1" class="w-full h-full block"></canvas>
           </div>
         </div>
 
         <!-- Telemetry Summary Footer -->
-        <div class="px-2.5 py-1.5 bg-[#091222] border-t border-slate-800/90 flex items-center justify-between text-[10px] text-slate-300 shrink-0">
-          <div><span class="text-slate-500">Uji Jatuh:</span> <span class="font-bold text-slate-200">5 Kejadian (100% Lolos)</span></div>
-          <div><span class="text-slate-500">ADL:</span> <span class="font-medium text-slate-300">8 Disaring</span></div>
+        <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-600 shrink-0">
+          <div><span class="text-slate-400 font-medium">Uji Jatuh:</span> <span class="font-bold text-slate-700">5 Kejadian (100% Lolos)</span></div>
+          <div><span class="text-slate-400 font-medium">ADL:</span> <span class="font-semibold text-slate-700">8 Disaring</span></div>
         </div>
       </div>
 
       <!-- COLUMN 2: LAB N208 (SESI 2) -->
-      <div id="colCard2" class="flex flex-col bg-[#08101E] rounded-lg border border-slate-800 overflow-hidden shadow-lg transition-all duration-200">
+      <div id="colCard2" class="clinical-card flex flex-col rounded-xl overflow-hidden transition-all duration-200">
         <!-- Room Pod Header -->
-        <div class="px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            <span class="text-xs font-bold text-white tracking-wide">LAB N208 (SESI 2)</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+            <span class="text-xs font-bold text-slate-800 tracking-wide">LAB N208 (SESI 2)</span>
           </div>
-          <span id="colStatusPill2" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/70">AMAN</span>
+          <span id="colStatusPill2" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">AMAN</span>
         </div>
 
         <!-- Video Viewport -->
-        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0">
+        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0 border-b border-slate-200">
           <video id="vid2" class="w-full h-full object-contain" playsinline muted loop></video>
           <!-- Dynamic Alert Banner Overlay -->
-          <div id="colAlert2" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded bg-rose-600/95 text-white font-bold text-[11px] text-center border border-rose-400 shadow-lg shadow-rose-950/80 animate-pulse tracking-wide">
+          <div id="colAlert2" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-[11px] text-center border border-rose-300 shadow-lg shadow-rose-950/50 animate-pulse tracking-wide">
             JATUH TERDETEKSI! Skor AI: 97.9%
           </div>
           <!-- Dynamic ADL Pill Overlay -->
-          <div id="colAdl2" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded bg-amber-600/95 text-white font-semibold text-[10px] text-center border border-amber-400 shadow-md">
+          <div id="colAdl2" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded-lg bg-amber-500 text-white font-semibold text-[10px] text-center border border-amber-300 shadow-md">
             Momen ADL Disaring (CFAR + Stillness)
           </div>
           <span id="colTimecode2" class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-cyan-300 border border-slate-800">00:00 / 02:08</span>
         </div>
 
         <!-- CSI Oscilloscope Canvas Container -->
-        <div class="flex-1 flex flex-col p-2 bg-[#060C16] border-t border-slate-800/80 min-h-0">
-          <div class="flex items-center justify-between mb-1 shrink-0">
+        <div class="flex-1 flex flex-col p-2 bg-white min-h-0">
+          <div class="flex items-center justify-between mb-1 shrink-0 px-0.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold text-slate-300 tracking-wider">CSI OSILOSKOP (5 SC)</span>
-              <span class="text-[9px] text-slate-500">• 30 Hz</span>
+              <span class="text-[10.5px] font-bold text-slate-700 tracking-wider">CSI OSILOSKOP (5 SC)</span>
+              <span class="text-[9px] text-slate-400">• 30 Hz</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[9.5px] text-slate-400">VAR:</span>
-              <span id="colVar2" class="font-mono text-[10px] font-bold text-cyan-400">0.000</span>
+              <span class="text-[9.5px] text-slate-500 font-medium">VAR:</span>
+              <span id="colVar2" class="font-mono text-[10.5px] font-bold text-cyan-700">0.000</span>
             </div>
           </div>
-          <div class="flex-1 relative w-full h-full min-h-[75px] rounded bg-[#070E1A] border border-slate-800/90 overflow-hidden">
+          <div class="flex-1 relative w-full h-full min-h-[75px] rounded-lg bg-[#070E1A] border border-slate-300/80 overflow-hidden shadow-inner">
             <canvas id="colCanvas2" class="w-full h-full block"></canvas>
           </div>
         </div>
 
         <!-- Telemetry Summary Footer -->
-        <div class="px-2.5 py-1.5 bg-[#091222] border-t border-slate-800/90 flex items-center justify-between text-[10px] text-slate-300 shrink-0">
-          <div><span class="text-slate-500">Uji Jatuh:</span> <span class="font-bold text-slate-200">5 Kejadian (100% Lolos)</span></div>
-          <div><span class="text-slate-500">ADL:</span> <span class="font-medium text-slate-300">6 Disaring</span></div>
+        <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-600 shrink-0">
+          <div><span class="text-slate-400 font-medium">Uji Jatuh:</span> <span class="font-bold text-slate-700">5 Kejadian (100% Lolos)</span></div>
+          <div><span class="text-slate-400 font-medium">ADL:</span> <span class="font-semibold text-slate-700">6 Disaring</span></div>
         </div>
       </div>
 
       <!-- COLUMN 3: RUANG KERJA FK -->
-      <div id="colCard3" class="flex flex-col bg-[#08101E] rounded-lg border border-slate-800 overflow-hidden shadow-lg transition-all duration-200">
+      <div id="colCard3" class="clinical-card flex flex-col rounded-xl overflow-hidden transition-all duration-200">
         <!-- Room Pod Header -->
-        <div class="px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            <span class="text-xs font-bold text-white tracking-wide">RUANG KERJA FK (KANTOR)</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+            <span class="text-xs font-bold text-slate-800 tracking-wide">RUANG KERJA FK (KANTOR)</span>
           </div>
-          <span id="colStatusPill3" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/70">AMAN</span>
+          <span id="colStatusPill3" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">AMAN</span>
         </div>
 
         <!-- Video Viewport -->
-        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0">
+        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden shrink-0 border-b border-slate-200">
           <video id="vid3" class="w-full h-full object-contain" playsinline muted loop></video>
           <!-- Dynamic Alert Banner Overlay -->
-          <div id="colAlert3" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded bg-rose-600/95 text-white font-bold text-[11px] text-center border border-rose-400 shadow-lg shadow-rose-950/80 animate-pulse tracking-wide">
+          <div id="colAlert3" class="hidden absolute top-2 inset-x-2 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-[11px] text-center border border-rose-300 shadow-lg shadow-rose-950/50 animate-pulse tracking-wide">
             JATUH TERDETEKSI! Skor AI: 99.1%
           </div>
           <!-- Dynamic ADL Pill Overlay -->
-          <div id="colAdl3" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded bg-amber-600/95 text-white font-semibold text-[10px] text-center border border-amber-400 shadow-md">
+          <div id="colAdl3" class="hidden absolute top-2 inset-x-2 px-2 py-1 rounded-lg bg-amber-500 text-white font-semibold text-[10px] text-center border border-amber-300 shadow-md">
             Momen ADL Disaring (CFAR + Stillness)
           </div>
           <span id="colTimecode3" class="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-cyan-300 border border-slate-800">00:00 / 05:26</span>
         </div>
 
         <!-- CSI Oscilloscope Canvas Container -->
-        <div class="flex-1 flex flex-col p-2 bg-[#060C16] border-t border-slate-800/80 min-h-0">
-          <div class="flex items-center justify-between mb-1 shrink-0">
+        <div class="flex-1 flex flex-col p-2 bg-white min-h-0">
+          <div class="flex items-center justify-between mb-1 shrink-0 px-0.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold text-slate-300 tracking-wider">CSI OSILOSKOP (5 SC)</span>
-              <span class="text-[9px] text-slate-500">• 30 Hz</span>
+              <span class="text-[10.5px] font-bold text-slate-700 tracking-wider">CSI OSILOSKOP (5 SC)</span>
+              <span class="text-[9px] text-slate-400">• 30 Hz</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[9.5px] text-slate-400">VAR:</span>
-              <span id="colVar3" class="font-mono text-[10px] font-bold text-cyan-400">0.000</span>
+              <span class="text-[9.5px] text-slate-500 font-medium">VAR:</span>
+              <span id="colVar3" class="font-mono text-[10.5px] font-bold text-cyan-700">0.000</span>
             </div>
           </div>
-          <div class="flex-1 relative w-full h-full min-h-[75px] rounded bg-[#070E1A] border border-slate-800/90 overflow-hidden">
+          <div class="flex-1 relative w-full h-full min-h-[75px] rounded-lg bg-[#070E1A] border border-slate-300/80 overflow-hidden shadow-inner">
             <canvas id="colCanvas3" class="w-full h-full block"></canvas>
           </div>
         </div>
 
         <!-- Telemetry Summary Footer -->
-        <div class="px-2.5 py-1.5 bg-[#091222] border-t border-slate-800/90 flex items-center justify-between text-[10px] text-slate-300 shrink-0">
-          <div><span class="text-slate-500">Uji Jatuh:</span> <span class="font-bold text-slate-200">8 Kejadian (100% Lolos)</span></div>
-          <div><span class="text-slate-500">ADL:</span> <span class="font-medium text-slate-300">8 Disaring</span></div>
+        <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-600 shrink-0">
+          <div><span class="text-slate-400 font-medium">Uji Jatuh:</span> <span class="font-bold text-slate-700">8 Kejadian (100% Lolos)</span></div>
+          <div><span class="text-slate-400 font-medium">ADL:</span> <span class="font-semibold text-slate-700">8 Disaring</span></div>
         </div>
       </div>
 
     </div>
 
     <!-- ================================================================= -->
-    <!-- SCENE 2, 3, 4: SINGLE ROOM FOCUSED CINEMATIC VIEWS                -->
+    <!-- SCENE 2, 3, 4: SINGLE ROOM FOCUSED CLINICAL VIEWS                 -->
     <!-- ================================================================= -->
-    <div id="scene-single" class="scene-view w-full h-full p-3 flex-col gap-3">
+    <div id="scene-single" class="scene-view w-full h-full p-2.5 flex flex-col gap-2.5">
       <!-- Upper Section: Large Video (Left) + Detailed Clinical Metrics (Right) -->
-      <div class="flex-1 flex gap-3 min-h-0">
-        <!-- Big Video Viewport (70% width) -->
-        <div class="flex-[7] bg-[#08101E] rounded-lg border border-slate-800 relative flex flex-col overflow-hidden shadow-xl">
-          <div class="px-3 py-2 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex-1 flex gap-2.5 min-h-0">
+        <!-- Big Video Viewport Card (70% width) -->
+        <div class="clinical-card flex-[7] rounded-xl relative flex flex-col overflow-hidden">
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
-              <span id="singleRoomName" class="text-xs font-bold text-white tracking-wide">LAB N208 (SESI 1)</span>
-              <span class="text-slate-500">|</span>
-              <span id="singleSourceInfo" class="text-[11px] text-slate-400">5 Kejadian Jatuh Terverifikasi</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span>
+              <span id="singleRoomName" class="text-xs font-bold text-slate-800 tracking-wide">LAB N208 (SESI 1)</span>
+              <span class="text-slate-400">|</span>
+              <span id="singleSourceInfo" class="text-[11px] text-slate-500">5 Kejadian Jatuh Terverifikasi</span>
             </div>
-            <span id="singleStatusPill" class="text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">PASIEN NORMAL / AMAN</span>
+            <span id="singleStatusPill" class="text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">PASIEN NORMAL / AMAN</span>
           </div>
 
           <div class="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
             <video id="singleVid" class="w-full h-full object-contain" playsinline muted loop></video>
             <!-- Large Fall Alert Banner -->
-            <div id="singleAlertBanner" class="hidden absolute top-3 inset-x-4 px-4 py-2.5 rounded-lg bg-rose-600/95 text-white font-extrabold text-sm text-center border-2 border-rose-300 shadow-2xl animate-pulse">
+            <div id="singleAlertBanner" class="hidden absolute top-3 inset-x-4 px-4 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm text-center border-2 border-rose-300 shadow-2xl animate-pulse">
               ALARM: JATUH TERDETEKSI! Skor AI: <span id="singleAlertScore">98.4%</span> • CFAR Trigger (Kejadian #<span id="singleAlertNo">1</span>)
             </div>
             <!-- Large ADL Banner -->
-            <div id="singleAdlBanner" class="hidden absolute top-3 inset-x-4 px-4 py-2 rounded-lg bg-amber-600/95 text-white font-bold text-xs text-center border border-amber-300 shadow-xl">
+            <div id="singleAdlBanner" class="hidden absolute top-3 inset-x-4 px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs text-center border border-amber-300 shadow-xl">
               Momen ADL Terverifikasi: <span id="singleAdlLabel">Bangkit Berdiri</span> (Disaring Cascaded DSP)
             </div>
             <span id="singleTimecode" class="absolute bottom-2 left-3 px-2 py-0.5 rounded bg-black/80 font-mono text-xs text-cyan-300 border border-slate-800">00:00 / 02:10</span>
           </div>
         </div>
 
-        <!-- Telemetry & Diagnostic Sidebar (30% width) -->
-        <div class="flex-[3] bg-[#08101E] rounded-lg border border-slate-800 p-3 flex flex-col justify-between overflow-y-auto">
+        <!-- Telemetry & Diagnostic Sidebar Card (30% width) -->
+        <div class="clinical-card flex-[3] rounded-xl p-3 flex flex-col justify-between overflow-y-auto">
           <div>
-            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-              <span class="text-xs font-bold text-cyan-300 tracking-wider">DIAGNOSTIK TELEMETRI</span>
-              <span class="text-[10px] font-mono text-slate-400">DSP CASCADED</span>
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+              <span class="text-xs font-bold text-slate-800 tracking-wider">DIAGNOSTIK TELEMETRI</span>
+              <span class="text-[10px] font-mono text-slate-500">DSP CASCADED</span>
             </div>
 
             <!-- Metric Cards -->
-            <div class="grid grid-cols-2 gap-2 my-2.5">
-              <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
-                <span class="text-[10px] text-slate-400 block">SENSITIVITAS</span>
-                <span class="text-sm font-bold text-emerald-400">100.0%</span>
-                <span class="text-[9px] text-slate-500 block">0 Kejadian Luput</span>
+            <div class="grid grid-cols-2 gap-2 my-2">
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <span class="text-[9.5px] text-slate-500 block">SENSITIVITAS</span>
+                <span class="text-sm font-extrabold text-emerald-700">100.0%</span>
+                <span class="text-[9px] text-slate-400 block">0 Kejadian Luput</span>
               </div>
-              <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
-                <span class="text-[10px] text-slate-400 block">SUPRESI FALSE ALARM</span>
-                <span class="text-sm font-bold text-cyan-400">100.0%</span>
-                <span class="text-[9px] text-slate-500 block">Filter Stillness Siaga</span>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <span class="text-[9.5px] text-slate-500 block">SUPRESI FALSE ALARM</span>
+                <span class="text-sm font-extrabold text-cyan-700">100.0%</span>
+                <span class="text-[9px] text-slate-400 block">Filter Stillness Siaga</span>
               </div>
             </div>
 
-            <div class="space-y-2 mt-3">
-              <div class="bg-slate-900/60 p-2 rounded border border-slate-800/80">
-                <span class="text-[10px] text-slate-400 block">AMBANG BATAS CFAR (TH)</span>
-                <span class="text-xs font-mono font-bold text-slate-200">0.70 Adaptif (OS-CFAR)</span>
+            <div class="space-y-1.5 mt-2">
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <span class="text-[9.5px] text-slate-500 block">AMBANG BATAS CFAR (TH)</span>
+                <span class="text-xs font-mono font-bold text-slate-800">0.70 Adaptif (OS-CFAR)</span>
               </div>
-              <div class="bg-slate-900/60 p-2 rounded border border-slate-800/80">
-                <span class="text-[10px] text-slate-400 block">MODEL DEEP/ML INFERENCE</span>
-                <span class="text-xs font-mono font-bold text-slate-200">RF-CNN Classifier (20 Subcarrier Window)</span>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <span class="text-[9.5px] text-slate-500 block">MODEL DEEP/ML INFERENCE</span>
+                <span class="text-xs font-mono font-bold text-slate-800">RF-CNN Classifier (20 Subcarrier Window)</span>
               </div>
-              <div class="bg-slate-900/60 p-2 rounded border border-slate-800/80">
-                <span class="text-[10px] text-slate-400 block">HARDWARE PENGIRIM &amp; PENERIMA</span>
-                <span class="text-xs font-mono font-bold text-slate-200">ESP32-S3 TX ➔ Orange Pi Zero RX (802.11n)</span>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <span class="text-[9.5px] text-slate-500 block">HARDWARE PENGIRIM &amp; PENERIMA</span>
+                <span class="text-xs font-mono font-bold text-slate-800">ESP32-S3 TX ➔ Orange Pi Zero RX (802.11n)</span>
               </div>
             </div>
           </div>
 
-          <div class="p-2.5 rounded bg-cyan-950/40 border border-cyan-800/40 text-[10px] text-cyan-300">
-            <span class="font-bold block mb-0.5">Dual-Stage Verification Architecture:</span>
+          <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200 text-[10px] text-cyan-900 leading-relaxed mt-2">
+            <span class="font-bold block mb-0.5 text-cyan-950">Dual-Stage Verification Architecture:</span>
             Stage 1 menyaring pergerakan normal (ADL). Stage 2 memastikan fase diam pasca-jatuh (stillness) sebelum alarm audio diaktifkan.
           </div>
         </div>
       </div>
 
       <!-- Lower Section: Wide High-Resolution CSI Oscilloscope (Height ~140px) -->
-      <div class="h-[140px] bg-[#08101E] rounded-lg border border-slate-800 p-2.5 flex flex-col shrink-0">
-        <div class="flex items-center justify-between mb-1.5 shrink-0">
+      <div class="clinical-card h-[140px] rounded-xl p-2.5 flex flex-col shrink-0">
+        <div class="flex items-center justify-between mb-1.5 shrink-0 px-1">
           <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-white tracking-wider">STRIP TELEMETRI GELOMBANG WI-FI CSI (5 SUBCARRIER PILIHAN)</span>
-            <span class="text-[10px] text-slate-400">• Filter Butterworth LPF 5Hz + Normalisasi Sinyal Adaptif</span>
+            <span class="text-xs font-bold text-slate-800 tracking-wider">STRIP TELEMETRI GELOMBANG WI-FI CSI (5 SUBCARRIER PILIHAN)</span>
+            <span class="text-[10px] text-slate-500">• Filter Butterworth LPF 5Hz + Normalisasi Sinyal Adaptif</span>
           </div>
           <div class="flex items-center gap-4 text-xs">
             <div class="flex items-center gap-1.5">
-              <span class="text-slate-400 text-[11px]">VARIANSI DOPPLER:</span>
-              <span id="singleVarVal" class="font-mono font-bold text-cyan-400">0.000</span>
+              <span class="text-slate-500 text-[11px] font-medium">VARIANSI DOPPLER:</span>
+              <span id="singleVarVal" class="font-mono font-bold text-cyan-700">0.000</span>
             </div>
             <div class="flex items-center gap-2 text-[10px]">
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#00D2FF]"></span> <span class="text-slate-300">SC #51 (Dominan)</span></span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#38BDF8]"></span> <span class="text-slate-400">SC #52</span></span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#818CF8]"></span> <span class="text-slate-400">SC #53</span></span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#0284C7]"></span> <span class="text-slate-400">SC #49</span></span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#0369A1]"></span> <span class="text-slate-400">SC #48</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#00D2FF]"></span> <span class="text-slate-700 font-semibold">SC #51 (Dominan)</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#38BDF8]"></span> <span class="text-slate-500">SC #52</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#818CF8]"></span> <span class="text-slate-500">SC #53</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#0284C7]"></span> <span class="text-slate-500">SC #49</span></span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-1 rounded bg-[#0369A1]"></span> <span class="text-slate-500">SC #48</span></span>
             </div>
           </div>
         </div>
-        <div class="flex-1 relative w-full h-full rounded bg-[#060C16] border border-slate-800 overflow-hidden">
+        <div class="flex-1 relative w-full h-full rounded-lg bg-[#070E1A] border border-slate-300/80 overflow-hidden shadow-inner">
           <canvas id="singleCanvas" class="w-full h-full block"></canvas>
         </div>
       </div>
@@ -352,67 +384,67 @@
     <!-- ================================================================= -->
     <!-- SCENE 5: HARDWARE LIVE ORANGE PI ZERO (REAL SENSOR ONLY)          -->
     <!-- ================================================================= -->
-    <div id="scene-live_opi" class="scene-view w-full h-full p-3 flex-col gap-3">
+    <div id="scene-live_opi" class="scene-view w-full h-full p-2.5 flex flex-col gap-2.5">
       <!-- Live Hardware Top Status Card -->
-      <div class="bg-[#08101E] rounded-lg border border-slate-800 p-3 flex items-center justify-between shrink-0">
+      <div class="clinical-card rounded-xl p-3 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-3 h-3 rounded-full bg-rose-500" id="liveHardwareDot"></div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-white tracking-wide">STREAM SENSOR FISIK HARDWARE: ORANGE PI ZERO + ESP32</span>
-              <span id="liveWsStatusPill" class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-800/60 font-semibold">OFFLINE</span>
+              <span class="text-sm font-bold text-slate-800 tracking-wide">STREAM SENSOR FISIK HARDWARE: ORANGE PI ZERO + ESP32</span>
+              <span id="liveWsStatusPill" class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-semibold">OFFLINE</span>
             </div>
-            <span class="text-xs text-slate-400">Host Target: <b class="text-slate-200">10.138.18.15</b> / <b class="text-slate-200">orangepizero.local</b> • WebSocket Port: <b class="text-cyan-400 font-mono">8765</b></span>
+            <span class="text-xs text-slate-500">Host Target: <b class="text-slate-700">10.138.18.15</b> / <b class="text-slate-700">orangepizero.local</b> • WebSocket Port: <b class="text-cyan-700 font-mono">8765</b></span>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="reconnectLiveWs()" class="px-3 py-1.5 rounded bg-cyan-700/80 hover:bg-cyan-600 text-white font-medium text-xs border border-cyan-500/50 shadow">
+          <button onclick="reconnectLiveWs()" class="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-medium text-xs shadow-sm">
             Hubungkan Ulang Bridge
           </button>
         </div>
       </div>
 
       <!-- Gauges Grid -->
-      <div class="grid grid-cols-4 gap-3 shrink-0">
-        <div class="bg-[#08101E] p-3 rounded-lg border border-slate-800">
-          <span class="text-[10px] text-slate-400 uppercase tracking-wider block">FREKUENSI PAKET CSI</span>
-          <span id="liveRateVal" class="text-xl font-bold font-mono text-cyan-300">0.0 <span class="text-xs font-normal text-slate-400">Hz</span></span>
-          <span class="text-[9px] text-slate-500 block">Serial ESP32 ➔ Orange Pi</span>
+      <div class="grid grid-cols-4 gap-2.5 shrink-0">
+        <div class="clinical-card p-3 rounded-xl">
+          <span class="text-[10px] text-slate-500 uppercase tracking-wider block">FREKUENSI PAKET CSI</span>
+          <span id="liveRateVal" class="text-xl font-bold font-mono text-cyan-700">0.0 <span class="text-xs font-normal text-slate-400">Hz</span></span>
+          <span class="text-[9px] text-slate-400 block">Serial ESP32 ➔ Orange Pi</span>
         </div>
-        <div class="bg-[#08101E] p-3 rounded-lg border border-slate-800">
-          <span class="text-[10px] text-slate-400 uppercase tracking-wider block">KEKUATAN SINYAL (RSSI)</span>
-          <span id="liveRssiVal" class="text-xl font-bold font-mono text-slate-200">-- <span class="text-xs font-normal text-slate-400">dBm</span></span>
-          <span class="text-[9px] text-slate-500 block">Sinyal Wi-Fi 2.4 GHz</span>
+        <div class="clinical-card p-3 rounded-xl">
+          <span class="text-[10px] text-slate-500 uppercase tracking-wider block">KEKUATAN SINYAL (RSSI)</span>
+          <span id="liveRssiVal" class="text-xl font-bold font-mono text-slate-800">-- <span class="text-xs font-normal text-slate-400">dBm</span></span>
+          <span class="text-[9px] text-slate-400 block">Sinyal Wi-Fi 2.4 GHz</span>
         </div>
-        <div class="bg-[#08101E] p-3 rounded-lg border border-slate-800">
-          <span class="text-[10px] text-slate-400 uppercase tracking-wider block">SKOR AI PROBABILITAS JATUH</span>
+        <div class="clinical-card p-3 rounded-xl">
+          <span class="text-[10px] text-slate-500 uppercase tracking-wider block">SKOR AI PROBABILITAS JATUH</span>
           <div class="flex items-baseline gap-2">
-            <span id="liveScoreVal" class="text-xl font-bold font-mono text-emerald-400">0.00</span>
-            <span class="text-[10px] text-slate-500">Ambang: 0.70</span>
+            <span id="liveScoreVal" class="text-xl font-bold font-mono text-emerald-700">0.00</span>
+            <span class="text-[10px] text-slate-400">Ambang: 0.70</span>
           </div>
-          <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
-            <div id="liveScoreBar" class="bg-emerald-400 h-full w-0 transition-all duration-200"></div>
+          <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden">
+            <div id="liveScoreBar" class="bg-emerald-600 h-full w-0 transition-all duration-200"></div>
           </div>
         </div>
-        <div class="bg-[#08101E] p-3 rounded-lg border border-slate-800">
-          <span class="text-[10px] text-slate-400 uppercase tracking-wider block">STATUS BUZZER HARDWARE</span>
-          <span id="liveBuzzerVal" class="text-xl font-bold font-mono text-slate-300">STANDBY</span>
-          <span class="text-[9px] text-slate-500 block">Pin PA7 / Active Low GPIO</span>
+        <div class="clinical-card p-3 rounded-xl">
+          <span class="text-[10px] text-slate-500 uppercase tracking-wider block">STATUS BUZZER HARDWARE</span>
+          <span id="liveBuzzerVal" class="text-xl font-bold font-mono text-slate-700">STANDBY</span>
+          <span class="text-[9px] text-slate-400 block">Pin PA7 / Active Low GPIO</span>
         </div>
       </div>
 
-      <!-- Live Oscilloscope Card (Fills remaining height) -->
-      <div class="flex-1 bg-[#08101E] rounded-lg border border-slate-800 p-3 flex flex-col min-h-0">
+      <!-- Live Oscilloscope Card -->
+      <div class="clinical-card rounded-xl p-3 flex flex-col flex-1 min-h-0">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-white tracking-wider">LIVE TELEMETRY OSILOSKOP GELOMBANG FISIK CSI</span>
-            <span class="text-[10px] text-slate-400">• ESP32 Real-Time Serial Stream</span>
+            <span class="text-xs font-bold text-slate-800 tracking-wider">LIVE TELEMETRY OSILOSKOP GELOMBANG FISIK CSI</span>
+            <span class="text-[10px] text-slate-500">• ESP32 Real-Time Serial Stream</span>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-400">VARIANSI: <b id="liveVarVal" class="font-mono text-cyan-300">0.000</b></span>
+            <span class="text-xs text-slate-500">VARIANSI: <b id="liveVarVal" class="font-mono text-cyan-700">0.000</b></span>
           </div>
         </div>
-        <div class="flex-1 relative w-full h-full rounded bg-[#060C16] border border-slate-800 overflow-hidden">
+        <div class="flex-1 relative w-full h-full rounded-lg bg-[#070E1A] border border-slate-300/80 overflow-hidden shadow-inner">
           <canvas id="liveCanvas" class="w-full h-full block"></canvas>
         </div>
       </div>
@@ -421,33 +453,28 @@
   </main>
 
   <script>
-    // -------------------------------------------------------------------
-    // CONSTANTS & STATE
-    // -------------------------------------------------------------------
     const ROOM_KEYS = [
       'Lab N208 - Rekaman 1 (152751)',
       'Lab N208 - Rekaman 2 (153058)',
       'Ruang Kerja - Orang 2'
     ];
 
-    let currentScene = 'multiview'; // 'multiview' | 'room1' | 'room2' | 'room3' | 'live_opi'
+    let currentScene = 'multiview';
     let isMasterPlaying = false;
     let masterRate = 1.0;
     let masterTime = 0.0;
-    let singleRoomIndex = 0; // 0, 1, or 2
+    let singleRoomIndex = 0;
 
-    // Waveform configs (Medical Blue/Cyan Palette)
     const waveConfigs = [
-      { color: '#00D2FF', width: 2.2, alpha: 1.0, shadowBlur: 8, shadowColor: '#00D2FF' }, // SC#51 Dominant
-      { color: '#38BDF8', width: 1.4, alpha: 0.75, shadowBlur: 4, shadowColor: '#38BDF8' }, // SC#52
-      { color: '#818CF8', width: 1.3, alpha: 0.7, shadowBlur: 3, shadowColor: '#818CF8' },  // SC#53
-      { color: '#0284C7', width: 1.1, alpha: 0.55, shadowBlur: 2, shadowColor: '#0284C7' }, // SC#49
-      { color: '#0369A1', width: 1.0, alpha: 0.45, shadowBlur: 2, shadowColor: '#0369A1' }  // SC#48
+      { color: '#00D2FF', width: 2.2, alpha: 1.0, shadowBlur: 8, shadowColor: '#00D2FF' },
+      { color: '#38BDF8', width: 1.4, alpha: 0.75, shadowBlur: 4, shadowColor: '#38BDF8' },
+      { color: '#818CF8', width: 1.3, alpha: 0.7, shadowBlur: 3, shadowColor: '#818CF8' },
+      { color: '#0284C7', width: 1.1, alpha: 0.55, shadowBlur: 2, shadowColor: '#0284C7' },
+      { color: '#0369A1', width: 1.0, alpha: 0.45, shadowBlur: 2, shadowColor: '#0369A1' }
     ];
     const historyLen = 120;
     const waveGain = 4.8;
 
-    // Elements
     const sceneViews = {
       multiview: document.getElementById('scene-multiview'),
       single: document.getElementById('scene-single'),
@@ -469,20 +496,15 @@
     const singleCanvas = document.getElementById('singleCanvas');
     const liveCanvas = document.getElementById('liveCanvas');
 
-    // -------------------------------------------------------------------
-    // INITIALIZATION & URL PARAMS
-    // -------------------------------------------------------------------
     function init() {
-      // Check URL search params (e.g. ?scene=multiview or ?scene=room1)
       const urlParams = new URLSearchParams(window.location.search);
       const sceneParam = urlParams.get('scene');
       if (sceneParam) {
-        setScene(sceneParam);
+        setSceneDirect(sceneParam);
       } else {
-        setScene('multiview');
+        setSceneDirect('multiview');
       }
 
-      // Load video sources
       ROOM_KEYS.forEach((key, idx) => {
         const info = window.roomsData ? window.roomsData[key] : null;
         if (info && vids[idx]) {
@@ -492,17 +514,12 @@
         }
       });
 
-      // Canvas resizing
       window.addEventListener('resize', resizeAllCanvases);
       setTimeout(resizeAllCanvases, 200);
 
-      // Start main animation loop
       requestAnimationFrame(mainLoop);
-
-      // Connect to Live OPi WebSocket
       initLiveWs();
 
-      // Keyboard shortcut: F for fullscreen
       window.addEventListener('keydown', (e) => {
         if (e.key === 'f' || e.key === 'F') {
           toggleFullscreen();
@@ -528,19 +545,51 @@
     }
 
     // -------------------------------------------------------------------
-    // SCENE SWITCHING
+    // ANIMATED SCENE SWITCHING (Deep Navy #0B192C + Cyan Stinger Wipe)
     // -------------------------------------------------------------------
-    function setScene(sceneName) {
+    function getSceneDisplayTitle(s) {
+      if (s === 'multiview') return 'SCENE 1: 3-KOLOM MULTIVIEW (KOMPARASI SEREMPAK)';
+      if (s === 'room1') return 'SCENE 2: LAB N208 (SESI 1) - FOKUS LENGKAP';
+      if (s === 'room2') return 'SCENE 3: LAB N208 (SESI 2) - FOKUS LENGKAP';
+      if (s === 'room3') return 'SCENE 4: RUANG KERJA FK - FOKUS LENGKAP';
+      if (s === 'live_opi') return 'SCENE 5: HARDWARE LIVE SENSOR ORANGE PI ZERO';
+      return 'SCENE TELEMETRI';
+    }
+
+    function switchSceneWithTransition(sceneName) {
+      if (currentScene === sceneName) return;
+
+      const overlay = document.getElementById('transitionOverlay');
+      const targetText = document.getElementById('transTargetScene');
+      const progBar = document.getElementById('transProgressBar');
+
+      targetText.innerText = getSceneDisplayTitle(sceneName);
+      overlay.classList.remove('opacity-0', 'scale-105', 'pointer-events-none');
+      overlay.classList.add('opacity-100', 'scale-100');
+      progBar.style.width = '100%';
+
+      setTimeout(() => {
+        setSceneDirect(sceneName);
+        setTimeout(() => {
+          overlay.classList.remove('opacity-100', 'scale-100');
+          overlay.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+          setTimeout(() => {
+            overlay.classList.remove('scale-95');
+            progBar.style.width = '0%';
+          }, 250);
+        }, 120);
+      }, 180);
+    }
+
+    function setSceneDirect(sceneName) {
       currentScene = sceneName;
       const sceneTitleText = document.getElementById('sceneTitleText');
 
-      // Hide all scene containers first
       Object.values(sceneViews).forEach(el => el.classList.remove('active'));
 
       if (sceneName === 'multiview') {
         sceneViews.multiview.classList.add('active');
         sceneTitleText.innerText = 'SCENE 1: 3-KOLOM MULTIVIEW (KOMPARASI SEREMPAK)';
-        // Sync videos
         syncAllVideos();
       } else if (sceneName === 'room1' || sceneName === 'room2' || sceneName === 'room3') {
         sceneViews.single.classList.add('active');
@@ -549,12 +598,11 @@
       } else if (sceneName === 'live_opi') {
         sceneViews.live_opi.classList.add('active');
         sceneTitleText.innerText = 'SCENE 5: HARDWARE LIVE SENSOR ORANGE PI ZERO';
-        // Pause pre-recorded videos to save CPU
         vids.forEach(v => v.pause());
         singleVid.pause();
       }
 
-      setTimeout(resizeAllCanvases, 50);
+      setTimeout(resizeAllCanvases, 40);
     }
 
     function loadSingleRoom(idx) {
@@ -572,7 +620,7 @@
       document.getElementById('singleSourceInfo').innerText = info.source_info ? info.source_info.split('|')[0].trim() : '';
 
       const path = encodeURI(`${roomKey}/${info.video_file}`);
-      if (singleVid.src !== path) {
+      if (!singleVid.src.endsWith(path)) {
         singleVid.src = path;
         singleVid.load();
       }
@@ -582,7 +630,7 @@
     }
 
     function syncAllVideos() {
-      vids.forEach((v, idx) => {
+      vids.forEach((v) => {
         v.playbackRate = masterRate;
         if (isMasterPlaying) v.play().catch(() => {});
         else v.pause();
@@ -595,7 +643,7 @@
     }
 
     // -------------------------------------------------------------------
-    // BROADCASTCHANNEL LISTENER (DIRECTOR CONSOLE SYNC)
+    // BROADCASTCHANNEL LISTENER
     // -------------------------------------------------------------------
     const obsBus = new BroadcastChannel('wila_obs_bus');
 
@@ -604,7 +652,7 @@
       if (!msg) return;
 
       if (msg.type === 'SET_SCENE') {
-        setScene(msg.scene);
+        switchSceneWithTransition(msg.scene);
       } else if (msg.type === 'PLAY') {
         isMasterPlaying = true;
         syncAllVideos();
@@ -638,12 +686,12 @@
       const w = canvas.width;
       const h = canvas.height;
 
-      // Dark Clinical Navy Background
-      ctx.fillStyle = '#060C16';
+      // Dark Clinical Monitor Screen (#070E1A)
+      ctx.fillStyle = '#070E1A';
       ctx.fillRect(0, 0, w, h);
 
       // Fine Medical Gridlines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
       ctx.lineWidth = 1;
       const yStep = Math.max(15, h / 4);
       for (let y = yStep; y < h; y += yStep) {
@@ -655,7 +703,6 @@
 
       if (!waves || !waves[0]) return;
 
-      // Variance calculation
       const winStart = Math.max(0, curIdx - 30);
       const winEnd = Math.min(totalPts, curIdx + 1);
       if (winEnd > winStart) {
@@ -670,7 +717,6 @@
       const stepX = w / (historyLen - 1);
       const numCh = Math.min(5, waves.length);
 
-      // Draw subcarriers back to front (primary dominant on top)
       for (let s = numCh - 1; s >= 0; s--) {
         const cfg = waveConfigs[s] || waveConfigs[0];
         ctx.save();
@@ -686,7 +732,7 @@
           const ptIdx = curIdx - (historyLen - 1) + i;
           let val = 0;
           if (ptIdx >= 0 && ptIdx < totalPts) val = waves[s][ptIdx];
-          const y = centerY - val * (waveGain * (h / 140)); // Scale to canvas height
+          const y = centerY - val * (waveGain * (h / 140));
           if (i === 0) ctx.moveTo(0, y);
           else ctx.lineTo(i * stepX, y);
         }
@@ -711,7 +757,6 @@
     }
 
     function renderMultiviewScene() {
-      // Use vid1 as master timekeeper
       if (vids[0] && !vids[0].paused) {
         masterTime = vids[0].currentTime;
       }
@@ -725,20 +770,16 @@
         const curT = vid.currentTime || masterTime;
         document.getElementById(`colTimecode${idx + 1}`).innerText = `${formatTime(curT)} / ${formatTime(vid.duration || 130)}`;
 
-        // Check Fall Window
         let isFall = false;
-        let fallObj = null;
         if (info.falls) {
           for (const f of info.falls) {
             if (curT >= f.fall_start_sec - 0.5 && curT <= f.fall_end_sec + 2.0) {
               isFall = true;
-              fallObj = f;
               break;
             }
           }
         }
 
-        // Check ADL Window
         let isAdl = false;
         if (window.falseAlarmsData && window.falseAlarmsData[key]) {
           for (const a of window.falseAlarmsData[key]) {
@@ -749,7 +790,6 @@
           }
         }
 
-        // Update UI Alerts
         const alertEl = document.getElementById(`colAlert${idx + 1}`);
         const adlEl = document.getElementById(`colAdl${idx + 1}`);
         const statusPill = document.getElementById(`colStatusPill${idx + 1}`);
@@ -759,23 +799,22 @@
           alertEl.classList.remove('hidden');
           adlEl.classList.add('hidden');
           statusPill.innerText = '🚨 ALARM JATUH';
-          statusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white border border-rose-400 animate-pulse';
-          cardEl.classList.add('border-alert-pulse');
+          statusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white animate-pulse';
+          cardEl.classList.add('card-alert-pulse');
         } else if (isAdl) {
           alertEl.classList.add('hidden');
           adlEl.classList.remove('hidden');
           statusPill.innerText = '🛡️ ADL FILTER';
-          statusPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-600 text-white border border-amber-400';
-          cardEl.classList.remove('border-alert-pulse');
+          statusPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300';
+          cardEl.classList.remove('card-alert-pulse');
         } else {
           alertEl.classList.add('hidden');
           adlEl.classList.add('hidden');
           statusPill.innerText = 'AMAN';
-          statusPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/70';
-          cardEl.classList.remove('border-alert-pulse');
+          statusPill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+          cardEl.classList.remove('card-alert-pulse');
         }
 
-        // Draw CSI Oscilloscope
         const waves = info.waves;
         const sRate = info.sample_rate || 30.0;
         const totalPts = waves && waves[0] ? waves[0].length : 0;
@@ -795,7 +834,6 @@
       document.getElementById('headerTimecode').innerText = `${formatTime(curT)} / ${formatTime(singleVid.duration || 130)}`;
       document.getElementById('singleTimecode').innerText = `${formatTime(curT)} / ${formatTime(singleVid.duration || 130)}`;
 
-      // Check Fall Window
       let isFall = false;
       let fallObj = null;
       if (info.falls) {
@@ -808,7 +846,6 @@
         }
       }
 
-      // Check ADL Window
       let isAdl = false;
       let adlObj = null;
       if (window.falseAlarmsData && window.falseAlarmsData[roomKey]) {
@@ -830,21 +867,20 @@
         adlBanner.classList.add('hidden');
         document.getElementById('singleAlertNo').innerText = fallObj.fall_no || '1';
         statusPill.innerText = '🚨 ALARM: JATUH TERDETEKSI!';
-        statusPill.className = 'text-xs font-bold px-3 py-1 rounded bg-rose-600 text-white border border-rose-300 animate-pulse';
+        statusPill.className = 'text-xs font-bold px-3 py-1 rounded bg-rose-600 text-white animate-pulse';
       } else if (isAdl) {
         alertBanner.classList.add('hidden');
         adlBanner.classList.remove('hidden');
         document.getElementById('singleAdlLabel').innerText = adlObj.label || 'Gerakan ADL';
         statusPill.innerText = '🛡️ AKTIVITAS ADL (DISARING)';
-        statusPill.className = 'text-xs font-semibold px-3 py-1 rounded bg-amber-600 text-white border border-amber-300';
+        statusPill.className = 'text-xs font-semibold px-3 py-1 rounded bg-amber-100 text-amber-800 border border-amber-300';
       } else {
         alertBanner.classList.add('hidden');
         adlBanner.classList.add('hidden');
         statusPill.innerText = 'PASIEN NORMAL / AMAN';
-        statusPill.className = 'text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800';
+        statusPill.className = 'text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
       }
 
-      // Draw Single Waveform
       const waves = info.waves;
       const sRate = info.sample_rate || 30.0;
       const totalPts = waves && waves[0] ? waves[0].length : 0;
@@ -897,11 +933,11 @@
       const dot = document.getElementById('liveHardwareDot');
       if (isOnline) {
         pill.innerText = 'ONLINE (Port 8765)';
-        pill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold';
-        dot.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse';
+        pill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold';
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse';
       } else {
         pill.innerText = 'OFFLINE (Port 8765)';
-        pill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-800/60 font-semibold';
+        pill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-semibold';
         dot.className = 'w-3 h-3 rounded-full bg-rose-500';
       }
     }
@@ -915,7 +951,7 @@
       }
       if (msg.buzzer !== undefined) {
         document.getElementById('liveBuzzerVal').innerText = msg.buzzer ? '🚨 BUZZER AKTIF' : 'STANDBY';
-        document.getElementById('liveBuzzerVal').className = msg.buzzer ? 'text-xl font-bold font-mono text-rose-400 animate-pulse' : 'text-xl font-bold font-mono text-slate-300';
+        document.getElementById('liveBuzzerVal').className = msg.buzzer ? 'text-xl font-bold font-mono text-rose-600 animate-pulse' : 'text-xl font-bold font-mono text-slate-700';
       }
       if (msg.waves && Array.isArray(msg.waves)) {
         for (let s = 0; s < 5; s++) {
@@ -933,9 +969,6 @@
       drawWaveToCanvas(liveCanvas, liveHistory, curIdx, totalPts, varElem);
     }
 
-    // -------------------------------------------------------------------
-    // UTILITIES
-    // -------------------------------------------------------------------
     function formatTime(sec) {
       if (!sec || isNaN(sec)) return '00:00';
       const m = Math.floor(sec / 60);
@@ -951,7 +984,6 @@
       }
     }
 
-    // Initialize on window load
     window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
