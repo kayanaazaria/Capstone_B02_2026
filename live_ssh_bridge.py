@@ -219,6 +219,7 @@ async def start_remote_ssh(cfg):
         if rc != 0 and STATS["packets"] == 0 and host == "orangepizero.local" and not cfg.get("fallback_tried"):
             print("[!] Host 'orangepizero.local' gagal terhubung. Mencoba fallback otomatis ke IP '10.138.18.15'...")
             STATS["status_msg"] = "Fallback otomatis ke 10.138.18.15..."
+            DEFAULT_CONFIG["host"] = "10.138.18.15"
             await broadcast(json.dumps({"type": "bridge_status", "state": "starting", "info": STATS["status_msg"], "host": "10.138.18.15"}))
             cfg_fallback = dict(cfg)
             cfg_fallback["host"] = "10.138.18.15"
@@ -255,6 +256,108 @@ async def stop_remote_ssh():
     await broadcast(json.dumps({"type": "bridge_status", "state": "stopped", "info": STATS["status_msg"]}))
 
 
+LAST_BUZZER_TRIGGER_T = 0.0
+
+
+async def trigger_hardware_buzzer(duration: float = 1.2, pin: str = "PA7", reason: str = "Replay Fall Alert"):
+    """
+    Bunyikan buzzer hardware di Orange Pi (Pin PA7 / Linux GPIO 7) secara non-blocking.
+    Dipanggil saat:
+      1. Replay video di Web UI mendeteksi kejadian jatuh.
+      2. Tombol manual 'Uji Buzzer PA7' di Web UI / Director Console diklik.
+    """
+    global LAST_BUZZER_TRIGGER_T
+    now = time.time()
+    if now - LAST_BUZZER_TRIGGER_T < 2.0:
+        return
+    LAST_BUZZER_TRIGGER_T = now
+
+    host = DEFAULT_CONFIG.get("host", "orangepizero.local")
+    user = DEFAULT_CONFIG.get("user", "b02")
+    password = DEFAULT_CONFIG.get("password", "capstone")
+
+    pin_clean = str(pin).strip().upper()
+    gpio_num = 7
+    if pin_clean in ("PA7", "PA07"):
+        gpio_num = 7
+    elif pin_clean in ("PC1", "65"):
+        gpio_num = 65
+    elif pin_clean in ("PA0", "PA00", "0"):
+        gpio_num = 0
+    elif pin_clean.isdigit():
+        gpio_num = int(pin_clean)
+
+    cycles = max(1, int(duration / 0.28))
+    bash_script = (
+        f"echo {gpio_num} > /sys/class/gpio/export 2>/dev/null || true; "
+        f"echo out > /sys/class/gpio/gpio{gpio_num}/direction 2>/dev/null || true; "
+        f"for i in $(seq 1 {cycles}); do "
+        f"echo 1 > /sys/class/gpio/gpio{gpio_num}/value; sleep 0.15; "
+        f"echo 0 > /sys/class/gpio/gpio{gpio_num}/value; sleep 0.12; "
+        f"done; "
+        f"echo 0 > /sys/class/gpio/gpio{gpio_num}/value"
+    )
+
+    print("\n" + "-" * 65)
+    print(f"🔊 [BUZZER PA7 ON] Trigger Alarm Hardware di Orange Pi ({user}@{host})...")
+    print(f"    Keterangan : {reason}")
+    print(f"    Pin Fisik  : {pin_clean} (Linux GPIO {gpio_num}) | Durasi: {duration:.1f}s ({cycles}x bip)")
+    print("-" * 65, flush=True)
+
+    await broadcast(json.dumps({
+        "type": "buzzer_triggered",
+        "status": "active",
+        "pin": pin_clean,
+        "gpio": gpio_num,
+        "reason": reason,
+        "duration": duration,
+        "time": now
+    }))
+
+    cmd = [
+        "ssh",
+        "-o", "StrictHostKeyChecking=accept-new",
+        "-o", "ServerAliveInterval=5",
+        "-o", "ConnectTimeout=4",
+        f"{user}@{host}",
+        f"echo {password} | sudo -S sh -c \"{bash_script}\""
+    ]
+
+    env = setup_askpass(password)
+
+    async def _execute_ssh_buzzer(target_host):
+        target_cmd = list(cmd)
+        target_cmd[4] = f"{user}@{target_host}"
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *target_cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                env=env
+            )
+            await asyncio.wait_for(proc.wait(), timeout=duration + 4.0)
+            print(f"[+] [BUZZER PA7] Siklus bunyi selesai di {target_host}.", flush=True)
+            await broadcast(json.dumps({
+                "type": "buzzer_triggered",
+                "status": "idle",
+                "pin": pin_clean
+            }))
+            return True
+        except asyncio.TimeoutError:
+            try: proc.kill()
+            except Exception: pass
+            print(f"[!] [BUZZER PA7] Timeout saat mengakses {target_host}.", flush=True)
+            return False
+        except Exception as e:
+            print(f"[!] [BUZZER PA7] Gagal SSH buzzer ke {target_host}: {e}", flush=True)
+            return False
+
+    success = await _execute_ssh_buzzer(host)
+    if not success and host == "orangepizero.local":
+        print("[*] Mencoba fallback buzzer otomatis ke 10.138.18.15...", flush=True)
+        await _execute_ssh_buzzer("10.138.18.15")
+
+
 async def ws_handler(websocket):
     """Handle incoming WebSocket commands & telemetry subscriptions from Web UI."""
     CONNECTED_CLIENTS.add(websocket)
@@ -285,6 +388,13 @@ async def ws_handler(websocket):
                 elif action == "stop":
                     print("[*] [Web UI Signal] Permintaan STOP diterima dari browser.")
                     await stop_remote_ssh()
+                elif action in ("trigger_buzzer", "buzzer", "test_buzzer"):
+                    pin = data.get("pin", DEFAULT_CONFIG["buzzer_pin"])
+                    duration = float(data.get("duration", 1.2))
+                    reason = data.get("reason", f"Replay Fall #{data.get('fall_no', 1)} ({data.get('room', 'Replay')})")
+                    print(f"[*] [Web UI Signal] Permintaan Trigger Buzzer ({pin}): {reason}")
+                    asyncio.create_task(trigger_hardware_buzzer(duration=duration, pin=pin, reason=reason))
+                    await websocket.send(json.dumps({"type": "buzzer_ack", "status": "triggered"}))
                 elif action == "ping":
                     await websocket.send(json.dumps({"type": "pong", "time": time.time()}))
             except Exception as e:
@@ -328,11 +438,17 @@ async def main_async(args):
                 import webbrowser
                 ui_file = Path(__file__).resolve().parent / "Tampilan UI" / "asturo_stage_obs.html"
                 if ui_file.exists():
+                    target_url = ui_file.as_uri() + ("?mode=live" if args.auto_start else "")
                     print(f"[*] Membuka Web Dashboard di browser: {ui_file.name}...", flush=True)
-                    webbrowser.open(ui_file.as_uri())
+                    webbrowser.open(target_url)
 
             if args.auto_start:
+                print("\n[*] Menjalankan remote SSH otomatis (--auto-start)...", flush=True)
                 await start_remote_ssh(DEFAULT_CONFIG)
+            else:
+                print("\n[i] Server WebSocket STANDBY menunggu perintah dari Web UI.", flush=True)
+                print("👉 Silakan buka browser Anda dan klik tombol 'Hardware Live (OPi)' di Web Dashboard.", flush=True)
+                print("💡 (Atau gunakan flag '--auto-start' agar remote SSH langsung berjalan otomatis)\n", flush=True)
 
             # Standby menjaga server WebSocket tetap melayani browser
             await asyncio.get_running_loop().create_future()

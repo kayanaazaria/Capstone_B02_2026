@@ -641,7 +641,9 @@
         }
       }
       if (isLiveMode && liveWs && liveWs.readyState === WebSocket.OPEN) {
-        liveWs.send(JSON.stringify({ action: 'start', host: liveHostTarget }));
+        if (isLiveMode) {
+          liveWs.send(JSON.stringify({ action: 'start', host: liveHostTarget }));
+        }
       }
     }
 
@@ -710,12 +712,8 @@
           statusPill.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/40 text-slate-400';
         }
 
-        if (liveWs) {
-          if (liveWs.readyState === WebSocket.OPEN) {
-            try { liveWs.send(JSON.stringify({ action: 'stop' })); } catch (e) {}
-          }
-          liveWs.close();
-          liveWs = null;
+        if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+          try { liveWs.send(JSON.stringify({ action: 'stop' })); } catch (e) {}
         }
 
         selectRoom(activeRoom);
@@ -784,6 +782,11 @@
 
       liveWs.onclose = () => {
         onWsError('closed');
+        setTimeout(() => {
+          if (!liveWs || liveWs.readyState === WebSocket.CLOSED) {
+            connectLiveWs();
+          }
+        }, 4000);
       };
     }
 
@@ -897,6 +900,35 @@
         if (msg.suppressed_count !== undefined) {
           const scEl = document.getElementById('liveSuppressedCount');
           if (scEl) scEl.innerText = msg.suppressed_count;
+        }
+      } else if (msg.type === 'buzzer_triggered') {
+        const buzzerState = document.getElementById('liveBuzzerState');
+        const buzzerIcon = document.getElementById('liveBuzzerIcon');
+        const diagBuzzer = document.getElementById('diagBuzzerVal');
+        if (msg.status === 'active') {
+          if (buzzerState) {
+            buzzerState.innerText = 'BEEP (PA7 ON)';
+            buzzerState.className = 'text-rose-400 font-bold animate-pulse';
+          }
+          if (buzzerIcon) {
+            buzzerIcon.innerHTML = '<svg class="w-3.5 h-3.5 text-rose-400 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+          }
+          if (diagBuzzer) {
+            diagBuzzer.innerText = 'Pin PA7 (🔊 BUNYI)';
+            diagBuzzer.className = 'font-bold text-rose-700 text-xs animate-pulse';
+          }
+        } else {
+          if (buzzerState) {
+            buzzerState.innerText = 'STANDBY';
+            buzzerState.className = 'text-white font-bold';
+          }
+          if (buzzerIcon) {
+            buzzerIcon.innerHTML = '<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+          }
+          if (diagBuzzer) {
+            diagBuzzer.innerText = 'Pin PA7 (Standby)';
+            diagBuzzer.className = 'font-bold text-slate-700 text-xs';
+          }
         }
       } else if (msg.type === 'alarm') {
         liveAlarmCount++;
@@ -1133,7 +1165,25 @@
       }
     }
 
-    function selectRoom(rName) {
+    
+    let lastBuzzerFallId = null;
+
+    function triggerHardwareBuzzer(fallNo) {
+      console.log(`[WiLA Replay] Fall #${fallNo} -> Menyalakan buzzer fisik Pin PA7 Orange Pi...`);
+      if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+        liveWs.send(JSON.stringify({
+          action: 'trigger_buzzer',
+          pin: 'PA7',
+          duration: 1.2,
+          fall_no: fallNo,
+          room: activeRoom,
+          time: stageUserVideo ? stageUserVideo.currentTime : 0.0,
+          reason: `Replay Fall #${fallNo} (${activeRoom})`
+        }));
+      }
+    }
+
+function selectRoom(rName) {
       activeRoom = rName;
       renderRoomTabs();
       renderInspectorTabs();
@@ -1187,6 +1237,7 @@
     }
 
     function onScrub(val) {
+      lastBuzzerFallId = null;
       stageUserVideo.currentTime = parseFloat(val);
     }
 
@@ -1258,6 +1309,13 @@
             document.getElementById('alarmHeadline').innerText = `PERINGATAN: SUDDEN IMPACT`;
             document.getElementById('fallDetailSub').innerText = `KEJADIAN JATUH #${activeFall.fall_no} (${activeFall.mm_ss || formatTime(activeFall.fall_start_sec)})`;
             document.getElementById('fallActivitySub').innerText = `Aktivitas: ${activeFall.activity || 'fall'}`;
+
+            // Trigger Hardware Buzzer on Pin PA7 during Replay
+            const fallUniqueId = `${activeRoom}_${activeFall.fall_no}`;
+            if (lastBuzzerFallId !== fallUniqueId) {
+              lastBuzzerFallId = fallUniqueId;
+              triggerHardwareBuzzer(activeFall.fall_no);
+            }
           }
         } else {
           badge.className = 'flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-cyan-300 border border-cyan-700/50 shadow-2xs';
@@ -1393,6 +1451,21 @@
     // Initialize View
     selectRoom(roomNames[0]);
     requestAnimationFrame(stageLoop);
+    connectLiveWs();
+
+    if (stageUserVideo) {
+      stageUserVideo.addEventListener('seeked', () => {
+        lastBuzzerFallId = null;
+      });
+    }
+
+    // Auto-enter live mode if requested via URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'live') {
+      setTimeout(() => {
+        toggleLiveMode();
+      }, 150);
+    }
   </script>
 </body>
 </html>

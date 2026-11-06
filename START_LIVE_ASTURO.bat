@@ -31,6 +31,6 @@ echo [*] Tekan Ctrl+C jika ingin mematikan sistem.
 echo =========================================================================
 echo.
 
-"%PY_BIN%" live_ssh_bridge.py --host orangepizero.local --user b02 --password capstone --open-browser
+"%PY_BIN%" live_ssh_bridge.py --host orangepizero.local --user b02 --password capstone --open-browser --auto-start
 
 pause
