@@ -18,7 +18,7 @@ except ImportError:
     from packets import CAPTURE_FIELDS, capture_row, parse_csi_line, read_csv, unwrap_timestamps
     from stream import StreamPreprocessor
 
-DEFAULT_MODEL = Path("live_continuous/artifacts/norm_running_global/svm")
+DEFAULT_MODEL = Path("live_continuous/artifacts/norm_running_global/cnn_gru")
 PREDICTION_FIELDS = ("start_us", "end_us", "start_sec", "end_sec", "quality",
                      "real_rate_hz", "max_gap_sec", "mean_rssi", "probability",
                      "comparison_probability", "p2p", "pc1_ratio", "dyn_threshold",
@@ -46,6 +46,10 @@ def main() -> None:
     parser.add_argument("--cfar-alpha", type=float, default=0.80, help="Bobot adaptif radar CFAR (default: 0.80)")
     parser.add_argument("--cfar-win-sec", type=float, default=6.0, help="Jendela background noise CFAR (default: 6.0s)")
     parser.add_argument("--min-p2p", type=float, default=10.5, help="Ambang bawah benturan fisik P2P (default: 10.5)")
+    parser.add_argument("--norm-mode", choices=["running_global", "startup_global", "none"], default=None,
+                        help="Mode normalisasi amplitudo: running_global | startup_global | none (default: otomatis dari manifest model atau running_global)")
+    parser.add_argument("--a-ref", type=float, default=None,
+                        help="Target skala amplitudo referensi A_ref (default: otomatis dari manifest model atau 20.0)")
     args = parser.parse_args()
     if args.capture and not args.serial_port:
         parser.error("--capture is only for serial input; replay source is already a CSV")
@@ -56,14 +60,23 @@ def main() -> None:
     comparator = load_model(args.compare_model) if args.compare_model else None
     if comparator and comparator.manifest.get("preprocessing") != primary.manifest.get("preprocessing"):
         raise ValueError("Models use different preprocessing")
+
+    # Resolusi konfigurasi normalisasi: CLI flag > manifest model > default running_global
+    manifest_norm = primary.manifest.get("norm_mode")
+    norm_mode = args.norm_mode if args.norm_mode is not None else (manifest_norm if manifest_norm else "running_global")
+    manifest_aref = primary.manifest.get("a_ref", 20.0)
+    a_ref = args.a_ref if args.a_ref is not None else float(manifest_aref)
+
     stream = StreamPreprocessor(fs_hz=args.fs_hz, startup_sec=args.startup_sec,
-                                min_rate_hz=args.min_rate_hz, max_gap_sec=args.max_gap_sec)
+                                min_rate_hz=args.min_rate_hz, max_gap_sec=args.max_gap_sec,
+                                norm_mode=norm_mode, a_ref=a_ref)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.capture:
         args.capture.parent.mkdir(parents=True, exist_ok=True)
     session = {"source": str(args.replay or args.serial_port), "model": str(args.model),
                "model_sha256": primary.manifest["weights_sha256"],
                "compare_model": str(args.compare_model) if comparator else None,
+               "norm_mode": norm_mode, "a_ref": a_ref,
                "threshold": args.threshold, "alarm_enabled": args.alarm,
                "cooldown_sec": args.cooldown_sec, "min_rate_hz": args.min_rate_hz,
                "max_gap_sec": args.max_gap_sec, "startup_sec": args.startup_sec,
@@ -135,6 +148,12 @@ def main() -> None:
                                 bg_mean = np.mean(bg_p2ps)
                                 dyn_thr = args.threshold + args.cfar_alpha * min(max((bg_mean - 8.0) / 10.0, 0.0), 0.25)
 
+                        # Cascaded DSP Safety Gates (CFAR, PCA Gate, P2P Floor, Cooldown):
+                        # Logika rekayasa: Probabilitas model dan metrik fisik dievaluasi bersamaan
+                        # agar peristiwa alarm palsu yang ditekan dapat diaudit secara forensik
+                        # (kolom 'suppressed_by' dan 'dyn_threshold' tercatat di file CSV).
+                        # Sinyal keputusan alarm akhir (above/alarm) 100% diblokir jika salah satu
+                        # gerbang penekan di bawah terpicu (suppressed_by != "").
                         if probability is not None and probability >= args.threshold:
                             if probability < dyn_thr:
                                 suppressed_by = "cfar_shield"

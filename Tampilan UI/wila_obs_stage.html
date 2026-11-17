@@ -88,6 +88,10 @@
         <span class="text-slate-400 text-[11px]">TIMECODE:</span>
         <span id="headerTimecode" class="font-mono font-bold text-cyan-300 text-xs">00:00 / 02:10</span>
       </div>
+      <div id="headerBuzzerPill" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-950 border border-rose-700 text-rose-200 text-[11px] font-bold animate-pulse">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+        <span>🔊 BUZZER PA7 ON</span>
+      </div>
       <div id="busStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/90 border border-emerald-800 text-emerald-300 text-[11px] font-medium">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         <span id="busStatusText">OBS SYNC AKTIF</span>
@@ -557,6 +561,7 @@
     }
 
     function switchSceneWithTransition(sceneName) {
+      lastTriggeredFallId = null;
       if (currentScene === sceneName) return;
 
       const overlay = document.getElementById('transitionOverlay');
@@ -661,6 +666,7 @@
         syncAllVideos();
       } else if (msg.type === 'SEEK') {
         masterTime = msg.time || 0;
+        lastTriggeredFallId = null;
         if (msg.room === 'all' || msg.room === undefined) {
           vids.forEach(v => { v.currentTime = masterTime; });
           singleVid.currentTime = masterTime;
@@ -674,6 +680,12 @@
       } else if (msg.type === 'SET_RATE') {
         masterRate = msg.rate || 1.0;
         syncAllVideos();
+      } else if (msg.type === 'TRIGGER_BUZZER') {
+        const pill = document.getElementById('headerBuzzerPill');
+        if (pill) {
+          pill.classList.remove('hidden');
+          setTimeout(() => pill.classList.add('hidden'), 1500);
+        }
       }
     };
 
@@ -756,7 +768,25 @@
       requestAnimationFrame(mainLoop);
     }
 
-    function renderMultiviewScene() {
+    
+    let lastTriggeredFallId = null;
+
+    function triggerHardwareBuzzer(fallNo, roomKey) {
+      console.log(`[OBS Stage] Replay Fall #${fallNo} (${roomKey}) -> Menyalakan buzzer fisik PA7...`);
+      if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+        liveWs.send(JSON.stringify({
+          action: 'trigger_buzzer',
+          pin: 'PA7',
+          duration: 1.2,
+          fall_no: fallNo,
+          room: roomKey,
+          time: masterTime,
+          reason: `OBS Replay Fall #${fallNo} (${roomKey})`
+        }));
+      }
+    }
+
+function renderMultiviewScene() {
       if (vids[0] && !vids[0].paused) {
         masterTime = vids[0].currentTime;
       }
@@ -771,10 +801,12 @@
         document.getElementById(`colTimecode${idx + 1}`).innerText = `${formatTime(curT)} / ${formatTime(vid.duration || 130)}`;
 
         let isFall = false;
+        let activeFallObj = null;
         if (info.falls) {
           for (const f of info.falls) {
             if (curT >= f.fall_start_sec - 0.5 && curT <= f.fall_end_sec + 2.0) {
               isFall = true;
+              activeFallObj = f;
               break;
             }
           }
@@ -801,6 +833,14 @@
           statusPill.innerText = '🚨 ALARM JATUH';
           statusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white animate-pulse';
           cardEl.classList.add('card-alert-pulse');
+
+          if (activeFallObj) {
+            const fallKey = `${key}_${activeFallObj.fall_no}`;
+            if (lastTriggeredFallId !== fallKey) {
+              lastTriggeredFallId = fallKey;
+              triggerHardwareBuzzer(activeFallObj.fall_no, key);
+            }
+          }
         } else if (isAdl) {
           alertEl.classList.add('hidden');
           adlEl.classList.remove('hidden');
@@ -868,6 +908,14 @@
         document.getElementById('singleAlertNo').innerText = fallObj.fall_no || '1';
         statusPill.innerText = '🚨 ALARM: JATUH TERDETEKSI!';
         statusPill.className = 'text-xs font-bold px-3 py-1 rounded bg-rose-600 text-white animate-pulse';
+
+        if (fallObj) {
+          const fallKey = `${roomKey}_${fallObj.fall_no}`;
+          if (lastTriggeredFallId !== fallKey) {
+            lastTriggeredFallId = fallKey;
+            triggerHardwareBuzzer(fallObj.fall_no, roomKey);
+          }
+        }
       } else if (isAdl) {
         alertBanner.classList.add('hidden');
         adlBanner.classList.remove('hidden');
@@ -943,6 +991,17 @@
     }
 
     function handleLiveTelemetry(msg) {
+      if (msg.type === 'buzzer_triggered') {
+        const pill = document.getElementById('headerBuzzerPill');
+        if (pill) {
+          if (msg.status === 'active') {
+            pill.classList.remove('hidden');
+          } else {
+            pill.classList.add('hidden');
+          }
+        }
+        return;
+      }
       if (msg.rate !== undefined) document.getElementById('liveRateVal').innerHTML = `${msg.rate.toFixed(1)} <span class="text-xs font-normal text-slate-400">Hz</span>`;
       if (msg.rssi !== undefined) document.getElementById('liveRssiVal').innerHTML = `${msg.rssi} <span class="text-xs font-normal text-slate-400">dBm</span>`;
       if (msg.score !== undefined) {

@@ -106,6 +106,21 @@
       </div>
     </section>
 
+    <!-- SECTION 1B: HARDWARE BUZZER & BRIDGE STATUS -->
+    <section class="mt-3 p-2.5 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span id="directorBridgeDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <div class="flex flex-col">
+          <span class="text-[10px] font-bold text-slate-700">HARDWARE OPi (PIN PA7)</span>
+          <span id="directorBridgeStatus" class="text-[9.5px] font-mono text-slate-500">Bridge: ws://127.0.0.1:8765</span>
+        </div>
+      </div>
+      <button id="btnTestBuzzer" onclick="testHardwareBuzzer()" class="py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all" title="Membunyikan buzzer fisik Pin PA7 di Orange Pi Zero">
+        <span>🔊</span>
+        <span id="testBuzzerLabel">Uji Buzzer PA7</span>
+      </button>
+    </section>
+
     <!-- SECTION 2: MASTER PLAYBACK TRANSPORT -->
     <section class="mt-3.5 p-3 rounded-xl bg-white border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-2">
@@ -222,6 +237,78 @@
     let selectedRoomIdx = 0;
 
     const obsBus = new BroadcastChannel('wila_obs_bus');
+
+    let bridgeWs = null;
+
+    function initBridgeWs() {
+      try {
+        bridgeWs = new WebSocket('ws://127.0.0.1:8765');
+      } catch (e) {
+        setBridgeStatus(false);
+        return;
+      }
+
+      bridgeWs.onopen = () => {
+        setBridgeStatus(true);
+      };
+
+      bridgeWs.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'buzzer_triggered') {
+            const btn = document.getElementById('btnTestBuzzer');
+            const lbl = document.getElementById('testBuzzerLabel');
+            if (msg.status === 'active') {
+              if (btn) btn.className = 'py-1.5 px-3 rounded-lg bg-rose-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md animate-pulse';
+              if (lbl) lbl.innerText = 'BUNYI AKTIF!';
+            } else {
+              if (btn) btn.className = 'py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all';
+              if (lbl) lbl.innerText = 'Uji Buzzer PA7';
+            }
+          }
+        } catch (e) {}
+      };
+
+      bridgeWs.onerror = () => setBridgeStatus(false);
+      bridgeWs.onclose = () => {
+        setBridgeStatus(false);
+        setTimeout(initBridgeWs, 4000);
+      };
+    }
+
+    function setBridgeStatus(isOnline) {
+      const dot = document.getElementById('directorBridgeDot');
+      const text = document.getElementById('directorBridgeStatus');
+      if (isOnline) {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        if (text) {
+          text.innerText = 'Bridge Online • Siap Bip PA7';
+          text.className = 'text-[9.5px] font-mono text-emerald-700 font-semibold';
+        }
+      } else {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400';
+        if (text) {
+          text.innerText = 'Bridge Offline (Port 8765)';
+          text.className = 'text-[9.5px] font-mono text-rose-600';
+        }
+      }
+    }
+
+    function testHardwareBuzzer() {
+      console.log('[Director Console] Manual Buzzer Test triggered.');
+      if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) {
+        bridgeWs.send(JSON.stringify({
+          action: 'trigger_buzzer',
+          pin: 'PA7',
+          duration: 1.2,
+          reason: 'Manual Test dari Director Console'
+        }));
+      }
+      obsBus.postMessage({ type: 'TRIGGER_BUZZER' });
+    }
+
+    initBridgeWs();
+
 
     function switchScene(sceneName) {
       activeScene = sceneName;
