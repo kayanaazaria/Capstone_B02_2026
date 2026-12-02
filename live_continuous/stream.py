@@ -1,4 +1,4 @@
-"""Stateful, causal counterpart of the 10 Hz training preprocessing pipeline."""
+"""Stateful, causal counterpart of the training preprocessing pipeline."""
 
 from __future__ import annotations
 
@@ -17,7 +17,10 @@ def butter4_sos(fs_hz: float, cutoff_hz: float = 10.0) -> np.ndarray:
     scipy.signal.butter(4, cutoff, fs=fs, output='sos').
     """
     if not 0 < cutoff_hz < fs_hz / 2:
-        raise ValueError(f"10 Hz cutoff must be below Nyquist; measured fs={fs_hz:.2f}")
+        raise ValueError(
+            f"Butterworth cutoff {cutoff_hz:g} Hz must be below Nyquist; "
+            f"measured fs={fs_hz:.2f} Hz"
+        )
     k = np.tan(np.pi * cutoff_hz / fs_hz)
     sections = []
     for q in (0.541196100146197, 1.3065629648763766):
@@ -49,13 +52,15 @@ class StreamPreprocessor:
 
     def __init__(self, fs_hz: float | None = None, startup_sec: float = 2.0,
                  min_rate_hz: float = 30.0, max_gap_sec: float = 0.15,
-                 norm_mode: str = "none", a_ref: float = 20.0):
+                 norm_mode: str = "none", a_ref: float = 20.0,
+                 butter_cutoff_hz: float = 10.0):
         self.fs_hz = fs_hz
         self.startup_sec = startup_sec
         self.min_rate_hz = min_rate_hz
         self.allowed_gap_sec = max_gap_sec
         self.norm_mode = norm_mode
         self.a_ref = float(a_ref)
+        self.butter_cutoff_hz = float(butter_cutoff_hz)
         self.startup: list[Packet] = []
         self.previous: Packet | None = None
         self.origin_us: int | None = None
@@ -84,7 +89,7 @@ class StreamPreprocessor:
         if self.win_len < 2 or self.stride_len < 1:
             raise ValueError("Packet rate cannot support the selected window")
         self.values = deque(maxlen=self.win_len)
-        self.sos = butter4_sos(fs_hz)
+        self.sos = butter4_sos(fs_hz, self.butter_cutoff_hz)
 
     def push(self, packet: Packet) -> list[Window]:
         if packet.amp.shape != (56,) or not np.isfinite(packet.amp).all():
@@ -123,7 +128,8 @@ class StreamPreprocessor:
             rejected = self.rejected_packets + 1
             self.__init__(fs_hz=fixed_rate, startup_sec=self.startup_sec,
                           min_rate_hz=self.min_rate_hz, max_gap_sec=self.allowed_gap_sec,
-                          norm_mode=self.norm_mode, a_ref=self.a_ref)
+                          norm_mode=self.norm_mode, a_ref=self.a_ref,
+                          butter_cutoff_hz=self.butter_cutoff_hz)
             self.rejected_packets = rejected
             self.previous = packet
             self.origin_us = packet.timestamp_us

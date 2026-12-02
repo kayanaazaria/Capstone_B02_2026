@@ -1,4 +1,4 @@
-"""Export the fixed-split 10 Hz checkpoint and its scaler on a training machine."""
+"""Export a fixed-split 56-channel checkpoint and its scaler."""
 
 from __future__ import annotations
 
@@ -36,10 +36,12 @@ def export(experiment: Path, seed: int, output: Path) -> Path:
     model = config["model"]
     prep = config["preprocessing"]
     expected = (model["in_channels"], model["gru_num_layers"], model["bidirectional"],
-                prep["butterworth_cutoff_hz"], prep["window_sec"], prep["stride_sec"],
-                prep["target_samples"])
-    if expected != (56, 1, False, 10.0, 1.5, 0.25, 150):
-        raise ValueError(f"Checkpoint configuration is not the selected baseline: {expected}")
+                prep["window_sec"], prep["stride_sec"], prep["target_samples"])
+    if expected != (56, 1, False, 1.5, 0.25, 150):
+        raise ValueError(f"Checkpoint configuration is not a supported 56-channel baseline: {expected}")
+    cutoff = float(prep["butterworth_cutoff_hz"])
+    if cutoff <= 0 or cutoff >= float(prep["target_fs_hz"]) / 2:
+        raise ValueError(f"Invalid Butterworth cutoff for the saved sample rate: {cutoff}")
     if config["training"]["random_seed"] != seed:
         raise ValueError("Checkpoint seed does not match its directory")
     if config["data"]["label_rule"].find("overlap >= 0.5s") < 0:
@@ -72,9 +74,21 @@ def export(experiment: Path, seed: int, output: Path) -> Path:
         "source_dataset": portable_dataset_path(config["data"]["source"]),
         "model": model,
         "preprocessing": prep,
+        "training": config["training"],
+        "split": config["split"],
+        "training_results": config.get("results", {}),
         "threshold": config["training"]["classification_threshold"],
         "label_rule": config["data"]["label_rule"],
     }
+    report_path = experiment / "report.json"
+    if report_path.is_file():
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        split_assignments = Path(report["split_assignments"])
+        manifest["training_provenance"] = {
+            "report_sha256": sha256(report_path),
+            "split_assignments_sha256": sha256(split_assignments),
+            "sources": report["sources"],
+        }
     if "sources" in config["data"]:
         manifest["source_datasets"] = [
             portable_dataset_path(source) for source in config["data"]["sources"]

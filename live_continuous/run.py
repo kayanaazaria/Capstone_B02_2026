@@ -66,15 +66,19 @@ def main() -> None:
     norm_mode = args.norm_mode if args.norm_mode is not None else (manifest_norm if manifest_norm else "running_global")
     manifest_aref = primary.manifest.get("a_ref", 20.0)
     a_ref = args.a_ref if args.a_ref is not None else float(manifest_aref)
+    preprocessing = primary.manifest.get("preprocessing", {})
+    butter_cutoff_hz = float(preprocessing.get("butterworth_cutoff_hz", 10.0))
 
     stream = StreamPreprocessor(fs_hz=args.fs_hz, startup_sec=args.startup_sec,
                                 min_rate_hz=args.min_rate_hz, max_gap_sec=args.max_gap_sec,
-                                norm_mode=norm_mode, a_ref=a_ref)
+                                norm_mode=norm_mode, a_ref=a_ref,
+                                butter_cutoff_hz=butter_cutoff_hz)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.capture:
         args.capture.parent.mkdir(parents=True, exist_ok=True)
     session = {"source": str(args.replay or args.serial_port), "model": str(args.model),
                "model_sha256": primary.manifest["weights_sha256"],
+               "butterworth_cutoff_hz": butter_cutoff_hz,
                "compare_model": str(args.compare_model) if comparator else None,
                "norm_mode": norm_mode, "a_ref": a_ref,
                "threshold": args.threshold, "alarm_enabled": args.alarm,

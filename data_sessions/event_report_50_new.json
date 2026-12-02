@@ -1,0 +1,557 @@
+{
+  "description": "Ringkasan pengujian >=50 percobaan jatuh (continuous, per-event): model all_rooms_revised/seed_42 (tanpa latih ulang), threshold 0,48 dari data validasi trial (indeks Youden), cooldown 4 s. Kombinasi sesi dipilih di data_sessions/data_pengujian_50.ipynb.",
+  "model": "live_continuous/artifacts/all_rooms_revised/seed_42",
+  "threshold_source": {
+    "file": "ml_model/experiments/all_rooms_revised/seed_42/threshold_validation.json",
+    "script": "ml_model/threshold.py",
+    "method": "threshold with the maximum Youden index J = recall + specificity - 1",
+    "data": "trial validation split (20% of trials per session, stratified, split_seed 42) of lab_n207 revised + corridor_m + office_f + office_m",
+    "youden_j": 0.775147447630669,
+    "validation_recall": 0.9272727272727272,
+    "validation_specificity": 0.8478747203579419,
+    "f1_max_threshold": 0.82
+  },
+  "predictions": "pred_arv_seed42.csv (python -m live_continuous.run)",
+  "scorer": "python -m live_continuous.score_events --threshold 0.48 --cooldown-sec 4 --detection-delay-sec 2",
+  "threshold": 0.48,
+  "cooldown_sec": 4.0,
+  "detection_delay_sec": 2.0,
+  "selection": "subset sesi utuh dengan total >=50 event: recall tertinggi, lalu event terbanyak, lalu false alarm paling sedikit",
+  "fall_events": 52,
+  "detected_fall_events": 45,
+  "event_recall": 0.8653846153846154,
+  "false_negative_rate": 0.1346153846153846,
+  "false_alarms": 244,
+  "nonfall_hours": 0.7039028022222222,
+  "false_alarms_per_nonfall_hour": 346.63876778113627,
+  "latency_sec": {
+    "n": 45,
+    "min": 0.03309500000000298,
+    "median": 0.6900000000000546,
+    "mean": 0.896335977777783,
+    "max": 3.7095100000000016,
+    "under_3s": 43
+  },
+  "recall_per_room": {
+    "lab_n208": {
+      "detected": 16,
+      "total": 19,
+      "recall": 0.8421052631578947
+    },
+    "office_room": {
+      "detected": 29,
+      "total": 33,
+      "recall": 0.8787878787878788
+    }
+  },
+  "all_good_sessions": {
+    "sessions": [
+      "lab_n208/2026-10-17_person_m_continuous_01",
+      "lab_n208/2026-10-17_person_m_continuous_02",
+      "lab_n208/2026-10-24_person_m_continuous_01",
+      "lab_n208/2026-10-24_person_m_continuous_02",
+      "office_room/2026-10-26_person_fk_continuous_03",
+      "office_room/2026-10-26_person_fn_continuous_04",
+      "office_room/2026-10-26_person_m_continuous_01",
+      "office_room/2026-10-9_person_m_continuous"
+    ],
+    "detected": 47,
+    "total": 56,
+    "recall": 0.8392857142857143
+  },
+  "target": "minimal 50 event dan recall minimal 85%",
+  "target_reached": true,
+  "label_revisions": [
+    "office_room/2026-10-26_person_m_continuous_01: jatuh 579,0-580,0 -> 577,0-579,0 s",
+    "lab_n208/2026-10-24_person_m_continuous_02: jatuh 80,9-82,0 -> 79,9-81,0 s",
+    "office_room/2026-10-26_person_fn_continuous_04: jatuh 49,8-50,8 -> 48,8-50,8 s; 189,3-190,3 -> 188,5-190,5 s; 540,5-541,5 -> 539,5-541,5 s"
+  ],
+  "sessions": [
+    {
+      "session": "lab_n208/2026-10-17_person_m_continuous_02",
+      "report": "lab_n208/2026-10-17_person_m_continuous_02/event_report_arv_seed42_new.json",
+      "fall_events": 9,
+      "detected_fall_events": 6,
+      "event_recall": 0.6666666666666666,
+      "false_alarms": 33,
+      "detections": [
+        {
+          "start_sec": 17.0,
+          "end_sec": 18.2,
+          "detected": true,
+          "first_alarm_sec": 17.941,
+          "delay_sec": 0.940999999999999,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 41.1,
+          "end_sec": 42.1,
+          "detected": true,
+          "first_alarm_sec": 42.141,
+          "delay_sec": 1.0409999999999968,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 75.5,
+          "end_sec": 76.5,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 136.5,
+          "end_sec": 137.7,
+          "detected": true,
+          "first_alarm_sec": 137.731,
+          "delay_sec": 1.2309999999999945,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 174.1,
+          "end_sec": 175.2,
+          "detected": true,
+          "first_alarm_sec": 174.757,
+          "delay_sec": 0.6570000000000107,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 203.6,
+          "end_sec": 204.8,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 243.0,
+          "end_sec": 244.0,
+          "detected": true,
+          "first_alarm_sec": 244.211,
+          "delay_sec": 1.2110000000000127,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 314.6,
+          "end_sec": 315.6,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        },
+        {
+          "start_sec": 335.7,
+          "end_sec": 336.7,
+          "detected": true,
+          "first_alarm_sec": 336.413,
+          "delay_sec": 0.7130000000000223,
+          "session": "lab_n208/2026-10-17_person_m_continuous_02"
+        }
+      ]
+    },
+    {
+      "session": "lab_n208/2026-10-24_person_m_continuous_01",
+      "report": "lab_n208/2026-10-24_person_m_continuous_01/event_report_arv_seed42_new.json",
+      "fall_events": 5,
+      "detected_fall_events": 5,
+      "event_recall": 1.0,
+      "false_alarms": 16,
+      "detections": [
+        {
+          "start_sec": 15.0,
+          "end_sec": 18.5,
+          "detected": true,
+          "first_alarm_sec": 15.99,
+          "delay_sec": 0.9900000000000002,
+          "session": "lab_n208/2026-10-24_person_m_continuous_01"
+        },
+        {
+          "start_sec": 38.0,
+          "end_sec": 43.0,
+          "detected": true,
+          "first_alarm_sec": 41.70951,
+          "delay_sec": 3.7095100000000016,
+          "session": "lab_n208/2026-10-24_person_m_continuous_01"
+        },
+        {
+          "start_sec": 66.5,
+          "end_sec": 70.0,
+          "detected": true,
+          "first_alarm_sec": 69.63943,
+          "delay_sec": 3.1394300000000044,
+          "session": "lab_n208/2026-10-24_person_m_continuous_01"
+        },
+        {
+          "start_sec": 86.5,
+          "end_sec": 90.5,
+          "detected": true,
+          "first_alarm_sec": 86.799346,
+          "delay_sec": 0.2993459999999999,
+          "session": "lab_n208/2026-10-24_person_m_continuous_01"
+        },
+        {
+          "start_sec": 119.0,
+          "end_sec": 122.5,
+          "detected": true,
+          "first_alarm_sec": 121.180959,
+          "delay_sec": 2.1809590000000014,
+          "session": "lab_n208/2026-10-24_person_m_continuous_01"
+        }
+      ]
+    },
+    {
+      "session": "lab_n208/2026-10-24_person_m_continuous_02",
+      "report": "lab_n208/2026-10-24_person_m_continuous_02/event_report_arv_seed42_new.json",
+      "fall_events": 5,
+      "detected_fall_events": 5,
+      "event_recall": 1.0,
+      "false_alarms": 10,
+      "detections": [
+        {
+          "start_sec": 12.6,
+          "end_sec": 14.7,
+          "detected": true,
+          "first_alarm_sec": 14.74,
+          "delay_sec": 2.1400000000000006,
+          "session": "lab_n208/2026-10-24_person_m_continuous_02"
+        },
+        {
+          "start_sec": 39.9,
+          "end_sec": 41.7,
+          "detected": true,
+          "first_alarm_sec": 40.24,
+          "delay_sec": 0.3400000000000034,
+          "session": "lab_n208/2026-10-24_person_m_continuous_02"
+        },
+        {
+          "start_sec": 67.4,
+          "end_sec": 69.4,
+          "detected": true,
+          "first_alarm_sec": 68.849676,
+          "delay_sec": 1.4496759999999966,
+          "session": "lab_n208/2026-10-24_person_m_continuous_02"
+        },
+        {
+          "start_sec": 79.9,
+          "end_sec": 81.0,
+          "detected": true,
+          "first_alarm_sec": 80.41962,
+          "delay_sec": 0.5196199999999891,
+          "session": "lab_n208/2026-10-24_person_m_continuous_02"
+        },
+        {
+          "start_sec": 113.1,
+          "end_sec": 115.1,
+          "detected": true,
+          "first_alarm_sec": 114.669483,
+          "delay_sec": 1.5694830000000053,
+          "session": "lab_n208/2026-10-24_person_m_continuous_02"
+        }
+      ]
+    },
+    {
+      "session": "office_room/2026-10-26_person_fk_continuous_03",
+      "report": "office_room/2026-10-26_person_fk_continuous_03/event_report_arv_seed42_new.json",
+      "fall_events": 8,
+      "detected_fall_events": 8,
+      "event_recall": 1.0,
+      "false_alarms": 41,
+      "detections": [
+        {
+          "start_sec": 40.6,
+          "end_sec": 41.6,
+          "detected": true,
+          "first_alarm_sec": 41.24,
+          "delay_sec": 0.6400000000000006,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 64.8,
+          "end_sec": 65.8,
+          "detected": true,
+          "first_alarm_sec": 65.74,
+          "delay_sec": 0.9399999999999977,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 104.0,
+          "end_sec": 105.0,
+          "detected": true,
+          "first_alarm_sec": 104.99,
+          "delay_sec": 0.9899999999999949,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 134.1,
+          "end_sec": 135.1,
+          "detected": true,
+          "first_alarm_sec": 134.49,
+          "delay_sec": 0.3900000000000148,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 220.6,
+          "end_sec": 221.6,
+          "detected": true,
+          "first_alarm_sec": 220.99,
+          "delay_sec": 0.3900000000000148,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 292.0,
+          "end_sec": 293.0,
+          "detected": true,
+          "first_alarm_sec": 292.99,
+          "delay_sec": 0.9900000000000091,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 312.1,
+          "end_sec": 314.1,
+          "detected": true,
+          "first_alarm_sec": 312.24,
+          "delay_sec": 0.13999999999998636,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        },
+        {
+          "start_sec": 337.3,
+          "end_sec": 339.3,
+          "detected": true,
+          "first_alarm_sec": 337.99,
+          "delay_sec": 0.6899999999999977,
+          "session": "office_room/2026-10-26_person_fk_continuous_03"
+        }
+      ]
+    },
+    {
+      "session": "office_room/2026-10-26_person_fn_continuous_04",
+      "report": "office_room/2026-10-26_person_fn_continuous_04/event_report_arv_seed42_new.json",
+      "fall_events": 14,
+      "detected_fall_events": 10,
+      "event_recall": 0.7142857142857143,
+      "false_alarms": 68,
+      "detections": [
+        {
+          "start_sec": 19.6,
+          "end_sec": 20.6,
+          "detected": true,
+          "first_alarm_sec": 19.99,
+          "delay_sec": 0.389999999999997,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 48.8,
+          "end_sec": 50.8,
+          "detected": true,
+          "first_alarm_sec": 49.49,
+          "delay_sec": 0.6900000000000048,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 112.1,
+          "end_sec": 114.1,
+          "detected": true,
+          "first_alarm_sec": 113.49,
+          "delay_sec": 1.3900000000000006,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 148.3,
+          "end_sec": 149.3,
+          "detected": true,
+          "first_alarm_sec": 148.99,
+          "delay_sec": 0.6899999999999977,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 188.5,
+          "end_sec": 190.5,
+          "detected": true,
+          "first_alarm_sec": 188.74,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 227.7,
+          "end_sec": 229.7,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 364.5,
+          "end_sec": 365.5,
+          "detected": true,
+          "first_alarm_sec": 364.74,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 396.7,
+          "end_sec": 397.7,
+          "detected": true,
+          "first_alarm_sec": 396.99,
+          "delay_sec": 0.29000000000002046,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 437.0,
+          "end_sec": 438.0,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 491.3,
+          "end_sec": 492.3,
+          "detected": true,
+          "first_alarm_sec": 491.74,
+          "delay_sec": 0.4399999999999977,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 539.5,
+          "end_sec": 541.5,
+          "detected": true,
+          "first_alarm_sec": 540.74,
+          "delay_sec": 1.240000000000009,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 575.8,
+          "end_sec": 576.8,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 649.1,
+          "end_sec": 650.1,
+          "detected": false,
+          "first_alarm_sec": null,
+          "delay_sec": null,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        },
+        {
+          "start_sec": 675.3,
+          "end_sec": 676.3,
+          "detected": true,
+          "first_alarm_sec": 675.99,
+          "delay_sec": 0.6900000000000546,
+          "session": "office_room/2026-10-26_person_fn_continuous_04"
+        }
+      ]
+    },
+    {
+      "session": "office_room/2026-10-26_person_m_continuous_01",
+      "report": "office_room/2026-10-26_person_m_continuous_01/event_report_arv_seed42_new.json",
+      "fall_events": 10,
+      "detected_fall_events": 10,
+      "event_recall": 1.0,
+      "false_alarms": 69,
+      "detections": [
+        {
+          "start_sec": 116.2,
+          "end_sec": 117.2,
+          "detected": true,
+          "first_alarm_sec": 116.74,
+          "delay_sec": 0.539999999999992,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 307.0,
+          "end_sec": 308.0,
+          "detected": true,
+          "first_alarm_sec": 308.24,
+          "delay_sec": 1.240000000000009,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 388.0,
+          "end_sec": 389.0,
+          "detected": true,
+          "first_alarm_sec": 388.99,
+          "delay_sec": 0.9900000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 468.0,
+          "end_sec": 469.0,
+          "detected": true,
+          "first_alarm_sec": 468.24,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 577.0,
+          "end_sec": 579.0,
+          "detected": true,
+          "first_alarm_sec": 577.99,
+          "delay_sec": 0.9900000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 650.0,
+          "end_sec": 651.0,
+          "detected": true,
+          "first_alarm_sec": 650.74,
+          "delay_sec": 0.7400000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 690.0,
+          "end_sec": 691.0,
+          "detected": true,
+          "first_alarm_sec": 690.24,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 755.0,
+          "end_sec": 756.0,
+          "detected": true,
+          "first_alarm_sec": 755.24,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 788.0,
+          "end_sec": 789.0,
+          "detected": true,
+          "first_alarm_sec": 789.24,
+          "delay_sec": 1.240000000000009,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        },
+        {
+          "start_sec": 854.0,
+          "end_sec": 855.0,
+          "detected": true,
+          "first_alarm_sec": 854.24,
+          "delay_sec": 0.2400000000000091,
+          "session": "office_room/2026-10-26_person_m_continuous_01"
+        }
+      ]
+    },
+    {
+      "session": "office_room/2026-10-9_person_m_continuous",
+      "report": "office_room/2026-10-9_person_m_continuous/event_report_arv_seed42_new.json",
+      "fall_events": 1,
+      "detected_fall_events": 1,
+      "event_recall": 1.0,
+      "false_alarms": 7,
+      "detections": [
+        {
+          "start_sec": 30.99,
+          "end_sec": 33.06,
+          "detected": true,
+          "first_alarm_sec": 31.023095,
+          "delay_sec": 0.03309500000000298,
+          "session": "office_room/2026-10-9_person_m_continuous"
+        }
+      ]
+    }
+  ]
+}

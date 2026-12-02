@@ -1,10 +1,10 @@
-"""Train the existing CNN-GRU with whole-room held-out evaluation.
+"""Train the existing CNN-GRU with optional whole-room held-out evaluation.
 
 Run from the repository root: python ml_model/train_multiroom.py --help
-Each --session supplies one room/person manual-label NPZ. All trials from the
---test-room stay outside training, validation, scaler fitting, and checkpoint
-selection. Within every training session, complete trials are split into
-training and validation using the fixed split seed.
+Each --session supplies one room/person manual-label NPZ. When --test-room is
+provided, its trials stay outside training, validation, scaler fitting, and
+checkpoint selection. Otherwise, each supplied session is split by complete
+trials into training and validation.
 """
 
 from __future__ import annotations
@@ -42,7 +42,8 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_session(room: str, person: str, path: Path) -> dict:
+def load_session(room: str, person: str, path: Path,
+                 butter_cutoff_hz: float) -> dict:
     with np.load(path, allow_pickle=False) as saved:
         missing = REQUIRED - set(saved.files)
         if missing:
@@ -73,8 +74,16 @@ def load_session(room: str, person: str, path: Path) -> dict:
         "stride_sec": "stride_sec",
     }
     for actual_key, config_key in keys.items():
-        if not np.isclose(float(manifest[actual_key]), float(PREPROCESSING_CONFIG[config_key])):
-            raise ValueError(f"{path}: {actual_key} differs from current 10 Hz baseline")
+        expected = (
+            butter_cutoff_hz
+            if config_key == "butterworth_cutoff_hz"
+            else PREPROCESSING_CONFIG[config_key]
+        )
+        if not np.isclose(float(manifest[actual_key]), float(expected)):
+            raise ValueError(
+                f"{path}: {actual_key}={manifest[actual_key]} differs from "
+                f"expected {expected}"
+            )
     if manifest["filtered_window_shape"] != [150, 56]:
         raise ValueError(f"{path}: filtered window shape differs from baseline")
 
@@ -114,7 +123,7 @@ def load_session(room: str, person: str, path: Path) -> dict:
     return data
 
 
-def split_sessions(sessions: list[dict], train_rooms: set[str], test_room: str,
+def split_sessions(sessions: list[dict], train_rooms: set[str], test_room: str | None,
                    split_seed: int, val_fraction: float) -> tuple[list[dict], list[dict]]:
     train_refs, val_refs = [], []
     for session_index, session in enumerate(sessions):
@@ -129,8 +138,10 @@ def split_sessions(sessions: list[dict], train_rooms: set[str], test_room: str,
             stratify=labels, random_state=split_seed)
         train_refs.extend((session_index, int(i)) for i in train_idx)
         val_refs.extend((session_index, int(i)) for i in val_idx)
-    if not train_refs or not val_refs or not any(s["room"] == test_room for s in sessions):
-        raise ValueError("Training, validation, and test sets must all be nonempty")
+    if not train_refs or not val_refs:
+        raise ValueError("Training and validation sets must both be nonempty")
+    if test_room is not None and not any(s["room"] == test_room for s in sessions):
+        raise ValueError("The held-out test room must have at least one session")
     return train_refs, val_refs
 
 
@@ -201,9 +212,9 @@ def evaluate_test(seed_dir: Path, sessions: list[dict], test_room: str,
 
 def train_seed(seed: int, output: Path, sessions: list[dict],
                train_refs: list[tuple[int, int]], val_refs: list[tuple[int, int]],
-               test_room: str, scaler: StandardScaler, x_train: np.ndarray,
+               test_room: str | None, scaler: StandardScaler, x_train: np.ndarray,
                y_train: np.ndarray, x_val: np.ndarray, y_val: np.ndarray,
-               args: argparse.Namespace) -> dict:
+               args: argparse.Namespace, preprocessing: dict) -> dict:
     set_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     seed_dir = output / f"seed_{seed}"
@@ -261,7 +272,7 @@ def train_seed(seed: int, output: Path, sessions: list[dict],
                  "label_rule": "manual fall interval: overlap >= 0.5s -> 1; zero overlap -> 0; partial overlap below 0.5s -> ambiguous/excluded",
                  "held_out_room": test_room,
                  "split_source": str((output / "split_assignments.csv").resolve())},
-        "preprocessing": PREPROCESSING_CONFIG,
+        "preprocessing": preprocessing,
         "model": MODEL_CONFIG,
         "training": {**TRAINING_CONFIG, "random_seed": seed,
                      "pos_weight": pos_weight, "epochs": args.epochs,
@@ -275,12 +286,18 @@ def train_seed(seed: int, output: Path, sessions: list[dict],
         "results": {"best_epoch": best_epoch, "best_val_loss": best_loss},
     }
     (seed_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
-    result = evaluate_test(seed_dir, sessions, test_room, scaler, model,
-                           device, args.threshold, args.batch_size)
-    result.update({"seed": seed, "best_epoch": best_epoch,
-                   "best_validation_loss": best_loss, "pos_weight": pos_weight})
+    result = {"seed": seed, "best_epoch": best_epoch,
+              "best_validation_loss": best_loss, "pos_weight": pos_weight}
+    if test_room is not None:
+        result["heldout_test"] = evaluate_test(
+            seed_dir, sessions, test_room, scaler, model,
+            device, args.threshold, args.batch_size)
     (seed_dir / "heldout_report.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"seed={seed} held-out {test_room}: {result['pooled_window_metrics']}", flush=True)
+    if test_room is not None:
+        print(f"seed={seed} held-out {test_room}: "
+              f"{result['heldout_test']['pooled_window_metrics']}", flush=True)
+    else:
+        print(f"seed={seed} best validation loss={best_loss:.6f}", flush=True)
     return result
 
 
@@ -290,8 +307,8 @@ def main() -> None:
                         metavar=("ROOM", "PERSON", "NPZ"))
     parser.add_argument("--train-room", action="append", required=True,
                         help="Repeat for each room allowed in training/validation")
-    parser.add_argument("--test-room", required=True,
-                        help="One completely held-out room; all its people are tested")
+    parser.add_argument("--test-room",
+                        help="Optional completely held-out room; omit to train on all supplied sessions")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 12345, 2026])
     parser.add_argument("--split-seed", type=int, default=42)
@@ -302,6 +319,8 @@ def main() -> None:
     parser.add_argument("--weight-decay", type=float, default=TRAINING_CONFIG["weight_decay"])
     parser.add_argument("--threshold", type=float,
                         default=TRAINING_CONFIG["classification_threshold"])
+    parser.add_argument("--butter-cutoff-hz", type=float,
+                        default=PREPROCESSING_CONFIG["butterworth_cutoff_hz"])
     parser.add_argument("--check-only", action="store_true",
                         help="Verify sources and the fixed room/trial split without training")
     args = parser.parse_args()
@@ -309,8 +328,12 @@ def main() -> None:
     rooms = {room for room, _, _ in args.session}
     if len(train_rooms) != len(args.train_room) or not train_rooms or args.test_room in train_rooms:
         parser.error("Training rooms must be unique and cannot include the test room")
-    if rooms != train_rooms | {args.test_room}:
-        parser.error("Every supplied room must be a training room or the test room, and all must be supplied")
+    expected_rooms = train_rooms | ({args.test_room} if args.test_room else set())
+    if rooms != expected_rooms:
+        parser.error(
+            "Every supplied room must be a training room or the optional "
+            "test room, and all must be supplied"
+        )
     if len({(room, person) for room, person, _ in args.session}) != len(args.session):
         parser.error("Each room/person session must appear once")
     if len(set(args.seeds)) != len(args.seeds) or not args.seeds:
@@ -319,8 +342,15 @@ def main() -> None:
         parser.error("Validation fraction and threshold must be within (0, 0.5) and (0, 1)")
     if args.epochs < 1 or args.batch_size < 1:
         parser.error("Epochs and batch size must be positive")
+    if not 0 < args.butter_cutoff_hz < PREPROCESSING_CONFIG["target_fs_hz"] / 2:
+        parser.error("--butter-cutoff-hz must be below the preprocessing Nyquist rate")
 
-    sessions = [load_session(room, person, Path(path)) for room, person, path in args.session]
+    preprocessing = copy.deepcopy(PREPROCESSING_CONFIG)
+    preprocessing["butterworth_cutoff_hz"] = args.butter_cutoff_hz
+    sessions = [
+        load_session(room, person, Path(path), args.butter_cutoff_hz)
+        for room, person, path in args.session
+    ]
     # A room split is meaningful only when its trials are genuinely distinct.
     hashes = [session["sha256"] for session in sessions]
     if len(set(hashes)) != len(hashes):
@@ -331,7 +361,7 @@ def main() -> None:
     train_set, val_set = set(train_refs), set(val_refs)
     for s, session in enumerate(sessions):
         for t, trial in enumerate(session["trials"]):
-            split = "test" if session["room"] == args.test_room else (
+            split = "test" if args.test_room and session["room"] == args.test_room else (
                 "train" if (s, t) in train_set else "validation")
             if split == "validation" and (s, t) not in val_set:
                 raise AssertionError("Trial was not assigned to a split")
@@ -340,12 +370,15 @@ def main() -> None:
                                 "is_fall_trial": trial["is_fall"], "split": split})
     print("Room assignment:")
     for session in sessions:
+        split_names = ("train", "validation", "test") if args.test_room else ("train", "validation")
         counts = {name: sum(a["split"] == name and a["room"] == session["room"]
                             and a["person"] == session["person"] for a in assignments)
-                  for name in ("train", "validation", "test")}
+                  for name in split_names}
         print(f"  {session['room']}/{session['person']}: {counts}; "
               f"usable_windows={len(session['X'])}, excluded_boundary={session['excluded_ambiguous']}")
-    print(f"Model seeds: {args.seeds}; test room: {args.test_room}; threshold: {args.threshold}")
+    print(f"Model seeds: {args.seeds}; test room: {args.test_room or 'none'}; "
+          f"threshold: {args.threshold}; Butterworth cutoff: "
+          f"{args.butter_cutoff_hz:g} Hz")
     if args.check_only:
         print("Check complete; no model was trained or output directory created.")
         return
@@ -365,13 +398,17 @@ def main() -> None:
           "scaler fitted on training windows only", flush=True)
     results = [train_seed(seed, args.output, sessions, train_refs, val_refs,
                           args.test_room, scaler, train_x, train_y,
-                          val_x, val_y, args) for seed in args.seeds]
+                          val_x, val_y, args, preprocessing) for seed in args.seeds]
     report = {
-        "experiment_type": "multiroom_whole_room_held_out",
+        "experiment_type": (
+            "multiroom_whole_room_held_out"
+            if args.test_room else "multiroom_train_validation_only"
+        ),
         "train_rooms": sorted(train_rooms), "test_room": args.test_room,
         "split_seed": args.split_seed, "training_seeds": args.seeds,
         "threshold": args.threshold, "training_only_scaler": True,
         "selection_metric": "validation_loss_on_training_rooms_only",
+        "preprocessing": preprocessing,
         "sources": [{key: session[key] for key in ("room", "person", "path", "sha256",
                                                   "manifest", "excluded_ambiguous")}
                     for session in sessions],
@@ -380,7 +417,11 @@ def main() -> None:
         "runs": results,
         "selected_seed_by_training_room_validation_loss": min(
             results, key=lambda result: result["best_validation_loss"])["seed"],
-        "note": "Isolated trial windows; not continuous alarms per hour. Never select a seed or threshold using this held-out room and then report that same room as untouched test.",
+        "note": (
+            "No external sessions are used for fitting or model selection. "
+            "When a held-out room is supplied, do not report it as untouched "
+            "test after using it to select a seed or threshold."
+        ),
     }
     report_path = args.output / "report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
