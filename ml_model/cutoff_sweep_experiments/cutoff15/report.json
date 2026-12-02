@@ -1,0 +1,92 @@
+{
+  "experiment_type": "multiroom_train_validation_only",
+  "train_rooms": [
+    "corridor",
+    "lab_n207",
+    "office_room"
+  ],
+  "test_room": null,
+  "split_seed": 42,
+  "training_seeds": [
+    42,
+    12345,
+    2026
+  ],
+  "threshold": 0.5,
+  "training_only_scaler": true,
+  "selection_metric": "validation_loss_on_training_rooms_only",
+  "preprocessing": {
+    "version": "v1",
+    "target_fs_hz": 100,
+    "dc_ema_tau_sec": 3.0,
+    "butterworth_order": 4,
+    "butterworth_cutoff_hz": 15.0,
+    "window_sec": 1.5,
+    "stride_sec": 0.25,
+    "target_samples": 150,
+    "quality_gate": {
+      "max_duration_sec": 6.0,
+      "min_real_samples_per_sec": 30
+    },
+    "active_phase_detection": false,
+    "pca": false
+  },
+  "sources": [
+    {
+      "room": "lab_n207",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\lab_n207\\manual_labels\\filtered_windows.npz",
+      "sha256": "9de4d5e116420904fc48840994efb75db7f3c56067d08d83998335f92f283ab9",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\lab_n207\\manifest.json",
+      "excluded_ambiguous": 83
+    },
+    {
+      "room": "corridor",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\corridor\\manual_labels\\filtered_windows.npz",
+      "sha256": "a6f35e5eacb13e83a3de121aca660ac0f12e6bc8032d265ff910b32f439d855c",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\corridor\\manifest.json",
+      "excluded_ambiguous": 45
+    },
+    {
+      "room": "office_room",
+      "person": "person_f",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\office_f\\manual_labels\\filtered_windows.npz",
+      "sha256": "00c70945e2862eeec040a780587ea47faa79482c4d50f8bd105da93ea8238578",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\office_f\\manifest.json",
+      "excluded_ambiguous": 56
+    },
+    {
+      "room": "office_room",
+      "person": "person_m",
+      "path": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\office_m\\manual_labels\\filtered_windows.npz",
+      "sha256": "759b605fffcda768eea6ff9a9cbce0db70c117a2fe424478cc13d232d53f498b",
+      "manifest": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\preprocessing\\processed\\cutoff_sweep\\cutoff15\\office_m\\manifest.json",
+      "excluded_ambiguous": 67
+    }
+  ],
+  "split_assignments": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\cutoff_sweep_experiments\\cutoff15\\split_assignments.csv",
+  "scaler": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\cutoff_sweep_experiments\\cutoff15\\v1_scaler.joblib",
+  "runs": [
+    {
+      "seed": 42,
+      "best_epoch": 30,
+      "best_validation_loss": 0.36969704379280693,
+      "pos_weight": 3.357142857142857
+    },
+    {
+      "seed": 12345,
+      "best_epoch": 17,
+      "best_validation_loss": 0.3407391332250705,
+      "pos_weight": 3.357142857142857
+    },
+    {
+      "seed": 2026,
+      "best_epoch": 30,
+      "best_validation_loss": 0.3250335656481681,
+      "pos_weight": 3.357142857142857
+    }
+  ],
+  "selected_seed_by_training_room_validation_loss": 2026,
+  "note": "No external sessions are used for fitting or model selection. When a held-out room is supplied, do not report it as untouched test after using it to select a seed or threshold."
+}

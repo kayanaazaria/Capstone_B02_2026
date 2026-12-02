@@ -1,0 +1,16 @@
+{
+  "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\data_sessions\\lab_n208\\2026-10-17_person_m_continuous_02\\csi_live_20261017_141631.csv",
+  "model": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\live_continuous\\artifacts\\cutoff_sweep\\cutoff10\\seed_2026",
+  "model_sha256": "c9d399e4e43780c2c5d4bdb9bff415c06e3fed40dfbfd02d75aec1ad5e62f9db",
+  "butterworth_cutoff_hz": 10.0,
+  "compare_model": null,
+  "norm_mode": "none",
+  "a_ref": 20.0,
+  "threshold": 0.48,
+  "alarm_enabled": false,
+  "cooldown_sec": 4.0,
+  "min_rate_hz": 30.0,
+  "max_gap_sec": 0.15,
+  "startup_sec": 2.0,
+  "fs_hz_override": null
+}

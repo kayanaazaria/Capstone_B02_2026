@@ -1,0 +1,16 @@
+{
+  "source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\data_sessions\\office_room\\2026-10-9_person_m_continuous\\realtime_record_20261009_155342_ruangan.csv",
+  "model": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\live_continuous\\artifacts\\cutoff_sweep\\cutoff15\\seed_2026",
+  "model_sha256": "b2d6315485a21a60b89e17c98eef5b97b0fb1b4e511cb51c1a4c29c010fcaeb0",
+  "butterworth_cutoff_hz": 15.0,
+  "compare_model": null,
+  "norm_mode": "none",
+  "a_ref": 20.0,
+  "threshold": 0.48,
+  "alarm_enabled": false,
+  "cooldown_sec": 4.0,
+  "min_rate_hz": 30.0,
+  "max_gap_sec": 0.15,
+  "startup_sec": 2.0,
+  "fs_hz_override": null
+}

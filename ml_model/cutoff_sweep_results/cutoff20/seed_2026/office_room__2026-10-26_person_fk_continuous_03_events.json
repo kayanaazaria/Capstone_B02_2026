@@ -1,0 +1,115 @@
+{
+  "threshold": 0.48,
+  "cooldown_sec": 4.0,
+  "detection_delay_sec": 2.0,
+  "duration_sec": 372.24,
+  "quality_passed_coverage_sec": 372.24,
+  "quality_blocked_windows": 0,
+  "fall_events": 8,
+  "detected_fall_events": 6,
+  "event_recall": 0.75,
+  "false_alarms": 30,
+  "false_alarm_times_sec": [
+    3.24,
+    18.49,
+    22.49,
+    27.49,
+    45.49,
+    52.99,
+    59.49,
+    76.99,
+    82.99,
+    89.49,
+    96.74,
+    113.49,
+    120.74,
+    124.74,
+    128.74,
+    139.24,
+    144.24,
+    170.24,
+    194.74,
+    200.24,
+    211.99,
+    228.74,
+    233.99,
+    269.99,
+    303.74,
+    310.99,
+    334.99,
+    351.24,
+    355.24,
+    368.24
+  ],
+  "nonfall_hours": 0.10062222222222222,
+  "false_alarms_per_nonfall_hour": 298.1448763250883,
+  "window_accuracy": 0.8591644204851752,
+  "window_precision": 0.17801047120418848,
+  "window_recall": 0.3953488372093023,
+  "window_f1": 0.24548736462093862,
+  "scored_windows": 1484,
+  "window_confusion": {
+    "tp": 34,
+    "fp": 157,
+    "tn": 1241,
+    "fn": 52
+  },
+  "detections": [
+    {
+      "start_sec": 40.6,
+      "end_sec": 41.6,
+      "detected": true,
+      "first_alarm_sec": 41.49,
+      "delay_sec": 0.8900000000000006
+    },
+    {
+      "start_sec": 64.8,
+      "end_sec": 65.8,
+      "detected": true,
+      "first_alarm_sec": 65.74,
+      "delay_sec": 0.9399999999999977
+    },
+    {
+      "start_sec": 104.0,
+      "end_sec": 105.0,
+      "detected": true,
+      "first_alarm_sec": 104.99,
+      "delay_sec": 0.9899999999999949
+    },
+    {
+      "start_sec": 134.1,
+      "end_sec": 135.1,
+      "detected": true,
+      "first_alarm_sec": 135.24,
+      "delay_sec": 1.1400000000000148
+    },
+    {
+      "start_sec": 220.6,
+      "end_sec": 221.6,
+      "detected": true,
+      "first_alarm_sec": 220.99,
+      "delay_sec": 0.3900000000000148
+    },
+    {
+      "start_sec": 292.0,
+      "end_sec": 293.0,
+      "detected": true,
+      "first_alarm_sec": 292.74,
+      "delay_sec": 0.7400000000000091
+    },
+    {
+      "start_sec": 312.1,
+      "end_sec": 314.1,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 337.3,
+      "end_sec": 339.3,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    }
+  ]
+}

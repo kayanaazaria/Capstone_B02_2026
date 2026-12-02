@@ -1,0 +1,6 @@
+{
+  "seed": 42,
+  "best_epoch": 30,
+  "best_validation_loss": 0.36969704379280693,
+  "pos_weight": 3.357142857142857
+}
