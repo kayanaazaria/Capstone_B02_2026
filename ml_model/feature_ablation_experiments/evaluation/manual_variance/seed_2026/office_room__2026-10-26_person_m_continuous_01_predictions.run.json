@@ -1,0 +1,21 @@
+{
+  "source_csv": "data_sessions\\office_room\\2026-10-26_person_m_continuous_01\\csi_live_20261026_170612.csv",
+  "source_csv_sha256": "313f796c2ce7932eed1b98977c0e28cd8603483620b9d7433473a68285a91774",
+  "model_sha256": "6e09cd745c506913f95b7cc42bdb06c704683a4060da7c2b27c838c566556bb5",
+  "butterworth_cutoff_hz": 10.0,
+  "norm_mode": "none",
+  "global_amplitude_normalization": false,
+  "min_rate_hz": 30.0,
+  "max_gap_sec": 0.15,
+  "startup_sec": 2.0,
+  "cooldown_sec": 4.0,
+  "scoring_thresholds": [
+    0.48,
+    0.5
+  ],
+  "method": "manual_variance",
+  "seed": 2026,
+  "selector_sha256": "3d35df29e9c0a8f223bb8bb8fdf664c0c7e24a20f6b2e9be413783ca93a448b2",
+  "scaler_sha256": "c3e901e5616fc2bf2abdbdc23ea8e8d5ac908743adbd01016a6b1b5090871d31",
+  "model_type": "CNN1D_GRU"
+}

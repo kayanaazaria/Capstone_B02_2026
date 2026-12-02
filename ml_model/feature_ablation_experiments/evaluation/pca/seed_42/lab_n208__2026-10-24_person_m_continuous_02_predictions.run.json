@@ -1,0 +1,21 @@
+{
+  "source_csv": "data_sessions\\lab_n208\\2026-10-24_person_m_continuous_02\\csi_live_20261024_153058.csv",
+  "source_csv_sha256": "4f1d32f36a1aa1e5f190ae226e4cb655030f5f8a6aab8a66b12fdeed46d861fc",
+  "model_sha256": "9cac754eb460ec6ab103bd24d2df43c53333e6604203fc377ad83399d0de3cb4",
+  "butterworth_cutoff_hz": 10.0,
+  "norm_mode": "none",
+  "global_amplitude_normalization": false,
+  "min_rate_hz": 30.0,
+  "max_gap_sec": 0.15,
+  "startup_sec": 2.0,
+  "cooldown_sec": 4.0,
+  "scoring_thresholds": [
+    0.48,
+    0.5
+  ],
+  "method": "pca",
+  "seed": 42,
+  "selector_sha256": "55b42265f12d5a71da3f57c6500c67ab34e43528b84eec4424e096dc8ee0290a",
+  "scaler_sha256": "d1300571c969cc88ee7fce5ee92599ef4f9bcbde43e52628321753156b4241eb",
+  "model_type": "CNN1D_GRU"
+}

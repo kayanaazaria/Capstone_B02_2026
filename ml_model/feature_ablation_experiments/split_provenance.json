@@ -1,0 +1,7 @@
+{
+  "source_commit": "f01a3b2",
+  "source_path": "ml_model/experiments/all_rooms_revised/split_assignments.csv",
+  "sha256": "71216fa61c9a89b6e58c56098477aa457f862a8247bd83aa30700531adc97437",
+  "matches_existing_cutoff_sweep_assignment": true,
+  "assignment_count": 273
+}

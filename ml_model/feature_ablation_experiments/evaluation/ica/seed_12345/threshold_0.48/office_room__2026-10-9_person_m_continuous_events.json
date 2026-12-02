@@ -1,0 +1,47 @@
+{
+  "threshold": 0.48,
+  "cooldown_sec": 4.0,
+  "detection_delay_sec": 2.0,
+  "duration_sec": 59.349965,
+  "quality_passed_coverage_sec": 59.349965,
+  "quality_blocked_windows": 0,
+  "fall_events": 1,
+  "detected_fall_events": 1,
+  "event_recall": 1.0,
+  "false_alarms": 11,
+  "false_alarm_times_sec": [
+    5.843655,
+    9.959525,
+    17.222825,
+    21.338695,
+    25.938785,
+    30.296765,
+    39.012725,
+    43.128595,
+    47.970795,
+    52.086665,
+    56.202535
+  ],
+  "nonfall_hours": 0.015911101388888887,
+  "false_alarms_per_nonfall_hour": 691.3412045555546,
+  "window_accuracy": 0.5625,
+  "window_precision": 0.11864406779661017,
+  "window_recall": 0.9333333333333333,
+  "window_f1": 0.2105263157894737,
+  "scored_windows": 240,
+  "window_confusion": {
+    "tp": 14,
+    "fp": 104,
+    "tn": 121,
+    "fn": 1
+  },
+  "detections": [
+    {
+      "start_sec": 30.99,
+      "end_sec": 33.06,
+      "detected": true,
+      "first_alarm_sec": 34.412635,
+      "delay_sec": 3.422635000000003
+    }
+  ]
+}

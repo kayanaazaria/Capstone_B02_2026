@@ -1,0 +1,176 @@
+{
+  "threshold": 0.5,
+  "cooldown_sec": 4.0,
+  "detection_delay_sec": 2.0,
+  "duration_sec": 739.49,
+  "quality_passed_coverage_sec": 739.49,
+  "quality_blocked_windows": 0,
+  "fall_events": 14,
+  "detected_fall_events": 0,
+  "event_recall": 0.0,
+  "false_alarms": 49,
+  "false_alarm_times_sec": [
+    2.49,
+    24.49,
+    28.49,
+    32.74,
+    44.24,
+    93.99,
+    118.24,
+    124.24,
+    128.74,
+    136.24,
+    147.49,
+    167.49,
+    173.74,
+    178.24,
+    197.24,
+    221.24,
+    252.99,
+    256.99,
+    264.49,
+    285.24,
+    303.99,
+    309.49,
+    337.49,
+    357.49,
+    372.74,
+    376.74,
+    390.74,
+    407.49,
+    411.74,
+    421.74,
+    430.74,
+    455.99,
+    475.99,
+    480.99,
+    494.74,
+    501.74,
+    522.74,
+    550.74,
+    554.74,
+    561.74,
+    616.74,
+    631.49,
+    636.99,
+    646.74,
+    668.24,
+    684.24,
+    713.24,
+    720.49,
+    737.99
+  ],
+  "nonfall_hours": 0.20013611111111113,
+  "false_alarms_per_nonfall_hour": 244.83337728490332,
+  "window_accuracy": 0.8885878767355232,
+  "window_precision": 0.005714285714285714,
+  "window_recall": 0.00641025641025641,
+  "window_f1": 0.006042296072507553,
+  "scored_windows": 2953,
+  "window_confusion": {
+    "tp": 1,
+    "fp": 174,
+    "tn": 2623,
+    "fn": 155
+  },
+  "detections": [
+    {
+      "start_sec": 19.6,
+      "end_sec": 20.6,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 48.8,
+      "end_sec": 50.8,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 112.1,
+      "end_sec": 114.1,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 148.3,
+      "end_sec": 149.3,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 188.5,
+      "end_sec": 190.5,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 227.7,
+      "end_sec": 229.7,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 364.5,
+      "end_sec": 365.5,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 396.7,
+      "end_sec": 397.7,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 437.0,
+      "end_sec": 438.0,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 491.3,
+      "end_sec": 492.3,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 539.5,
+      "end_sec": 541.5,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 575.8,
+      "end_sec": 576.8,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 649.1,
+      "end_sec": 650.1,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    },
+    {
+      "start_sec": 675.3,
+      "end_sec": 676.3,
+      "detected": false,
+      "first_alarm_sec": null,
+      "delay_sec": null
+    }
+  ]
+}

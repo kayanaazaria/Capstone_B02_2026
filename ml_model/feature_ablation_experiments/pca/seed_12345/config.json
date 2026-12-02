@@ -1,0 +1,127 @@
+{
+  "source_baseline_commit": "f01a3b2",
+  "source_baseline_config": "ml_model/experiments/all_rooms_revised/seed_42/config.json",
+  "method": "pca",
+  "feature_dimensions": 12,
+  "selector_fit_scope": "training_trials_only",
+  "scaler_fit_scope": "training_windows_only_after_feature_transform",
+  "split_source": "C:\\Users\\kayan\\CAPSTONE_B-02\\GitHub\\Capstone_B02_2026\\ml_model\\feature_ablation_experiments\\split_assignments.csv",
+  "split_sha256": "71216fa61c9a89b6e58c56098477aa457f862a8247bd83aa30700531adc97437",
+  "model": {
+    "type": "CNN1D_GRU",
+    "in_channels": 12,
+    "conv_channels": [
+      64,
+      128
+    ],
+    "kernel_sizes": [
+      5,
+      3
+    ],
+    "pooling": [
+      2,
+      2
+    ],
+    "gru_hidden_size": 64,
+    "gru_num_layers": 1,
+    "bidirectional": false,
+    "fc_hidden_size": 32,
+    "dropout_rate": 0.3
+  },
+  "training": {
+    "batch_size": 64,
+    "epochs": 30,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "loss": "BCEWithLogitsLoss",
+    "scheduler": "CosineAnnealingLR",
+    "augmentation": false,
+    "classification_threshold": 0.5,
+    "random_seed": 12345,
+    "pos_weight": 3.993150684931507
+  },
+  "preprocessing": {
+    "version": "v1",
+    "target_fs_hz": 100,
+    "dc_ema_tau_sec": 3.0,
+    "butterworth_order": 4,
+    "butterworth_cutoff_hz": 10.0,
+    "window_sec": 1.5,
+    "stride_sec": 0.25,
+    "target_samples": 150,
+    "quality_gate": {
+      "max_duration_sec": 6.0,
+      "min_real_samples_per_sec": 30
+    },
+    "active_phase_detection": false,
+    "pca": false
+  },
+  "split": {
+    "train_rooms": [
+      "corridor",
+      "lab_n207",
+      "office_room"
+    ],
+    "validation_fraction_per_session": 0.2,
+    "split_seed": 42,
+    "held_out_test_room": null
+  },
+  "validation": {
+    "best_epoch": 6,
+    "best_loss": 0.9168045425543451,
+    "metrics_at_0_5": {
+      "threshold": 0.5,
+      "accuracy": 0.725314183123878,
+      "precision": 0.3727810650887574,
+      "recall": 0.5727272727272728,
+      "f1": 0.45161290322580644,
+      "tp": 63,
+      "fp": 106,
+      "tn": 341,
+      "fn": 47
+    },
+    "window_count": 557
+  },
+  "sources": [
+    {
+      "room": "lab_n207",
+      "person": "person_m",
+      "path": "preprocessing/processed/lab_n207_15win_cutoff10_revised/manual_labels/filtered_windows.npz",
+      "sha256": "1971edad0ab780bf3151c89f2434460d8abd6c24da7f4d9ab53d91cc22425141",
+      "trials": 110,
+      "windows": 1210,
+      "ambiguous_windows": 91
+    },
+    {
+      "room": "corridor",
+      "person": "person_m",
+      "path": "preprocessing/processed/corridor_m_15win_cutoff10/manual_labels/filtered_windows.npz",
+      "sha256": "998f3712aee76c339fae849b904de5fcadb9f526a2681fe28e7394eff3d0fe81",
+      "trials": 54,
+      "windows": 594,
+      "ambiguous_windows": 45
+    },
+    {
+      "room": "office_room",
+      "person": "person_f",
+      "path": "preprocessing/processed/office_f_15win_cutoff10/manual_labels/filtered_windows.npz",
+      "sha256": "818226d5ee10088d9c071219cfcce803c7d01df8392b2812f536239abb1892b3",
+      "trials": 55,
+      "windows": 605,
+      "ambiguous_windows": 56
+    },
+    {
+      "room": "office_room",
+      "person": "person_m",
+      "path": "preprocessing/processed/office_m_15win_cutoff10/manual_labels/filtered_windows.npz",
+      "sha256": "c0a49af66baa68d61d4dc4a909446f834723b7ecabbca9e3f70f175e7d8fb092",
+      "trials": 54,
+      "windows": 594,
+      "ambiguous_windows": 67
+    }
+  ],
+  "selector_warnings": [],
+  "inference_normalization": "none",
+  "global_amplitude_normalization": false
+}

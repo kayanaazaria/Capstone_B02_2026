@@ -1,0 +1,21 @@
+{
+  "source_csv": "data_sessions\\office_room\\2026-10-9_person_m_continuous\\realtime_record_20261009_155342_ruangan.csv",
+  "source_csv_sha256": "0f20c9d3ba5b1d5f18bb9e8d3c9ebd03ff79371385f4a136c9a4564e2b4266dd",
+  "model_sha256": "fdfd62c287812523bec54251e64702dae0ffc6649ff02ef38949bd85ce45e35d",
+  "butterworth_cutoff_hz": 10.0,
+  "norm_mode": "none",
+  "global_amplitude_normalization": false,
+  "min_rate_hz": 30.0,
+  "max_gap_sec": 0.15,
+  "startup_sec": 2.0,
+  "cooldown_sec": 4.0,
+  "scoring_thresholds": [
+    0.48,
+    0.5
+  ],
+  "method": "pca",
+  "seed": 12345,
+  "selector_sha256": "55b42265f12d5a71da3f57c6500c67ab34e43528b84eec4424e096dc8ee0290a",
+  "scaler_sha256": "d1300571c969cc88ee7fce5ee92599ef4f9bcbde43e52628321753156b4241eb",
+  "model_type": "CNN1D_GRU"
+}

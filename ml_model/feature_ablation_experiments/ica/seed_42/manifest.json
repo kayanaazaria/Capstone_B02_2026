@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "method": "ica",
+  "seed": 42,
+  "input_shape": [
+    150,
+    12
+  ],
+  "channel_order": "method-specific transform saved in selector.joblib",
+  "selector_file": "selector.joblib",
+  "selector_sha256": "71a50a4a14226772491fd0056da770c39ceee1e2a2109aff862e9b8d85231c6e",
+  "scaler_file": "scaler.joblib",
+  "scaler_sha256": "8a2d6d0e507c53ed3130df15d578a0e1f25692caef361cd5983088b2b364e963",
+  "weights_file": "best_model.pt",
+  "weights_sha256": "5621486b2494b4f02d9607497a64fb17d6e90c4c1d60821fea6bbdfaafedd73a",
+  "config_file": "config.json",
+  "config_sha256": "cc6cf0258e1184d558a6784e49978add0bf2f7a297d11b04e7ed17b7d734136d",
+  "training_log_file": "training_log.csv",
+  "training_log_sha256": "49677d7d51cb8d4b2a5ba43146cb69a4caf8642464daf4977ce9f0f1b6c73d92",
+  "split_sha256": "71216fa61c9a89b6e58c56098477aa457f862a8247bd83aa30700531adc97437",
+  "preprocessing": {
+    "version": "v1",
+    "target_fs_hz": 100,
+    "dc_ema_tau_sec": 3.0,
+    "butterworth_order": 4,
+    "butterworth_cutoff_hz": 10.0,
+    "window_sec": 1.5,
+    "stride_sec": 0.25,
+    "target_samples": 150,
+    "quality_gate": {
+      "max_duration_sec": 6.0,
+      "min_real_samples_per_sec": 30
+    },
+    "active_phase_detection": false,
+    "pca": false
+  },
+  "global_amplitude_normalization": false,
+  "model": {
+    "type": "CNN1D_GRU",
+    "in_channels": 12,
+    "conv_channels": [
+      64,
+      128
+    ],
+    "kernel_sizes": [
+      5,
+      3
+    ],
+    "pooling": [
+      2,
+      2
+    ],
+    "gru_hidden_size": 64,
+    "gru_num_layers": 1,
+    "bidirectional": false,
+    "fc_hidden_size": 32,
+    "dropout_rate": 0.3
+  }
+}

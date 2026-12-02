@@ -1,0 +1,4 @@
+$ C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\.venv\Scripts\python.exe -m live_continuous.run --replay C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\data_sessions\lab_n208\2026-10-24_person_m_continuous_02\csi_live_20261024_153058.csv --model C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\live_continuous\artifacts\all_rooms_revised\seed_2026 --output C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\ml_model\feature_ablation_experiments\evaluation\runtime_baseline_seed_2026\lab_n208__2026-10-24_person_m_continuous_02_predictions.csv --threshold 0.5 --cooldown-sec 4 --min-rate-hz 30 --max-gap-sec 0.15 --norm-mode none
+
+Packets rejected=8; windows=364, scored=314, quality_blocked=50, alarms=16, suppressed_false_alarms=93; output=C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\ml_model\feature_ablation_experiments\evaluation\runtime_baseline_seed_2026\lab_n208__2026-10-24_person_m_continuous_02_predictions.csv
+

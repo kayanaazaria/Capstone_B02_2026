@@ -1,0 +1,13 @@
+$ C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\.venv\Scripts\python.exe -m live_continuous.score_events --predictions C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\ml_model\feature_ablation_experiments\evaluation\ica\seed_2026\office_room__2026-10-26_person_m_continuous_01_predictions.csv --events C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\data_sessions\office_room\2026-10-26_person_m_continuous_01\events.csv --threshold 0.48 --cooldown-sec 4 --detection-delay-sec 2 --output C:\Users\kayan\CAPSTONE_B-02\GitHub\Capstone_B02_2026\ml_model\feature_ablation_experiments\evaluation\ica\seed_2026\threshold_0.48\office_room__2026-10-26_person_m_continuous_01_events.json
+
+{
+  "fall_events": 10,
+  "detected_fall_events": 6,
+  "false_alarms": 133,
+  "false_alarms_per_nonfall_hour": 540.107615427134,
+  "window_accuracy": 0.7528591352859135,
+  "window_precision": 0.020606060606060607,
+  "window_recall": 0.17894736842105263,
+  "window_f1": 0.03695652173913044
+}
+
